@@ -1,3 +1,4 @@
+import { ExplainCard } from '../components/ExplainCard';
 import { useEffect, useMemo, useState } from 'react';
 import { pickFresh } from '../lib/recentSeen';
 import { useTestGuard } from '../lib/useTestGuard';
@@ -303,7 +304,7 @@ export function ExamPage() {
               const isCorrectAnswer = grade !== null && id === question.specimenId;
               const isWrongSelection = grade === 'wrong' && chosenAnswerId === id;
               return <button type="button" key={id} className={`exam-answer-option${isCorrectAnswer ? ' is-correct' : ''}${isWrongSelection ? ' is-wrong' : ''}`} onClick={() => answerIdentification(id)} disabled={grade !== null}><small>{String.fromCharCode(65 + index)}</small><span>{option.title[lang]}</span>{isCorrectAnswer && <b>✓</b>}{isWrongSelection && <i>×</i>}</button>;
-            })}</div><div className={`exam-answer-feedback${grade ? ` is-${grade}` : ''}`} role="status" aria-live="polite">{grade === 'correct' ? copy.correct : grade === 'wrong' ? <>{copy.wrong} <b>{questionSpecimen?.title[lang]}</b></> : copy.waiting}</div>{grade && <button type="button" className="button button-primary" onClick={nextQuestion}>{copy.nextQuestion}</button>}</div>
+            })}</div><div className={`exam-answer-feedback${grade ? ` is-${grade}` : ''}`} role="status" aria-live="polite">{grade === 'correct' ? copy.correct : grade === 'wrong' ? <>{copy.wrong} <b>{questionSpecimen?.title[lang]}</b></> : copy.waiting}</div>{grade && question && <ExplainCard id={question.specimenId} lang={lang} />}{grade && <button type="button" className="button button-primary" onClick={nextQuestion}>{copy.nextQuestion}</button>}</div>
           </div>
         )}
       </section>}

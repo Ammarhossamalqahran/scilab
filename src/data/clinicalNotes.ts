@@ -40,6 +40,7 @@ import { geneticsNotes } from './clinicalNotesGenetics';
 import { histology3Notes } from './clinicalNotesHistology3';
 import { histology4Notes } from './clinicalNotesHistology4';
 import { histology5Notes } from './clinicalNotesHistology5';
+import { aquatic2Notes } from './clinicalNotesAquatic2';
 
 export const clinicalNotes: Record<string, ClinicalNote> = {
   ...hematologyNotes,
@@ -51,6 +52,7 @@ export const clinicalNotes: Record<string, ClinicalNote> = {
   ...histology3Notes,
   ...histology4Notes,
   ...histology5Notes,
+  ...aquatic2Notes,
   'ascaris-egg-early-cell-division': ascarisFertile,
   'ascaris-infertile-egg': ascarisInfertile,
   'whipworm-trichuris-trichiura-egg': whipworm,

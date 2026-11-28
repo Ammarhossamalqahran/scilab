@@ -16,6 +16,7 @@ const json = (data: unknown, status = 200) =>
 
 export async function ensureOpinionSchema(db: D1Database): Promise<void> {
   await db.prepare("CREATE TABLE IF NOT EXISTS opinions (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL)").run();
+  for (const c of ['contact TEXT', "kind TEXT NOT NULL DEFAULT 'opinion'"]) await db.prepare(`ALTER TABLE opinions ADD COLUMN ${c}`).run().then(() => undefined, () => undefined); // already there
   await db.prepare('CREATE INDEX IF NOT EXISTS opinions_player ON opinions (player_id, created)').run();
   await db.prepare('CREATE TABLE IF NOT EXISTS code_rl (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)').run();
 }
@@ -35,7 +36,7 @@ export async function handleOpinion(request: Request, db: D1Database, url: URL, 
 
   // Public: approved opinions, newest first.
   if (url.pathname === '/api/opinions' && request.method === 'GET') {
-    const r = await db.prepare("SELECT o.body AS text, o.created AS at, p.nick AS nick, p.avatar AS avatar, (SELECT ph.pub FROM photos ph WHERE ph.player_id = p.id AND ph.status = 'approved') AS photo FROM opinions o JOIN players p ON p.id = o.player_id WHERE o.status = 'approved' ORDER BY o.created DESC LIMIT 30").all<{ text: string; at: number; nick: string; avatar: string | null; photo: string | null }>();
+    const r = await db.prepare("SELECT o.body AS text, o.created AS at, COALESCE(p.nick, 'Student') AS nick, p.avatar AS avatar, (SELECT ph.pub FROM photos ph WHERE ph.player_id = p.id AND ph.status = 'approved') AS photo FROM opinions o LEFT JOIN players p ON p.id = o.player_id WHERE o.status = 'approved' ORDER BY o.created DESC LIMIT 30").all<{ text: string; at: number; nick: string; avatar: string | null; photo: string | null }>();
     return new Response(JSON.stringify({ opinions: r.results }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
   }
 
@@ -67,6 +68,20 @@ export async function handleOpinion(request: Request, db: D1Database, url: URL, 
     await notifyAdmin(db, 'review', now);
     return json({ ok: true, status: 'pending' });
   }
+  // Feedback button: no name needed. Stored as a pending item (shown as "Student" if approved); the contact stays private (admin only).
+  if (url.pathname === '/api/feedback' && request.method === 'POST') {
+    const ip = await ipHash(request);
+    const n = await db.prepare("SELECT COUNT(*) AS n FROM code_rl WHERE kind = 'feedback' AND ip = ? AND at > ?").bind(ip, now - 3600_000).first<{ n: number }>();
+    if ((n?.n ?? 0) >= 10) return json({ error: 'rate_limited' }, 429);
+    await db.prepare("INSERT INTO code_rl (kind, ip, at) VALUES ('feedback', ?, ?)").bind(ip, now).run();
+    const body = await request.json().catch(() => null) as { text?: unknown; contact?: unknown } | null;
+    const text = typeof body?.text === 'string' ? body.text.replace(/\s+/g, ' ').trim() : '';
+    if (text.length < 1 || text.length > 1000) return json({ error: 'bad_text' }, 400);
+    const contact = typeof body?.contact === 'string' ? body.contact.trim().slice(0, 120) : '';
+    await db.prepare("INSERT INTO opinions (player_id, body, status, created, kind, contact) VALUES (?, ?, 'pending', ?, 'feedback', ?)").bind(`fb-${crypto.randomUUID()}`, text, now, contact || null).run();
+    await notifyAdmin(db, 'review', now);
+    return json({ ok: true });
+  }
   return json({ error: 'not_found' }, 404);
 }
 
@@ -74,7 +89,7 @@ export async function handleOpinion(request: Request, db: D1Database, url: URL, 
 export async function listOpinions(db: D1Database) {
   await ensureSchema(db);
   await ensureOpinionSchema(db);
-  const r = await db.prepare("SELECT o.id AS id, o.body AS text, o.status AS status, o.created AS created, p.nick AS nick FROM opinions o JOIN players p ON p.id = o.player_id WHERE o.status IN ('pending','approved') ORDER BY (o.status = 'pending') DESC, o.created DESC LIMIT 100").all<{ id: number; text: string; status: string; created: number; nick: string }>();
+  const r = await db.prepare("SELECT o.id AS id, o.body AS text, o.status AS status, o.created AS created, COALESCE(p.nick, 'Student') AS nick, o.kind AS kind, o.contact AS contact FROM opinions o LEFT JOIN players p ON p.id = o.player_id WHERE o.status IN ('pending','approved') ORDER BY (o.status = 'pending') DESC, o.created DESC LIMIT 100").all<{ id: number; text: string; status: string; created: number; nick: string; kind: string; contact: string | null }>();
   return r.results;
 }
 export async function decideOpinion(db: D1Database, id: unknown, action: unknown): Promise<boolean> {

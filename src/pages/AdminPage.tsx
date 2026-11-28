@@ -73,7 +73,7 @@ export function AdminPage() {
     else setActErr(res.status === 429 ? (ar ? 'محاولات كتير. استنى شوية.' : 'Too many tries. Wait a bit.') : (ar ? 'العملية ماتمتش. جرب تاني.' : 'That did not work. Try again.'));
     return false;
   }
-  type Opin = { id: number; nick: string; text: string; status: string; created: number };
+  type Opin = { id: number; nick: string; text: string; status: string; created: number; kind?: string; contact?: string | null };
   const [opins, setOpins] = useState<Opin[]>([]);
   async function loadOpins() {
     try {
@@ -147,8 +147,9 @@ export function AdminPage() {
           {opins.length === 0 && <p>{ar ? 'مفيش آراء.' : 'No opinions.'}</p>}
           {opins.map((o) => (
             <div key={o.id} className="admin-msg">
-              <b>{o.nick}</b> <small>{o.status === 'pending' ? (ar ? 'منتظر موافقتك' : 'waiting for you') : (ar ? 'معروض' : 'shown')}</small>
+              <b>{o.nick}</b> <small>{o.kind === 'feedback' ? (ar ? 'ملاحظة من زرار الملاحظات · ' : 'feedback button · ') : ''}{o.status === 'pending' ? (ar ? 'منتظر موافقتك' : 'waiting for you') : (ar ? 'معروض' : 'shown')}</small>
               <p>{o.text}</p>
+              {o.contact && <small>{ar ? 'للتواصل (خاص): ' : 'Contact (private): '}{o.contact}</small>}
               <div>
                 {o.status === 'pending' && <button className="button" onClick={() => void decideOpin(o.id, 'approve')}>{ar ? 'وافق' : 'Approve'}</button>}
                 <button className="quiet-button" onClick={() => void decideOpin(o.id, o.status === 'pending' ? 'reject' : 'remove')}>{o.status === 'pending' ? (ar ? 'ارفض' : 'Reject') : (ar ? 'شيل' : 'Remove')}</button>

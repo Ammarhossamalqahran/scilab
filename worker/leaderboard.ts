@@ -1,3 +1,4 @@
+import { awardFrames, earnedList, shownFrames } from './frames';
 import { ensurePhotoSchema } from './photo';
 import type { D1Database } from './types';
 import { notifyAdmin } from './adminPush';
@@ -62,9 +63,17 @@ export async function handleLeaderboard(request: Request, db: D1Database, url: U
     const mode = asMode(url.searchParams.get('mode'));
     const since = period === 'week' ? now - 7 * 86400_000 : 0;
     const rows = await db.prepare(
-      "SELECT p.nick AS nick, p.avatar AS avatar, p.owner AS owner, p.frame AS frame, MAX(s.score) AS score, (SELECT ph.pub FROM photos ph WHERE ph.player_id = p.id AND ph.status = 'approved') AS photo FROM scores s JOIN players p ON p.id = s.player_id WHERE s.at >= ? AND s.mode = ? GROUP BY s.player_id ORDER BY score DESC, MIN(s.at) ASC LIMIT 20",
-    ).bind(since, mode).all<{ nick: string; avatar: string | null; owner: number | null; frame: string | null; score: number; photo: string | null }>();
-    return json({ period, mode, entries: rows.results }, 200, { 'cache-control': 'public, max-age=30' });
+      "SELECT p.nick AS nick, p.avatar AS avatar, p.id AS id, p.owner AS owner, p.frame AS frame, MAX(s.score) AS score, (SELECT ph.pub FROM photos ph WHERE ph.player_id = p.id AND ph.status = 'approved') AS photo FROM scores s JOIN players p ON p.id = s.player_id WHERE s.at >= ? AND s.mode = ? GROUP BY s.player_id ORDER BY score DESC, MIN(s.at) ASC LIMIT 20",
+    ).bind(since, mode).all<{ id: string; nick: string; avatar: string | null; owner: number | null; frame: string | null; score: number; photo: string | null }>();
+    await shownFrames(db, rows.results);
+    return json({ period, mode, entries: rows.results.map(({ id: _id, ...e }) => e) }, 200, { 'cache-control': 'public, max-age=30' });
+  }
+
+  // GET /api/me/frames?player=<id>: frames this player earned on the server.
+  if (url.pathname === '/api/me/frames' && request.method === 'GET') {
+    const pl = url.searchParams.get('player') ?? '';
+    if (!/^[0-9a-f-]{36}$/.test(pl)) return json({ error: 'bad_request' }, 400);
+    return json({ earned: await earnedList(db, pl) });
   }
 
   // GET /api/me/best?player=<id>: this player's own best and number of submitted games per mode (current scoreboard period).
@@ -141,6 +150,7 @@ export async function handleLeaderboard(request: Request, db: D1Database, url: U
     ];
     const prevTop = await db.prepare('SELECT MAX(score) AS m FROM scores WHERE mode = ?').bind(mode).first<{ m: number | null }>().catch(() => null);
     try { await db.batch(statements); } catch { return json({ error: 'nick_taken' }, 409); }
+    await awardFrames(db, player, mode, score, now).catch(() => []);
     if (!mine) await notifyAdmin(db, 'user', now);
     if (mode === 'sprint60' && prevTop?.m != null && score > prevTop.m) await notifyAdmin(db, 'record', now);
     const rank = await db.prepare('SELECT COUNT(*) + 1 AS rank FROM (SELECT MAX(score) AS m FROM scores WHERE at >= ? AND mode = ? GROUP BY player_id) WHERE m > ?').bind(now - 7 * 86400_000, mode, score).first<{ rank: number }>();

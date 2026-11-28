@@ -70,6 +70,10 @@ export function setOwnerFrames(on: boolean) { if (ownerVerified !== on) { ownerV
 function modeStats(key: string): { best: number; games: number } {
   try { const v = JSON.parse(window.localStorage.getItem(key) ?? 'null') as { best?: unknown; games?: unknown } | null; return { best: Number(v?.best) || 0, games: Number(v?.games) || 0 }; } catch { return { best: 0, games: 0 }; }
 }
+// Frames decided by the server (score based). Null until the server answered; then the server list wins over local scores.
+const SERVER_FRAME_IDS = ['score50', 'score100', 'doctor', 'tface', 'deptmaster', 'survivor', 'allround'];
+let serverEarned: Set<string> | null = null;
+export function setServerEarned(list: string[] | null) { serverEarned = list ? new Set(list) : null; try { window.dispatchEvent(new Event('scilab-frame')); } catch { /* ignored */ } }
 export function earnedFrames(): Set<string> {
   const v = readVisits(); const s = readStats();
   const e = new Set<string>(['gold']);
@@ -86,6 +90,7 @@ export function earnedFrames(): Set<string> {
   if (s.best >= 50) e.add('score50');
   if (s.best >= 100) e.add('score100');
   if (s.best >= 120) e.add('doctor');
+  if (serverEarned) { for (const id of SERVER_FRAME_IDS) { if (serverEarned.has(id)) e.add(id); else e.delete(id); } }
   return e;
 }
 export function selectedFrame(): string {

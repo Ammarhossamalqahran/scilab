@@ -1650,3 +1650,6 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .compare-similar-item.is-active { border-color: var(--accent); }
 .compare-similar-item img { width: 100%; height: auto; display: block; background: #000; }
 .compare-similar-item span { display: block; margin-top: 4px; line-height: 1.3; }
+
+.viva-q { margin: 12px 0; }
+.viva-q p { margin: 6px 0; line-height: 1.6; }

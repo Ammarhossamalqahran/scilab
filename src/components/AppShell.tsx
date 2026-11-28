@@ -120,6 +120,9 @@ export function AppShell() {
             <NavLink to="/learn" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
               <StudyGlyph /><span>{locale === 'ar' ? 'وضع التعلّم' : 'Learn mode'}</span>
             </NavLink>
+            <NavLink to="/viva" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
+              <ExamGlyph /><span>{locale === 'ar' ? 'أسئلة فايفا' : 'Viva questions'}</span>
+            </NavLink>
             <NavLink to="/spot" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
               <ChallengeGlyph /><span>{locale === 'ar' ? 'سبوت تيست' : 'Spot test'}</span>
             </NavLink>

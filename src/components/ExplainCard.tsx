@@ -7,6 +7,10 @@ import { animalNotes } from '../data/animalNotes';
 type Lang = 'en' | 'ar';
 type AnyNote = { recognize?: Record<Lang, string>; function?: Record<Lang, string>; clinical?: Record<Lang, string>; compare?: Record<Lang, string>; functionLabel?: Record<Lang, string>; source: { title: string; url: string } };
 
+export function slideNote(id: string) {
+  return (clinicalNotes[id] ?? plantNotes[id] ?? animalNotes[id]) as AnyNote | undefined;
+}
+
 export function hasNote(id: string) {
   return !!(clinicalNotes[id] ?? plantNotes[id] ?? animalNotes[id]);
 }

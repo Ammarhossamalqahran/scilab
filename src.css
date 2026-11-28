@@ -1631,3 +1631,13 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .doctor-quote .doctor-quote-ar{margin:-4px 0 12px;font-size:15px;line-height:1.6;opacity:.8;text-align:right}
 .lb-framed{overflow:visible}.chal-rows li{overflow:visible}
 .lb-framed{width:96px;margin-inline-end:0}
+
+/* Learn mode */
+.learn-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin: 12px 0; }
+.learn-tools input[type="search"] { padding: 7px 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13px; min-width: 200px; }
+.learn-toggle { font-size: 13px; color: var(--ink-soft); display: inline-flex; gap: 6px; align-items: center; }
+.learn-nav { display: flex; gap: 8px; justify-content: center; margin: 12px 0; }
+.learn-name { margin: 10px 0 4px; font-size: 20px; }
+.learn-tell { margin: 6px 0 10px; line-height: 1.6; font-size: 14px; }
+.learn-page details { margin: 8px 0; }
+.learn-page summary { cursor: pointer; font-size: 13px; color: var(--ink-soft); }

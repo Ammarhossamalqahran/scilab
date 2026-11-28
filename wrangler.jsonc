@@ -13,6 +13,8 @@
   // Daily reminder time in Cairo: 6 pm winter, 7 pm summer.
   // Public Google OAuth Client ID for the optional "Link Google account" button (not a secret). Empty hides the button.
   "vars": { "GOOGLE_CLIENT_ID": "841674078048-aavni4u7ql4drrf8u4o8jlr5nmjjnb52.apps.googleusercontent.com" },
+  // Workers AI for the study helper (free allowance 10,000 neurons/day; the Worker caps itself well below that).
+  "ai": { "binding": "AI" },
   "triggers": { "crons": ["0 16 * * *", "0 3 1 * *", "0 18 28-31 * *"] },
   // D1 database for the leaderboard and push reminders (created in the Cloudflare dashboard).
   "d1_databases": [

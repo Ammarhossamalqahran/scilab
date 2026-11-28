@@ -2,6 +2,7 @@ import type { Env } from './types';
 import { handleLeaderboard, purgeLeaderboard } from './leaderboard';
 import { handleAdminGoogle } from './adminAuth';
 import { handleAdmin, handleAdminPush, handleAdminWinner, handleAdminCode, handleAdminPhotos, handleAdminPhotoDecision, handleAdminOpinions, handleAdminOpinionDecision } from './admin';
+import { handleAsk } from './ask';
 import { handleOpinion } from './opinions';
 import { handleInbox } from './inbox';
 import { handleProfile } from './profile';
@@ -35,6 +36,7 @@ export default {
       if (url.pathname === '/api/profile') return await handleProfile(request, env.DB);
       if (url.pathname.startsWith('/api/code/')) return await handleCode(request, env.DB, url);
       if (url.pathname.startsWith('/api/inbox')) return await handleInbox(request, env.DB, url);
+      if (url.pathname === '/api/ask') return await handleAsk(request, env);
       if (url.pathname.startsWith('/api/push/')) return await handlePush(request, env.DB, url);
       return await handleLeaderboard(request, env.DB, url);
     } catch {

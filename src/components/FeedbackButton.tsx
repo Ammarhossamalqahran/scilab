@@ -24,14 +24,16 @@ export function FeedbackButton() {
     if (secondsToWait() > 0) { setState('wait'); return; }
     setState('sending');
     try {
-      const res = await fetch('https://api.web3forms.com/submit', {
+      // Two copies: our own server (shows in the admin panel for approval) and the email copy. It counts as sent if either one worked.
+      const own = fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: text.trim(), contact: contact.trim() }) }).then((r) => r.ok).catch(() => false);
+      const mail = fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ access_key: ACCESS_KEY, subject: 'SciLab feedback', kind: 'feedback', page: pathname + search, message: text.trim(), contact: contact.trim() || 'not given' }),
-      });
-      const data = await res.json();
-      setState(data.success ? 'sent' : 'error');
-      if (data.success) { setText(''); setContact(''); markSent(); }
+      }).then((r) => r.json()).then((d: { success?: boolean }) => d.success === true).catch(() => false);
+      const [a, b] = await Promise.all([own, mail]);
+      setState(a || b ? 'sent' : 'error');
+      if (a || b) { setText(''); setContact(''); markSent(); }
     } catch {
       setState('error');
     }

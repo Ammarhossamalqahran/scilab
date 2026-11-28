@@ -7,6 +7,7 @@ import { usePreferences } from '../app/PreferencesContext';
 import { specimens, type DepartmentId } from '../data/scientificData';
 import { specimenMedia } from '../data/specimenMedia';
 import { recordResult } from '../data/flashcards';
+import { ExplainCard } from '../components/ExplainCard';
 import { readProgress, recordAnswer, saveProgress } from '../data/examProgress';
 
 // Spot test, like the real practical: one slide at a time, a timer per slide, then a score and the mistakes.
@@ -93,11 +94,13 @@ export function SpotPage() {
     recordResult(q.id, ok);
     setScore(scoreRef.current);
     setFeedback({ chosen, right });
-    window.setTimeout(() => {
-      lockRef.current = false;
-      setFeedback(null);
-      if (index + 1 >= qs.length) { setMisses(missRef.current); setPhase('done'); } else { setIndex(index + 1); setLeft(seconds); }
-    }, ok ? 500 : 1200);
+  }
+
+  function next() {
+    if (!feedback) return;
+    lockRef.current = false;
+    setFeedback(null);
+    if (index + 1 >= qs.length) { setMisses(missRef.current); setPhase('done'); } else { setIndex(index + 1); setLeft(seconds); }
   }
 
   useEffect(() => {
@@ -148,6 +151,8 @@ export function SpotPage() {
             })}
           </div>
           {feedback && feedback.chosen === null && <p className="chal-hint">{ar ? 'الوقت خلص.' : 'Time is up.'}</p>}
+          {feedback && <ExplainCard id={q.id} lang={lang} />}
+          {feedback && <button className="button button-primary" autoFocus onClick={next}>{index + 1 >= qs.length ? (ar ? 'شوف النتيجة' : 'See result') : (ar ? 'التالية' : 'Next')}</button>}
         </>
       )}
 

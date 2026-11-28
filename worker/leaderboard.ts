@@ -1,4 +1,4 @@
-import { awardFrames, earnedList, shownFrames } from './frames';
+import { awardFrames, earnedList, recordVisit, shownFrames } from './frames';
 import { ensurePhotoSchema } from './photo';
 import type { D1Database } from './types';
 import { notifyAdmin } from './adminPush';
@@ -67,6 +67,19 @@ export async function handleLeaderboard(request: Request, db: D1Database, url: U
     ).bind(since, mode).all<{ id: string; nick: string; avatar: string | null; owner: number | null; frame: string | null; score: number; photo: string | null }>();
     await shownFrames(db, rows.results);
     return json({ period, mode, entries: rows.results.map(({ id: _id, ...e }) => e) }, 200, { 'cache-control': 'public, max-age=30' });
+  }
+
+  // POST /api/visit {player}: records today (Cairo day) for this player; the server's clock is the only source of the day.
+  if (url.pathname === '/api/visit' && request.method === 'POST') {
+    const b = (await request.json().catch(() => null)) as { player?: unknown } | null;
+    const pl = typeof b?.player === 'string' ? b.player : '';
+    if (!/^[0-9a-f-]{36}$/.test(pl)) return json({ error: 'bad_request' }, 400);
+    await db.prepare('CREATE TABLE IF NOT EXISTS code_rl (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)').run();
+    const ip = await ipHash(request);
+    const n = await db.prepare("SELECT COUNT(*) AS n FROM code_rl WHERE kind = 'visit' AND ip = ? AND at > ?").bind(ip, now - 3600_000).first<{ n: number }>();
+    if ((n?.n ?? 0) >= 300) return json({ error: 'rate_limited' }, 429);
+    await db.prepare("INSERT INTO code_rl (kind, ip, at) VALUES ('visit', ?, ?)").bind(ip, now).run();
+    return json(await recordVisit(db, pl, now));
   }
 
   // GET /api/me/frames?player=<id>: frames this player earned on the server.

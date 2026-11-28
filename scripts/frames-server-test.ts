@@ -33,7 +33,7 @@ check('new player cannot wear doctor / survivor / allround', (await wear(P1, 'do
 check('new player can wear gold', (await wear(P1, 'gold')) === 200);
 check('rank1 frames stay owner-only', (await wear(P1, 'rank1-month')) === 403);
 check('unknown frame id rejected', (await wear(P1, 'nope')) === 400);
-check('streak frames unchanged in phase 1 (still allowed, phase 2 will verify)', (await wear(P1, 'streak7')) === 200);
+check('streak frames are now server-checked too', (await wear(P1, 'streak7')) === 403);
 
 await awardFrames(db, P1, 'sprint60', 55, T0);
 check('score 55 earns score50 only', JSON.stringify((await earned(P1)).sort()) === '["score50"]');
@@ -63,4 +63,22 @@ check('leaderboard keeps the owner frame', fr.fake_owner === 'doctor');
 check('leaderboard output has no internal player id', lb.entries.every((e) => !('id' in e)));
 
 check('backfill: a player who had survival 160 before the release has survivor and cannot wear tface', (await earned(P4)).join() === 'survivor' && (await wear(P4, 'tface')) === 403 && (await wear(P4, 'survivor')) === 200);
+
+// ---- phase 2: visit days ----
+const { streakOf, cairoDay } = await import('../worker/frames');
+const V = uuid(7); sql.prepare('INSERT INTO players (id, nick, nick_lc, created) VALUES (?,?,?,?)').run(V, 'visitor', 'visitor', T0);
+const visit = async (p: string, at: number) => (await (await handleLeaderboard(post('/api/visit', { player: p }), db, new URL('https://x/api/visit'), at)).json()) as { streak: number; best: number; earned: string[] };
+const D = 86400_000; const noon = T0 - (T0 % D) + 10 * 3600_000; // fixed daytime
+let r = await visit(V, noon);
+check('first visit: streak 1, no streak frame', r.streak === 1 && !r.earned.includes('streak7'));
+r = await visit(V, noon + 3600_000);
+check('same day twice counts once', r.streak === 1);
+for (let i = 1; i <= 6; i++) r = await visit(V, noon + i * D);
+check('7 days in a row earns streak7 (server clock)', r.streak === 7 && r.earned.includes('streak7') && !r.earned.includes('streak14'));
+check('player can now wear streak7 but not streak14', (await wear(V, 'streak7')) === 200 && (await wear(V, 'streak14')) === 403);
+check('a visit after a 3-day gap resets the current streak but keeps best', (await visit(V, noon + 10 * D)).streak === 1 && (await visit(V, noon + 10 * D)).best === 7);
+check('a new player cannot wear streak60 anymore (phase 1 allowed it)', (await wear(P2, 'streak60')) === 403 && (await wear(P2, 'streak7')) === 403);
+check('client cannot send a day: body day/date is ignored', (await (await handleLeaderboard(post('/api/visit', { player: uuid(9), day: '2020-01-01' }), db, new URL('https://x/api/visit'), noon)).json() as { streak: number }).streak === 1);
+check('streakOf unit: run ending yesterday still counts', streakOf(['2026-03-01', '2026-03-02', '2026-03-03'], '2026-03-04').streak === 3 && streakOf(['2026-03-01'], '2026-03-04').streak === 0);
+check('cairoDay uses Cairo time (22:30 UTC is next day in Cairo)', cairoDay(Date.parse('2026-03-01T22:30:00Z')) === '2026-03-02');
 console.log(ok + ' passed, ' + bad + ' failed'); process.exit(bad ? 1 : 0);

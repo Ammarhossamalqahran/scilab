@@ -48,6 +48,7 @@ const FRAME = 'scilab-frame';
 type Visits = { last: string; streak: number; best: number };
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export function readVisits(): Visits {
+  if (serverStreak) return { last: '', streak: serverStreak.streak, best: serverStreak.best };
   try { const v = JSON.parse(window.localStorage.getItem(VISITS) ?? 'null') as Partial<Visits> | null; if (v && typeof v.last === 'string') return { last: v.last, streak: Number(v.streak) || 1, best: Number(v.best) || 1 }; } catch { /* fresh */ }
   return { last: '', streak: 0, best: 0 };
 }
@@ -71,7 +72,9 @@ function modeStats(key: string): { best: number; games: number } {
   try { const v = JSON.parse(window.localStorage.getItem(key) ?? 'null') as { best?: unknown; games?: unknown } | null; return { best: Number(v?.best) || 0, games: Number(v?.games) || 0 }; } catch { return { best: 0, games: 0 }; }
 }
 // Frames decided by the server (score based). Null until the server answered; then the server list wins over local scores.
-const SERVER_FRAME_IDS = ['score50', 'score100', 'doctor', 'tface', 'deptmaster', 'survivor', 'allround'];
+const SERVER_FRAME_IDS = ['score50', 'score100', 'doctor', 'tface', 'deptmaster', 'survivor', 'allround', 'streak7', 'streak14', 'streak30', 'streak60'];
+let serverStreak: { streak: number; best: number } | null = null;
+export function setServerStreak(v: { streak: number; best: number } | null) { serverStreak = v; }
 let serverEarned: Set<string> | null = null;
 export function setServerEarned(list: string[] | null) { serverEarned = list ? new Set(list) : null; try { window.dispatchEvent(new Event('scilab-frame')); } catch { /* ignored */ } }
 export function earnedFrames(): Set<string> {

@@ -2,8 +2,8 @@ import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
 import { getAdminSession, clearAdminSession } from '../lib/adminSession';
-import { recordVisit, setOwnerFrames } from '../data/frames';
-import { playerId } from '../lib/leaderboardApi';
+import { recordVisit, setOwnerFrames, setServerEarned, setServerStreak } from '../data/frames';
+import { playerId, reportVisit } from '../lib/leaderboardApi';
 import { trySilentOwner } from '../lib/google';
 import { adoptServerFrame, adoptOwnerProfile } from '../lib/frameSync';
 import { LogoMark } from './LogoMark';
@@ -55,7 +55,7 @@ export function AppShell() {
   const { locale, setLocale, theme, toggleTheme, t } = usePreferences();
   const { pathname } = useLocation();
   // The tab shows only after the server confirms the stored session is a live owner session (never just because a value is stored).
-  useEffect(() => { recordVisit(); void adoptServerFrame(); const again = () => void adoptServerFrame(true); window.addEventListener('scilab-admin-session', again); window.addEventListener('scilab-profile-changed', again); return () => { window.removeEventListener('scilab-admin-session', again); window.removeEventListener('scilab-profile-changed', again); }; }, []); // visit streak for avatar frames
+  useEffect(() => { recordVisit(); void reportVisit().then((d) => { if (d) { setServerStreak({ streak: d.streak, best: d.best }); setServerEarned(d.earned); } }); void adoptServerFrame(); const again = () => void adoptServerFrame(true); window.addEventListener('scilab-admin-session', again); window.addEventListener('scilab-profile-changed', again); return () => { window.removeEventListener('scilab-admin-session', again); window.removeEventListener('scilab-profile-changed', again); }; }, []); // visit streak for avatar frames
   const [adminLink, setAdminLink] = useState(false);
   useEffect(() => {
     const on = () => {

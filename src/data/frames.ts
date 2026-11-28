@@ -3,30 +3,35 @@ import { readStats } from './gameStats';
 // Avatar frames. Everyone starts with the gold ring. Others unlock by what the student does.
 // Stage 1 (this file): frames that can be checked on the device (visit streak, best score).
 // Frames that need the server (rank 1 for a month, three months in a row) are listed as "soon" and cannot be equipped yet.
-export type Metal = 'bronze' | 'silver' | 'gold' | 'diamond' | 'ruby' | 'emerald' | 'amethyst';
+export type Metal = 'iron' | 'bronze' | 'silver' | 'gold' | 'diamond' | 'ruby' | 'emerald' | 'amethyst';
 export type Deco = 'none' | 'beads' | 'laurel' | 'wings' | 'crown' | 'wings-crown' | 'laurel-crown' | 'rays' | 'rays-crown';
-export type Spec = { metal: Metal; deco: Deco; glow?: boolean; beads?: boolean };
+export type Spec = { metal: Metal; deco: Deco; tier: number; glow?: boolean; beads?: boolean };
 export type Frame = { id: string; name: { en: string; ar: string }; how: { en: string; ar: string }; ring: string; soon?: boolean };
-// Look of each frame (drawn by components/FramedAvatar.tsx). Tier order: bronze, silver, gold, diamond, plus ruby for beating the Doctor.
-const SPECS: Record<string, Spec> = {
-  gold: { metal: 'gold', deco: 'beads' },
-  streak7: { metal: 'bronze', deco: 'beads' },
-  streak30: { metal: 'silver', deco: 'laurel' },
-  score50: { metal: 'bronze', deco: 'laurel' },
-  score100: { metal: 'silver', deco: 'wings' },
-  doctor: { metal: 'ruby', deco: 'wings', glow: true },
-  streak14: { metal: 'emerald', deco: 'beads' },
-  streak60: { metal: 'gold', deco: 'laurel-crown', glow: true },
-  tface: { metal: 'amethyst', deco: 'rays', glow: true },
-  deptmaster: { metal: 'emerald', deco: 'laurel-crown', glow: true },
-  survivor: { metal: 'amethyst', deco: 'wings', glow: true },
-  allround: { metal: 'diamond', deco: 'rays-crown', glow: true },
-  'rank1-month': { metal: 'gold', deco: 'wings-crown', glow: true },
-  'rank1-x3': { metal: 'diamond', deco: 'wings-crown', glow: true },
+// Seven tiers. Each tier has its own colour and its own silhouette (see components/FramedAvatar.tsx), so the level can be read at a glance.
+export const TIERS: { n: number; metal: Metal; name: { en: string; ar: string }; look: { en: string; ar: string } }[] = [
+  { n: 1, metal: 'iron', name: { en: 'Iron', ar: 'حديد' }, look: { en: 'Plain ring', ar: 'حلقة سادة' } },
+  { n: 2, metal: 'bronze', name: { en: 'Bronze', ar: 'برونز' }, look: { en: 'Four short points', ar: '4 أطراف قصيرة' } },
+  { n: 3, metal: 'silver', name: { en: 'Silver', ar: 'فضة' }, look: { en: 'Eight points, orbiting orb', ar: '8 أطراف وكرة بتلف' } },
+  { n: 4, metal: 'gold', name: { en: 'Gold', ar: 'ذهب' }, look: { en: 'Long points and a crown', ar: 'أطراف طويلة وتاج' } },
+  { n: 5, metal: 'amethyst', name: { en: 'Epic', ar: 'ملحمي' }, look: { en: 'First pair of wings', ar: 'أول جناحين' } },
+  { n: 6, metal: 'diamond', name: { en: 'Master', ar: 'ماستر' }, look: { en: 'Two wing rows, crown, halo', ar: 'جناحين بصفين وتاج وهالة' } },
+  { n: 7, metal: 'ruby', name: { en: 'Legend', ar: 'أسطورة' }, look: { en: 'Big wings, tall crown, halo, shards', ar: 'جناحين كبار وتاج عالي وهالة وشظايا' } },
+];
+// Which tier each frame sits in (harder mission = higher tier).
+const FRAME_TIER: Record<string, number> = {
+  gold: 1,
+  streak7: 2, score50: 2,
+  streak14: 3, tface: 3, score100: 3,
+  streak30: 4, deptmaster: 4, survivor: 4,
+  streak60: 5, doctor: 5, allround: 5,
+  'rank1-month': 6,
+  'rank1-x3': 7,
 };
-export const frameSpec = (id: string): Spec => SPECS[id] ?? SPECS.gold;
+export const tierOf = (id: string): number => FRAME_TIER[id] ?? 1;
+export const tierInfo = (n: number) => TIERS[Math.min(7, Math.max(1, n)) - 1];
+export const frameSpec = (id: string): Spec => { const t = tierInfo(tierOf(id)); return { metal: t.metal, deco: 'none', tier: t.n }; };
 export const FRAMES: Frame[] = [
-  { id: 'gold', name: { en: 'Gold ring', ar: 'الحلقة الذهبية' }, how: { en: 'Everyone starts with this one', ar: 'بتبدأ بيها من أول يوم' }, ring: 'linear-gradient(135deg,#f2d27a,#b8860b)' },
+  { id: 'gold', name: { en: 'Iron ring', ar: 'الحلقة الحديد' }, how: { en: 'Everyone starts with this one', ar: 'بتبدأ بيها من أول يوم' }, ring: 'linear-gradient(135deg,#f2d27a,#b8860b)' },
   { id: 'streak7', name: { en: 'Week streak', ar: 'أسبوع متواصل' }, how: { en: 'Visit 7 days in a row', ar: 'ادخل الموقع 7 أيام ورا بعض' }, ring: 'linear-gradient(135deg,#6fe0b0,#127a55)' },
   { id: 'streak30', name: { en: 'Month streak', ar: 'شهر متواصل' }, how: { en: 'Visit 30 days in a row', ar: 'ادخل الموقع 30 يوم ورا بعض' }, ring: 'linear-gradient(135deg,#7fd3ff,#1b5fa8,#7fd3ff)' },
   { id: 'score50', name: { en: 'Sharp eye', ar: 'عين حادة' }, how: { en: 'Score 50 in the 60-second challenge', ar: 'هات 50 في تحدي الـ 60 ثانية' }, ring: 'linear-gradient(135deg,#d9a273,#8a5a2b)' },
@@ -40,7 +45,7 @@ export const FRAMES: Frame[] = [
   { id: 'allround', name: { en: 'All-rounder', ar: 'لاعب شامل' }, how: { en: 'Play all four challenges', ar: 'العب التحديات الأربعة' }, ring: 'linear-gradient(135deg,#e9fbff,#55c7f0)' },
   { id: 'rank1-month', name: { en: 'Monthly champion', ar: 'بطل الشهر' }, how: { en: 'Finish a month at rank 1', ar: 'اخلص الشهر في المركز الأول' }, ring: 'linear-gradient(135deg,#ffe27a,#d4a017,#fff3b0)', soon: true },
   { id: 'rank1-x3', name: { en: 'Hat-trick champion', ar: 'بطل 3 شهور ورا بعض' }, how: { en: 'Rank 1 three months in a row', ar: 'المركز الأول 3 شهور ورا بعض' }, ring: 'linear-gradient(135deg,#fff3b0,#d4a017,#b8860b,#fff3b0)', soon: true },
-];
+].sort((x, y) => tierOf(x.id) - tierOf(y.id));
 
 // ---- Visit streak (days in a row), kept on the device ----
 const VISITS = 'scilab-visits';

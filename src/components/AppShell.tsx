@@ -54,6 +54,15 @@ function ChallengeGlyph() {
 export function AppShell() {
   const { locale, setLocale, theme, toggleTheme, t } = usePreferences();
   const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const down = (e: Event) => { const t = e.target as Element; if (!t.closest('#main-menu') && !t.closest('.menu-button')) setMenuOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('pointerdown', down); document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); };
+  }, [menuOpen]);
   // The tab shows only after the server confirms the stored session is a live owner session (never just because a value is stored).
   useEffect(() => { recordVisit(); void reportVisit().then((d) => { if (d) { setServerStreak({ streak: d.streak, best: d.best }); setServerEarned(d.earned); } }); void adoptServerFrame(); const again = () => void adoptServerFrame(true); window.addEventListener('scilab-admin-session', again); window.addEventListener('scilab-profile-changed', again); return () => { window.removeEventListener('scilab-admin-session', again); window.removeEventListener('scilab-profile-changed', again); }; }, []); // visit streak for avatar frames
   const [adminLink, setAdminLink] = useState(false);
@@ -89,11 +98,14 @@ export function AppShell() {
             <ThemeGlyph theme={theme} />
           </button>
           <InstallButton />
+          <button className="icon-button menu-button" aria-label={locale === 'ar' ? 'القائمة' : 'Menu'} aria-expanded={menuOpen} aria-controls="main-menu" onClick={() => setMenuOpen((o) => !o)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">{menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
+          </button>
         </div>
       </header>
 
       <div className="app-frame">
-        <aside className="sidebar">
+        <aside className={`sidebar${menuOpen ? ' is-open' : ''}`} id="main-menu">
           <div className="sidebar-caption">{t('subjectLabel')}</div>
           <nav className="main-nav" aria-label="Main navigation">
             <NavLink to="/" end className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>

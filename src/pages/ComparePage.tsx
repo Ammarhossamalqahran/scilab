@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
 import { specimens, type ScientificSpecimen } from '../data/scientificData';
 import { specimenMedia } from '../data/specimenMedia';
+import { slideNote } from '../components/ExplainCard';
+import { subcategories, specimenMatches } from '../data/subcategories';
 
 const pool = specimens.filter((s) => specimenMedia[s.id]);
 const byId = new Map(pool.map((s) => [s.id, s]));
@@ -38,9 +40,35 @@ function Side({ s, lang }: { s: ScientificSpecimen; lang: 'en' | 'ar' }) {
       <h2>{s.title[lang]}</h2>
       <div className="compare-dept">{departmentLabel[s.department]?.[lang]} · {s.title[lang === 'ar' ? 'en' : 'ar']}</div>
       <p>{s.subtitle[lang]}</p>
-      {s.facts.slice(0, 3).map((f, i) => <p key={i} className="compare-fact">{f[lang]}</p>)}
+      {(() => {
+        const note = slideNote(s.id);
+        if (!note) return <p className="compare-fact">{lang === 'ar' ? 'مفيش ملاحظة مصدرها مراجع لسه للشريحة دي، فمش هنألف شرح.' : 'This slide has no sourced study note yet, so no explanation is made up.'}</p>;
+        return (
+          <>
+            {note.recognize && <p className="compare-fact"><b>{lang === 'ar' ? 'ازاي تتعرف عليها: ' : 'How to recognize it: '}</b>{note.recognize[lang]}</p>}
+            {note.function && <p className="compare-fact"><b>{lang === 'ar' ? 'الوظيفة: ' : 'Function: '}</b>{note.function[lang]}</p>}
+            {note.compare && <p className="compare-fact"><b>{lang === 'ar' ? 'مقارنة: ' : 'Comparison: '}</b>{note.compare[lang]}</p>}
+            <p className="compare-fact"><small>{lang === 'ar' ? 'المصدر: ' : 'Source: '}<a href={note.source.url} target="_blank" rel="noreferrer">{note.source.title}</a></small></p>
+          </>
+        );
+      })()}
     </article>
   );
+}
+
+// Slides to compare with: same subject and same subcategory (matched by words in the slide title), a different slide name.
+function lookAlikes(a: ScientificSpecimen, lang: 'en' | 'ar'): ScientificSpecimen[] {
+  const groups = subcategories[a.department].filter((g) => specimenMatches(a.department, a, g.id));
+  const out: ScientificSpecimen[] = [];
+  const names = new Set([a.title[lang]]);
+  for (const g of groups) {
+    for (const s of pool) {
+      if (s.department !== a.department || names.has(s.title[lang]) || !specimenMatches(a.department, s, g.id)) continue;
+      names.add(s.title[lang]); out.push(s);
+      if (out.length >= 8) return out;
+    }
+  }
+  return out;
 }
 
 export function ComparePage() {
@@ -50,6 +78,7 @@ export function ComparePage() {
   const a = byId.get(params.get('a') ?? '') ?? byId.get('blood-smear') ?? pool[0];
   const b = byId.get(params.get('b') ?? '') ?? pool.find((s) => s.id !== a.id) ?? pool[1];
   const [hideNames, setHideNames] = useState(false);
+  const similar = useMemo(() => lookAlikes(a, lang), [a, lang]);
 
   function set(next: { a?: string; b?: string }) { setParams({ a: next.a ?? a.id, b: next.b ?? b.id }, { replace: true }); }
   function randomPair() {
@@ -84,6 +113,20 @@ export function ComparePage() {
           ))
         ) : (<><Side s={a} lang={lang} /><Side s={b} lang={lang} /></>)}
       </div>
+      {similar.length > 0 && (
+        <section className="compare-similar">
+          <h2>{ar ? 'شرائح قريبة تقارنها بالأولى' : 'Slides to compare with Slide A'}</h2>
+          <p className="compare-fact">{ar ? 'نفس المادة ونفس المجموعة حسب اسم الشريحة. دوس على واحدة تحطها مكان العينة التانية.' : 'Same subject and same group by slide name. Tap one to put it in Slide B.'}</p>
+          <div className="compare-similar-row">
+            {similar.map((s) => (
+              <button key={s.id} className={`compare-similar-item${s.id === b.id ? ' is-active' : ''}`} onClick={() => set({ b: s.id })}>
+                <img src={specimenMedia[s.id].src.replace('/specimens/', '/specimens/thumbs/')} alt="" width="96" height="72" loading="lazy" />
+                <span>{hideNames ? '?' : s.title[lang]}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

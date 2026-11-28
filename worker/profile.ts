@@ -1,11 +1,11 @@
 import type { D1Database } from './types';
+import { canWear } from './frames';
 import { ensureSchema, ipHash } from './leaderboard';
 
 // POST /api/profile {player, nick?, avatar?}: change the name and/or avatar of an existing player.
 // Same trust level as posting a score: whoever holds the player id (kept in the browser) can edit it.
 const NICK_RE = /^[\p{L}\p{N}][\p{L}\p{N} _\-.]{1,15}$/u;
 const FRAME_IDS = ['gold', 'streak7', 'streak30', 'score50', 'score100', 'doctor', 'streak14', 'streak60', 'tface', 'deptmaster', 'survivor', 'allround', 'rank1-month', 'rank1-x3'];
-const OWNER_ONLY = ['rank1-month', 'rank1-x3']; // not obtainable yet; only the verified owner mark may wear them
 export const AVATAR_RE = /^[a-z0-9-]{1,20}$/;
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -28,7 +28,8 @@ export async function handleProfile(request: Request, db: D1Database, now = Date
     await db.prepare('UPDATE players SET avatar = ? WHERE id = ?').bind(body.avatar, player).run();
   }
   if (typeof body?.frame === 'string') {
-    if (!FRAME_IDS.includes(body.frame) || (OWNER_ONLY.includes(body.frame) && row.owner !== 1)) return json({ error: 'bad_frame' }, 400);
+    if (!FRAME_IDS.includes(body.frame)) return json({ error: 'bad_frame' }, 400);
+    if (!(await canWear(db, player, row.owner, body.frame))) return json({ error: 'frame_locked' }, 403);
     await db.prepare('UPDATE players SET frame = ? WHERE id = ?').bind(body.frame, player).run();
   }
   let nick = row.nick;

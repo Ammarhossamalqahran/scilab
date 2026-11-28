@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
 import { Avatar, AVATARS, DEFAULT_AVATAR } from '../data/avatars';
 import { FramedAvatar } from './FramedAvatar';
-import { FRAMES, earnedFrames, selectedFrame, selectFrame, readVisits } from '../data/frames';
+import { FRAMES, earnedFrames, setServerEarned, selectedFrame, selectFrame, readVisits } from '../data/frames';
 import { readStats } from '../data/gameStats';
-import { createCode, savedAvatar, savedCode, savedNick, saveAvatar, saveNick, updateProfile, savedPhoto, refreshPhoto, removePhoto } from '../lib/leaderboardApi';
+import { createCode, savedAvatar, savedCode, savedNick, playerId, saveAvatar, saveNick, updateProfile, savedPhoto, refreshPhoto, removePhoto } from '../lib/leaderboardApi';
 import { PhotoPicker } from './PhotoPicker';
 import { GoogleButton } from './GoogleButton';
 import { googleClientId, googleLinked, unlinkGoogle, signOutDevice } from '../lib/google';
@@ -49,6 +49,11 @@ export function ProfileButton() {
       void updateProfile({ frame: frameId }).then((r) => { if (r.ok) window.localStorage.setItem('scilab-frame-synced', frameId); });
     } catch { /* ignored */ }
   }, [frameId]);
+  // Score frames are decided by the server (earned when a verified score was accepted).
+  useEffect(() => {
+    if (!savedNick()) return;
+    fetch(`/api/me/frames?player=${encodeURIComponent(playerId())}`).then((r) => (r.ok ? r.json() : null)).then((d: { earned?: string[] } | null) => { if (d && Array.isArray(d.earned)) setServerEarned(d.earned); }).catch(() => undefined);
+  }, [nick]);
   const earned = earnedFrames();
   const visits = readVisits();
   const stats = readStats();

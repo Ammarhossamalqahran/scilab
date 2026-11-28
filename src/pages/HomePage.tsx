@@ -120,6 +120,11 @@ export function HomePage() {
             <blockquote dir="ltr" lang="en">"Thank you very much, it is very helpful."</blockquote>
             <figcaption dir="ltr" lang="en"><b>Dr. Amel Abdelkarim</b><span>Benha University</span></figcaption>
           </figure>
+          <figure className="doctor-quote">
+            <blockquote dir="ltr" lang="en">"I am proud of you, Ammar, and may God always grant you success."</blockquote>
+            <p className="doctor-quote-ar" dir="rtl" lang="ar">فخور بيك والله يا عمار، ربنا يوفقك دايما</p>
+            <figcaption dir="ltr" lang="en"><b>Dr. Amr Ashraf El-Shabrawy</b></figcaption>
+          </figure>
         </div>
       </section>
 

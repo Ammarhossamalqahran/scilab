@@ -146,3 +146,13 @@ export async function refreshPhoto(): Promise<void> {
     else savePhoto({ image: r.data.image, status });
   } catch { /* offline */ }
 }
+
+// Tells the server this player visited today (the server decides the day). Streak frames come from these server-recorded days.
+export async function reportVisit(): Promise<{ streak: number; best: number; earned: string[] } | null> {
+  try {
+    const r = await fetch('/api/visit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ player: playerId() }) });
+    if (!r.ok) return null;
+    const d = await r.json() as { streak?: number; best?: number; earned?: string[] };
+    return typeof d.streak === 'number' && typeof d.best === 'number' && Array.isArray(d.earned) ? { streak: d.streak, best: d.best, earned: d.earned } : null;
+  } catch { return null; }
+}

@@ -117,6 +117,9 @@ export function AppShell() {
             <NavLink to="/compare" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
               <CompareGlyph /><span>{locale === 'ar' ? 'مقارنة' : 'Compare'}</span>
             </NavLink>
+            <NavLink to="/learn" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
+              <StudyGlyph /><span>{locale === 'ar' ? 'وضع التعلّم' : 'Learn mode'}</span>
+            </NavLink>
             <NavLink to="/spot" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
               <ChallengeGlyph /><span>{locale === 'ar' ? 'سبوت تيست' : 'Spot test'}</span>
             </NavLink>

@@ -1653,3 +1653,6 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 
 .viva-q { margin: 12px 0; }
 .viva-q p { margin: 6px 0; line-height: 1.6; }
+
+.ai-helper { margin: 12px 0; }
+.ai-note { display: block; color: var(--muted); font-size: 11px; line-height: 1.5; margin-top: 6px; }

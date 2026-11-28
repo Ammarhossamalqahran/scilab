@@ -20,3 +20,4 @@ dist/
 # logs and OS files
 *.log
 .DS_Store
+public/notes/

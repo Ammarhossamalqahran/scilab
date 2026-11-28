@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
 import { specimens, type DepartmentId } from '../data/scientificData';
 import { specimenMedia } from '../data/specimenMedia';
+import { AiHelper } from '../components/AiHelper';
 import { ExplainCard, slideNote } from '../components/ExplainCard';
 
 // Learn mode: every slide with its name, a two-sentence "how to tell it apart" taken from the sourced note, and a
@@ -87,6 +88,7 @@ export function LearnPage() {
               {note?.recognize
                 ? <p className="learn-tell"><b>{ar ? 'ازاي تفرّقها: ' : 'How to tell it apart: '}</b>{firstTwo(note.recognize[lang])}</p>
                 : <p className="chal-hint">{ar ? 'مفيش ملاحظة مصدرها مراجع لسه للشريحة دي، فمش هنألف شرح.' : 'This slide has no sourced study note yet, so no explanation is made up.'}</p>}
+              {note && <AiHelper slideId={cur.id} lang={lang} />}
               <details>
                 <summary>{ar ? 'الشرح الكامل والمصدر' : 'Full note and source'}</summary>
                 <ExplainCard id={cur.id} lang={lang} />

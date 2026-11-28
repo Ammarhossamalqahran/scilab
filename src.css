@@ -1641,3 +1641,12 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .learn-tell { margin: 6px 0 10px; line-height: 1.6; font-size: 14px; }
 .learn-page details { margin: 8px 0; }
 .learn-page summary { cursor: pointer; font-size: 13px; color: var(--ink-soft); }
+
+/* Compare: similar slides */
+.compare-similar { margin-top: 20px; }
+.compare-similar h2 { font-size: 16px; margin: 0 0 4px; }
+.compare-similar-row { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; }
+.compare-similar-item { flex: 0 0 110px; border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--ink); padding: 4px; font: inherit; font-size: 11px; cursor: pointer; text-align: center; }
+.compare-similar-item.is-active { border-color: var(--accent); }
+.compare-similar-item img { width: 100%; height: auto; display: block; background: #000; }
+.compare-similar-item span { display: block; margin-top: 4px; line-height: 1.3; }

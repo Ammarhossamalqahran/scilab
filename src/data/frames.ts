@@ -27,9 +27,21 @@ const FRAME_TIER: Record<string, number> = {
   'rank1-month': 6,
   'rank1-x3': 7,
 };
+// Challenge frames: 3 milestones per challenge (must match worker/frames.ts). Level 1/2/3 use art tiers 3/5/6, and each challenge has its own colour shift so they differ from each other.
+export const CHALLENGE_FRAMES: { mode: 'sprint60' | 'tf' | 'dept' | 'survival'; prefix: string; hue: number; statsKey: string; mins: [number, number, number]; names: [{ en: string; ar: string }, { en: string; ar: string }, { en: string; ar: string }]; what: { en: string; ar: string } }[] = [
+  { mode: 'sprint60', prefix: 'sp60', hue: 0, statsKey: 'scilab-challenge-stats', mins: [160, 220, 300], what: { en: 'the 60-second challenge', ar: 'تحدي الـ 60 ثانية' }, names: [{ en: 'Quick eye', ar: 'عين سريعة' }, { en: 'Lightning eye', ar: 'عين البرق' }, { en: 'Minute master', ar: 'سيد الدقيقة' }] },
+  { mode: 'tf', prefix: 'tf', hue: 55, statsKey: 'scilab-tf-stats', mins: [120, 170, 230], what: { en: 'True or false', ar: 'صح ولا غلط' }, names: [{ en: 'Fact checker', ar: 'مدقق حقايق' }, { en: 'Fact hunter', ar: 'صياد الحقايق' }, { en: 'Truth master', ar: 'سيد الحقيقة' }] },
+  { mode: 'dept', prefix: 'dept', hue: -60, statsKey: 'scilab-dept-stats', mins: [160, 220, 300], what: { en: 'Which department?', ar: 'الشريحة دي من أنهي قسم' }, names: [{ en: 'Department scout', ar: 'كشاف الأقسام' }, { en: 'Department expert', ar: 'خبير الأقسام' }, { en: 'Faculty master', ar: 'سيد الكلية' }] },
+  { mode: 'survival', prefix: 'surv', hue: 150, statsKey: 'scilab-survival-stats', mins: [250, 350, 500], what: { en: 'Survival', ar: 'البقاء' }, names: [{ en: 'Steady survivor', ar: 'ناجي ثابت' }, { en: 'Iron survivor', ar: 'ناجي حديدي' }, { en: 'Last one standing', ar: 'آخر الصامدين' }] },
+];
+const CHALLENGE_LEVEL_TIER = [3, 5, 6];
+for (const c of CHALLENGE_FRAMES) c.mins.forEach((_, i) => { FRAME_TIER[`${c.prefix}-${i + 1}`] = CHALLENGE_LEVEL_TIER[i]; });
+export const hueOf = (id: string): number => CHALLENGE_FRAMES.find((c) => id.startsWith(`${c.prefix}-`))?.hue ?? 0;
 export const tierOf = (id: string): number => FRAME_TIER[id] ?? 1;
 export const tierInfo = (n: number) => TIERS[Math.min(7, Math.max(1, n)) - 1];
 export const frameSpec = (id: string): Spec => { const t = tierInfo(tierOf(id)); return { metal: t.metal, deco: 'none', tier: t.n }; };
+const CHALLENGE_RINGS = ['linear-gradient(135deg,#e8eef2,#8b9aa5)', 'linear-gradient(135deg,#c9a7ff,#6b2fb3)', 'linear-gradient(135deg,#e9fbff,#55c7f0)'];
+const challengeFrames: Frame[] = CHALLENGE_FRAMES.flatMap((c) => c.mins.map((min, i) => ({ id: `${c.prefix}-${i + 1}`, name: c.names[i], how: { en: `Score ${min} in ${c.what.en}`, ar: `هات ${min} في ${c.what.ar}` }, ring: CHALLENGE_RINGS[i] })));
 export const FRAMES: Frame[] = [
   { id: 'gold', name: { en: 'Iron ring', ar: 'الحلقة الحديد' }, how: { en: 'Everyone starts with this one', ar: 'بتبدأ بيها من أول يوم' }, ring: 'linear-gradient(135deg,#f2d27a,#b8860b)' },
   { id: 'streak7', name: { en: 'Week streak', ar: 'أسبوع متواصل' }, how: { en: 'Visit 7 days in a row', ar: 'ادخل الموقع 7 أيام ورا بعض' }, ring: 'linear-gradient(135deg,#6fe0b0,#127a55)' },
@@ -45,6 +57,7 @@ export const FRAMES: Frame[] = [
   { id: 'allround', name: { en: 'All-rounder', ar: 'لاعب شامل' }, how: { en: 'Play all four challenges', ar: 'العب التحديات الأربعة' }, ring: 'linear-gradient(135deg,#e9fbff,#55c7f0)' },
   { id: 'rank1-month', name: { en: 'Monthly champion', ar: 'بطل الشهر' }, how: { en: 'Finish a month at rank 1', ar: 'اخلص الشهر في المركز الأول' }, ring: 'linear-gradient(135deg,#ffe27a,#d4a017,#fff3b0)', soon: true },
   { id: 'rank1-x3', name: { en: 'Hat-trick champion', ar: 'بطل 3 شهور ورا بعض' }, how: { en: 'Rank 1 three months in a row', ar: 'المركز الأول 3 شهور ورا بعض' }, ring: 'linear-gradient(135deg,#fff3b0,#d4a017,#b8860b,#fff3b0)', soon: true },
+  ...challengeFrames,
 ].sort((x, y) => tierOf(x.id) - tierOf(y.id));
 
 // ---- Visit streak (days in a row), kept on the device ----
@@ -77,7 +90,7 @@ function modeStats(key: string): { best: number; games: number } {
   try { const v = JSON.parse(window.localStorage.getItem(key) ?? 'null') as { best?: unknown; games?: unknown } | null; return { best: Number(v?.best) || 0, games: Number(v?.games) || 0 }; } catch { return { best: 0, games: 0 }; }
 }
 // Frames decided by the server (score based). Null until the server answered; then the server list wins over local scores.
-const SERVER_FRAME_IDS = ['score50', 'score100', 'doctor', 'tface', 'deptmaster', 'survivor', 'allround', 'streak7', 'streak14', 'streak30', 'streak60'];
+const SERVER_FRAME_IDS = ['score50', 'score100', 'doctor', 'tface', 'deptmaster', 'survivor', 'allround', 'streak7', 'streak14', 'streak30', 'streak60', ...CHALLENGE_FRAMES.flatMap((c) => c.mins.map((_, i) => `${c.prefix}-${i + 1}`))];
 let serverStreak: { streak: number; best: number } | null = null;
 export function setServerStreak(v: { streak: number; best: number } | null) { serverStreak = v; }
 let serverEarned: Set<string> | null = null;
@@ -98,6 +111,7 @@ export function earnedFrames(): Set<string> {
   if (s.best >= 50) e.add('score50');
   if (s.best >= 100) e.add('score100');
   if (s.best >= 120) e.add('doctor');
+  for (const c of CHALLENGE_FRAMES) { const best = c.mode === 'sprint60' ? s.best : modeStats(c.statsKey).best; c.mins.forEach((min, i) => { if (best >= min) e.add(`${c.prefix}-${i + 1}`); }); }
   if (serverEarned) { for (const id of SERVER_FRAME_IDS) { if (serverEarned.has(id)) e.add(id); else e.delete(id); } }
   return e;
 }

@@ -1,11 +1,11 @@
 import type { D1Database } from './types';
-import { canWear } from './frames';
+import { canWear, SERVER_FRAMES, OWNER_ONLY } from './frames';
 import { ensureSchema, ipHash } from './leaderboard';
 
 // POST /api/profile {player, nick?, avatar?}: change the name and/or avatar of an existing player.
 // Same trust level as posting a score: whoever holds the player id (kept in the browser) can edit it.
 const NICK_RE = /^[\p{L}\p{N}][\p{L}\p{N} _\-.]{1,15}$/u;
-const FRAME_IDS = ['gold', 'streak7', 'streak30', 'score50', 'score100', 'doctor', 'streak14', 'streak60', 'tface', 'deptmaster', 'survivor', 'allround', 'rank1-month', 'rank1-x3'];
+const FRAME_IDS = ['gold', ...SERVER_FRAMES, ...OWNER_ONLY];
 export const AVATAR_RE = /^[a-z0-9-]{1,20}$/;
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });

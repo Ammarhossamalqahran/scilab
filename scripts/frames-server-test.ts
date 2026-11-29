@@ -49,6 +49,25 @@ check('allround after the fourth mode', (await earned(P1)).includes('allround'))
 check('a different player is not affected', (await earned(P2)).length === 0 && (await wear(P2, 'tface')) === 403);
 check('owner wears every frame (14 ids)', (await Promise.all(['gold','streak7','streak30','score50','score100','doctor','streak14','streak60','tface','deptmaster','survivor','allround','rank1-month','rank1-x3'].map((f) => wear(OWN, f)))).every((s) => s === 200));
 
+// challenge frames: earned only inside their own challenge
+{
+  const Q = uuid(9); sql.prepare('INSERT INTO players (id, nick, nick_lc, created) VALUES (?,?,?,?)').run(Q, 'fake_q', 'fake_q', T0);
+  check('new player cannot wear a challenge frame', (await wear(Q, 'sp60-1')) === 403 && (await wear(Q, 'surv-3')) === 403);
+  await awardFrames(db, Q, 'sprint60', 170, T0 + 20);
+  let e = await earned(Q);
+  check('sprint60 170 earns sp60-1 (and old frames) only, no other challenge frame', e.includes('sp60-1') && !e.includes('sp60-2') && !e.some((f) => /^(tf|dept|surv)-/.test(f)));
+  await awardFrames(db, Q, 'tf', 180, T0 + 21);
+  e = await earned(Q);
+  check('tf 180 earns tf-1 and tf-2 but not tf-3', e.includes('tf-1') && e.includes('tf-2') && !e.includes('tf-3'));
+  await awardFrames(db, Q, 'dept', 310, T0 + 22);
+  check('a sprint60 score never gives a tf/dept/survival frame, dept 310 gives dept-1..3', (await earned(Q)).filter((f) => f.startsWith('dept-')).length === 3 && !(await earned(Q)).includes('surv-1'));
+  await awardFrames(db, Q, 'survival', 500, T0 + 23);
+  check('survival 500 earns surv-1..3', (await earned(Q)).filter((f) => f.startsWith('surv-')).length === 3);
+  check('earned challenge frame can be worn, an unearned one cannot', (await wear(Q, 'tf-2')) === 200 && (await wear(Q, 'tf-3')) === 403 && (await wear(Q, 'sp60-3')) === 403);
+  const R = uuid(10); sql.prepare('INSERT INTO players (id, nick, nick_lc, created) VALUES (?,?,?,?)').run(R, 'fake_r', 'fake_r', T0);
+  await awardFrames(db, R, 'tf', 299, T0 + 24); await awardFrames(db, R, 'sprint60', 100, T0 + 25);
+  check('tf 299 earns all three tf frames, sprint60 100 earns no challenge frame', (await earned(R)).filter((f) => /^tf-/.test(f)).length === 3 && !(await earned(R)).includes('sp60-1'));
+}
 // fake equipped frame on the leaderboard shows as gold; earned one stays
 sql.prepare("UPDATE players SET frame='survivor' WHERE id=?").run(P2);
 sql.prepare("UPDATE players SET frame='doctor' WHERE id=?").run(P1);

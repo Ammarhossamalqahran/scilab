@@ -11,6 +11,11 @@ export const SCORE_RULES: Record<string, { mode: string; min: number }> = {
   deptmaster: { mode: 'dept', min: 100 },
   survivor: { mode: 'survival', min: 150 },
 };
+// Challenge frames: 3 milestones per challenge, earned only by reaching the score inside that challenge (the server decides, permanent).
+// Existing score frames above stay as they are. The numbers are a first guess from the scoring rules, not from real play data.
+export const CHALLENGE_TIERS: Record<string, [number, number, number]> = { sprint60: [160, 220, 300], tf: [120, 170, 230], dept: [160, 220, 300], survival: [250, 350, 500] };
+export const CHALLENGE_PREFIX: Record<string, string> = { sprint60: 'sp60', tf: 'tf', dept: 'dept', survival: 'surv' };
+for (const [mode, mins] of Object.entries(CHALLENGE_TIERS)) mins.forEach((min, i) => { SCORE_RULES[`${CHALLENGE_PREFIX[mode]}-${i + 1}`] = { mode, min }; });
 export const ALL_MODES = ['sprint60', 'tf', 'dept', 'survival'];
 export const STREAK_RULES: Record<string, number> = { streak7: 7, streak14: 14, streak30: 30, streak60: 60 }; // best run of visit days, recorded by the server (phase 2)
 export const SERVER_FRAMES = [...Object.keys(SCORE_RULES), 'allround', ...Object.keys(STREAK_RULES)]; // frames the server decides

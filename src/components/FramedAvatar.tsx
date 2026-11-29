@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type ReactElement } from 'react';
 import { Avatar } from '../data/avatars';
-import { frameSpec, type Metal } from '../data/frames';
+import { frameSpec, hueOf, type Metal } from '../data/frames';
 
 // Original frame artwork "Celestial Sigil" (SVG, drawn for SciLab, not based on any game's assets).
 // Tier (1..6) follows the frame's metal and decoration: a turning star, rune ring, comets, halo and shards are added as the tier rises.
@@ -84,7 +84,7 @@ export function FramedAvatar({ frame, id, photo, size = 36, full = false }: { fr
   const nGems = lv === 1 ? 0 : lv === 2 ? 1 : lv === 3 ? 3 : 4;
   const gemAt = [270, 90, 210, 330].slice(0, nGems);
   const pips = <g transform="translate(60 95)"><rect x={-(lv * 5 + 5)} y="-4.2" width={lv * 10 + 10} height="8.4" rx="4.2" fill={p.d} stroke={p.h} strokeWidth=".8" />{Array.from({ length: lv }, (_, i) => <circle key={i} cx={(i - (lv - 1) / 2) * 10} cy="0" r="2.7" fill={f('j')} />)}</g>;
-  const art: ReactElement = <svg viewBox="0 0 120 120" width={W} height={W} style={{ position: 'absolute', inset: 0, overflow: 'visible' }} aria-hidden="true">{defs}
+  const art: ReactElement = <svg viewBox="0 0 120 120" width={W} height={W} style={{ position: 'absolute', inset: 0, overflow: 'visible', filter: hueOf(frame) ? `hue-rotate(${hueOf(frame)}deg)` : undefined }} aria-hidden="true">{defs}
     {lv >= 3 && <circle cx="60" cy="60" r="56" fill={f('o')} />}
     {starN > 0 && <g>{spin(0, 360, 40)}<path d={star(starR, 30, starN) + HOLE} fillRule="evenodd" fill={f('s')} stroke={p.d} strokeWidth="1.1" strokeLinejoin="round" opacity=".95" /></g>}
     {lv >= 4 && lv !== 5 && <path d={star(46, 30, 8) + HOLE} fillRule="evenodd" fill={f('m')} stroke={p.d} strokeWidth=".9" strokeLinejoin="round" transform="rotate(22.5 60 60)" />}

@@ -18,6 +18,7 @@ export function BodyPage() {
   const pickRef = useRef<((name: string) => void) | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [muscles, setMuscles] = useState(false);
+  const [lite, setLite] = useState(false); // lighter model for slower phones (session only, nothing stored)
   const [bones, setBones] = useState(true);
   const [picked, setPicked] = useState('');
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'nogl'>('loading');
@@ -25,6 +26,7 @@ export function BodyPage() {
 
   useEffect(() => {
     const el = host.current; if (!el) return;
+    setState('loading'); setMState('idle');
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { setState('nogl'); return; }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -41,7 +43,7 @@ export function BodyPage() {
     const groups: Record<string, THREE.Object3D | null> = { bones: null, muscles: null };
     const loader = new GLTFLoader();
     const load = (url: string, kind: 'bones' | 'muscles', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = THREE.DoubleSide; }); g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) byName.set(nice(m.name), m); }); groups[kind] = g.scene; scene.add(g.scene); done(true); }, undefined, () => done(false));
-    load('/models/bones.glb', 'bones', (ok) => setState(ok ? 'ready' : 'error'));
+    load(lite ? '/models/bones-lite.glb' : '/models/bones.glb', 'bones', (ok) => setState(ok ? 'ready' : 'error'));
     const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     size(); const ro = new ResizeObserver(size); ro.observe(el);
     // tap to pick (ignore drags)
@@ -65,7 +67,7 @@ export function BodyPage() {
     api.current = {
       setBones: (on) => { if (groups.bones) groups.bones.visible = on; },
       setMuscles: (on) => {
-        if (on && !groups.muscles) { setMState('loading'); load('/models/muscles.glb', 'muscles', (ok) => setMState(ok ? 'idle' : 'error')); }
+        if (on && !groups.muscles) { setMState('loading'); load(lite ? '/models/muscles-lite.glb' : '/models/muscles.glb', 'muscles', (ok) => setMState(ok ? 'idle' : 'error')); }
         if (groups.muscles) groups.muscles.visible = on;
       },
       reset: () => { clear(); setPicked(''); home(); },
@@ -75,7 +77,7 @@ export function BodyPage() {
       mark: (name, color = 0x22c55e) => { clear(); if (name) { const m = byName.get(name); if (m) markMesh(m, color); } },
     };
     return () => { cancelAnimationFrame(raf); ro.disconnect(); dom.removeEventListener('pointerdown', onDown); dom.removeEventListener('pointerup', onUp); controls.dispose(); renderer.dispose(); scene.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); }); el.removeChild(dom); api.current = null; };
-  }, []);
+  }, [lite]);
   useEffect(() => { api.current?.setMuscles(muscles); }, [muscles, state]);
   useEffect(() => { api.current?.setBones(bones); }, [bones, state]);
 
@@ -108,6 +110,7 @@ export function BodyPage() {
       <div className="body3d-bar">
         <label><input type="checkbox" checked={bones} onChange={(e) => setBones(e.target.checked)} /> {ar ? 'العظام' : 'Bones'}</label>
         <label><input type="checkbox" checked={muscles} onChange={(e) => setMuscles(e.target.checked)} /> {ar ? 'العضلات' : 'Muscles'}{mState === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>
+        <label><input type="checkbox" checked={lite} onChange={(e) => { stopQuiz(); setLite(e.target.checked); }} /> {ar ? 'نموذج أخف (للموبايل البطيء)' : 'Lighter model (slower phones)'}</label>
         <button className="quiet-button" onClick={() => api.current?.reset()}>{ar ? 'رجّع الوضع' : 'Reset view'}</button>
       </div>
       <div className="body3d-stage" ref={host} aria-label={ar ? 'عرض ثلاثي الأبعاد للهيكل' : '3D skeleton view'}>

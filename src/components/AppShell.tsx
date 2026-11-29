@@ -144,6 +144,9 @@ export function AppShell() {
             <NavLink to="/viva" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
               <ExamGlyph /><span>{locale === 'ar' ? 'أسئلة فايفا' : 'Viva questions'}</span>
             </NavLink>
+            <NavLink to="/body" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
+              <CompassGlyph /><span>{locale === 'ar' ? 'الجسم 3D' : 'Body 3D'}</span>
+            </NavLink>
             <NavLink to="/spot" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
               <ChallengeGlyph /><span>{locale === 'ar' ? 'سبوت تيست' : 'Spot test'}</span>
             </NavLink>

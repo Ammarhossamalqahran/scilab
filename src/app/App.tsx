@@ -20,7 +20,10 @@ import { LearnPage } from '../pages/LearnPage';
 import { VivaPage } from '../pages/VivaPage';
 import { SpotPage } from '../pages/SpotPage';
 import { AdminPage } from '../pages/AdminPage';
+import { lazy, Suspense } from 'react';
 import { SchemaStudyPage } from '../pages/SchemaStudyPage';
+
+const BodyPage = lazy(() => import('../pages/BodyPage').then((m) => ({ default: m.BodyPage })));
 
 export function App() {
   return (
@@ -37,6 +40,7 @@ export function App() {
         <Route path="daily" element={<DailyPage />} />
         <Route path="compare" element={<ComparePage />} />
         <Route path="frames" element={<FramesPage />} />
+        <Route path="body" element={<Suspense fallback={null}><BodyPage /></Suspense>} />
         <Route path="learn" element={<LearnPage />} />
         <Route path="viva" element={<VivaPage />} />
         <Route path="spot" element={<SpotPage />} />

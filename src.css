@@ -1682,3 +1682,11 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .hub-top li { display: flex; justify-content: space-between; gap: 8px; }
 .hub-muted { color: var(--muted); }
 .hub-card .button { margin-top: auto; text-align: center; }
+
+.body3d-bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 10px 0; }
+.body3d-bar label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+.body3d-stage { position: relative; width: 100%; height: min(72vh, 640px); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #2a3140, #10131a); touch-action: none; }
+.body3d-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.body3d-msg { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #cfd6e4; }
+.body3d-pick { min-height: 24px; margin: 10px 0 4px; }
+.body3d-credit { margin: 6px 0 0; font-size: 12px; color: var(--muted); }

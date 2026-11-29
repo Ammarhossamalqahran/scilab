@@ -1,0 +1,4 @@
+bones.glb and muscles.glb are derived from BodyParts3D (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html),
+(c) The Database Center for Life Science, released under CC BY 4.0 (some source files still carry a CC BY-SA 2.1 Japan header).
+Changes: selected parts only (skeleton bones, main skeletal muscles, no skin), vertices welded, meshes simplified, axes and units changed, smooth normals added, saved as glTF binary.
+The converted files in this folder are shared under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) with the same credit.

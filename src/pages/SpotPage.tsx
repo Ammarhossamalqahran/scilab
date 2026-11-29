@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { orderFresh, markSeen } from '../lib/recentSeen';
 import { useTestGuard } from '../lib/useTestGuard';
 import { TestGuardNotice } from '../components/TestGuardNotice';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
 import { specimens, type DepartmentId } from '../data/scientificData';
 import { specimenMedia } from '../data/specimenMedia';
@@ -45,7 +45,9 @@ function build(subject: DepartmentId | 'all', count: number, lang: 'en' | 'ar'):
   markSeen(mode, targets.map((t) => t.id), source.length);
   return targets.map((t) => {
     const same = pool.filter((s) => s.department === t.department && name(s) !== name(t));
-    const choices = shuffle(same.length >= 3 ? same : pool.filter((s) => name(s) !== name(t)));
+    // Look-alikes first: other slides of the same kind (same data field) in the same subject, then the rest of the subject.
+    const alike = shuffle(same.filter((s) => s.kind === t.kind));
+    const choices = same.length >= 3 ? [...alike, ...shuffle(same.filter((s) => s.kind !== t.kind))] : shuffle(pool.filter((s) => name(s) !== name(t)));
     const names = new Set<string>([name(t)]);
     for (const c of choices) { if (names.size >= 4) break; names.add(name(c)); }
     return { id: t.id, options: shuffle([...names]) };
@@ -56,6 +58,7 @@ export function SpotPage() {
   const { locale: lang } = usePreferences();
   const ar = lang === 'ar';
   const [phase, setPhase] = useState<'setup' | 'play' | 'done'>('setup');
+  const [params] = useSearchParams();
   const guard = useTestGuard(phase === 'play');
   const [subject, setSubject] = useState<DepartmentId | 'all'>('histology');
   const [seconds, setSeconds] = useState(45);
@@ -76,12 +79,17 @@ export function SpotPage() {
   }, [subject, lang]);
   const effectiveCount = Math.min(count, available);
 
-  function start() {
-    const list = build(subject, effectiveCount, lang);
+  function start(over?: { subject: DepartmentId | 'all'; seconds: number; count: number }) {
+    const sub = over?.subject ?? subject, secs = over?.seconds ?? seconds;
+    const n = Math.min(over?.count ?? count, new Set((sub === 'all' ? pool : pool.filter((s) => s.department === sub)).map((s) => s.title[lang])).size);
+    const list = build(sub, n, lang);
     scoreRef.current = 0; missRef.current = []; lockRef.current = false;
     guard.reset();
-    setQs(list); setIndex(0); setScore(0); setMisses([]); setFeedback(null); setLeft(seconds); setPhase('play');
+    if (over) { setSubject(sub); setSeconds(secs); setCount(over.count); }
+    setQs(list); setIndex(0); setScore(0); setMisses([]); setFeedback(null); setLeft(secs); setPhase('play');
   }
+  const quick = () => start({ subject: 'all', seconds: 45, count: 10 });
+  useEffect(() => { if (params.get('quick') === '1') quick(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function settle(chosen: string | null) {
     if (lockRef.current) return;
@@ -127,6 +135,7 @@ export function SpotPage() {
 
       {phase === 'setup' && (
         <div className="chal-panel spot-setup">
+          <button className="button button-primary" onClick={quick}>{ar ? 'سبوت سريع: 10 شرائح، 45 ثانية، كل المواد' : 'Quick spotter: 10 slides, 45 s, all subjects'}</button>
           <h2 className="spot-label">{ar ? 'المادة' : 'Subject'}</h2>
           <div className="spot-chips">{subjects.map((s) => <button key={s.id} className={subject === s.id ? 'is-active' : ''} onClick={() => setSubject(s.id)}>{s[lang]}</button>)}</div>
           <h2 className="spot-label">{ar ? 'الوقت لكل شريحة' : 'Time per slide'}</h2>
@@ -134,7 +143,7 @@ export function SpotPage() {
           <h2 className="spot-label">{ar ? 'عدد الشرائح' : 'Number of slides'}</h2>
           <div className="spot-chips">{COUNTS.map((n) => <button key={n} className={count === n ? 'is-active' : ''} onClick={() => setCount(n)}>{n}</button>)}</div>
           <p className="chal-hint">{ar ? `هتتسأل في ${effectiveCount} شريحة.` : `You will get ${effectiveCount} slides.`}</p>
-          <button className="button button-primary" onClick={start} disabled={effectiveCount < 1}>{ar ? 'ابدأ' : 'Start'}</button>
+          <button className="button button-primary" onClick={() => start()} disabled={effectiveCount < 1}>{ar ? 'ابدأ' : 'Start'}</button>
         </div>
       )}
 
@@ -162,7 +171,7 @@ export function SpotPage() {
             <h2>{ar ? `نتيجتك: ${score} من ${qs.length}` : `Your score: ${score} of ${qs.length}`}</h2>
             <p className="chal-hint">{guard.leaves === 0 && guard.keys === 0 ? (ar ? 'ماخرجتش من الصفحة أثناء الاختبار.' : 'You did not leave the page during the test.') : (ar ? `خرجت من الصفحة ${guard.leaves} مرة أثناء الاختبار${guard.keys ? ` وضغطت زرار طباعة الشاشة ${guard.keys} مرة` : ''}.` : `You left the page ${guard.leaves} time${guard.leaves === 1 ? '' : 's'} during the test${guard.keys ? ` and pressed PrintScreen ${guard.keys} time${guard.keys === 1 ? '' : 's'}` : ''}.`)}</p>
             <p className="chal-taunt">{score === qs.length ? (ar ? 'ممتاز، من غير غلطة.' : 'Perfect, no mistakes.') : (ar ? `${qs.length - score} غلطة. راجعها تحت.` : `${qs.length - score} mistakes. Review them below.`)}</p>
-            <button className="button button-primary" onClick={start}>{ar ? 'اختبار جديد' : 'New test'}</button>{' '}
+            <button className="button button-primary" onClick={() => start()}>{ar ? 'اختبار جديد' : 'New test'}</button>{' '}
             <button className="button" onClick={() => setPhase('setup')}>{ar ? 'غيّر الإعدادات' : 'Change settings'}</button>{' '}
             {misses.length > 0 && <Link className="button" to="/study?scope=weak">{ar ? 'راجعها دلوقتي' : 'Review them now'}</Link>}
           </div>

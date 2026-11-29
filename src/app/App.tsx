@@ -20,6 +20,7 @@ import { FramesPage } from '../pages/FramesPage';
 import { LearnPage } from '../pages/LearnPage';
 import { VivaPage } from '../pages/VivaPage';
 import { SpotPage } from '../pages/SpotPage';
+import { NoteQuizPage } from '../pages/NoteQuizPage';
 import { AdminPage } from '../pages/AdminPage';
 import { lazy, Suspense } from 'react';
 import { SchemaStudyPage } from '../pages/SchemaStudyPage';
@@ -46,6 +47,7 @@ export function App() {
         <Route path="learn" element={<LearnPage />} />
         <Route path="viva" element={<VivaPage />} />
         <Route path="spot" element={<SpotPage />} />
+        <Route path="notes-quiz" element={<NoteQuizPage />} />
         <Route path="challenges" element={<ChallengesPage />} />
         <Route path="challenge" element={<ChallengePage />} />
         <Route path="challenge/true-false" element={<TrueFalsePage />} />

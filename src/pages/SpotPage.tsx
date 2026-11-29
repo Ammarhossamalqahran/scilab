@@ -135,6 +135,7 @@ export function SpotPage() {
 
       {phase === 'setup' && (
         <div className="chal-panel spot-setup">
+          <p className="chal-hint"><Link to="/notes-quiz">{ar ? 'جرّب اختبار الجمل: أنهي شريحة بتوصفها الجملة؟' : 'Try the sentence quiz: which slide does this sentence describe?'}</Link></p>
           <button className="button button-primary" onClick={quick}>{ar ? 'سبوت سريع: 10 شرائح، 45 ثانية، كل المواد' : 'Quick spotter: 10 slides, 45 s, all subjects'}</button>
           <h2 className="spot-label">{ar ? 'المادة' : 'Subject'}</h2>
           <div className="spot-chips">{subjects.map((s) => <button key={s.id} className={subject === s.id ? 'is-active' : ''} onClick={() => setSubject(s.id)}>{s[lang]}</button>)}</div>

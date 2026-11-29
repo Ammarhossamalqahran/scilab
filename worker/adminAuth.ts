@@ -67,7 +67,10 @@ export async function handleAdminGoogle(request: Request, db: D1Database, url: U
     // A verified owner session on a device that has no player yet (after sign out) gets the owner's own profile back, so name, character and frame follow the owner session.
     let ownerPlayer: { id: string; nick: string; avatar: string | null; frame: string | null } | null = null;
     if (ok) { try { await ensureSchema(db); ownerPlayer = await db.prepare('SELECT id, nick, avatar, frame FROM players WHERE owner = 1').first(); } catch { ownerPlayer = null; } }
-    return json({ ok, ownerPlayer });
+    // Only for a verified owner session: how many photos and opinions wait for approval (counts only, no names or text).
+    let pending = 0;
+    if (ok) { try { const a = await db.prepare("SELECT COUNT(*) AS n FROM photos WHERE status = 'pending'").first<{ n: number }>(); const o = await db.prepare("SELECT COUNT(*) AS n FROM opinions WHERE status = 'pending'").first<{ n: number }>(); pending = (a?.n ?? 0) + (o?.n ?? 0); } catch { pending = 0; } }
+    return json(ok ? { ok, ownerPlayer, pending } : { ok, ownerPlayer });
   }
   await ensureSchema(db);
   await db.prepare('CREATE TABLE IF NOT EXISTS code_rl (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)').run();

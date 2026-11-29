@@ -66,18 +66,27 @@ export function AppShell() {
   // The tab shows only after the server confirms the stored session is a live owner session (never just because a value is stored).
   useEffect(() => { recordVisit(); void reportVisit().then((d) => { if (d) { setServerStreak({ streak: d.streak, best: d.best }); setServerEarned(d.earned); } }); void adoptServerFrame(); const again = () => void adoptServerFrame(true); window.addEventListener('scilab-admin-session', again); window.addEventListener('scilab-profile-changed', again); return () => { window.removeEventListener('scilab-admin-session', again); window.removeEventListener('scilab-profile-changed', again); }; }, []); // visit streak for avatar frames
   const [adminLink, setAdminLink] = useState(false);
+  const [pending, setPending] = useState(0);
   useEffect(() => {
     const on = () => {
       const session = getAdminSession();
       if (!session) { setAdminLink(false); setOwnerFrames(false); void trySilentOwner(); return; }
       fetch('/api/admin/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session, player: playerId() }) })
-        .then((r) => r.json()).then((d: { ok?: boolean; ownerPlayer?: { id?: string; nick?: string; avatar?: string | null; frame?: string | null } | null }) => { if (d.ok === true) { setAdminLink(true); setOwnerFrames(true); adoptOwnerProfile(d.ownerPlayer); } else { setAdminLink(false); setOwnerFrames(false); clearAdminSession(); void trySilentOwner(); } })
+        .then((r) => r.json()).then((d: { ok?: boolean; pending?: number; ownerPlayer?: { id?: string; nick?: string; avatar?: string | null; frame?: string | null } | null }) => { if (d.ok === true) { setPending(typeof d.pending === 'number' ? d.pending : 0); setAdminLink(true); setOwnerFrames(true); adoptOwnerProfile(d.ownerPlayer); } else { setAdminLink(false); setOwnerFrames(false); clearAdminSession(); void trySilentOwner(); } })
         .catch(() => { setAdminLink(false); setOwnerFrames(false); });
     };
     on();
     window.addEventListener('scilab-admin-session', on);
     return () => window.removeEventListener('scilab-admin-session', on);
   }, []);
+
+  useEffect(() => {
+    if (!adminLink) return;
+    const session = getAdminSession();
+    if (!session) return;
+    fetch('/api/admin/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session }) })
+      .then((r) => r.json()).then((d: { ok?: boolean; pending?: number }) => { if (d.ok === true) setPending(typeof d.pending === 'number' ? d.pending : 0); }).catch(() => {});
+  }, [pathname, adminLink]);
 
   return (
     <div className="app-shell">
@@ -143,7 +152,7 @@ export function AppShell() {
             </NavLink>
             {adminLink && (
               <NavLink to="/admin" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
-                <ExamGlyph /><span>{locale === 'ar' ? 'لوحة المالك' : 'Admin'}</span>
+                <ExamGlyph /><span>{locale === 'ar' ? 'لوحة المالك' : 'Admin'}</span>{pending > 0 && <b className="nav-badge" aria-label={locale === 'ar' ? `${pending} منتظر موافقتك` : `${pending} waiting for approval`}>{pending > 99 ? '99+' : pending}</b>}
               </NavLink>
             )}
           </nav>

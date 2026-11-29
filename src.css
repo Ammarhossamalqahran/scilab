@@ -1717,3 +1717,7 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .look-chip { border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; border-radius: 999px; padding: 4px 10px; font-size: .8rem; cursor: pointer; font-family: inherit; }
 .look-chip span { opacity: .6; margin-inline-start: 2px; }
 .look-chip.is-active { background: rgba(31,107,74,.18); border-color: rgba(31,107,74,.8); }
+
+.body3d-peel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.body3d-peel small { flex-basis: 100%; opacity: .75; }
+.look-chip:disabled { opacity: .45; cursor: default; }

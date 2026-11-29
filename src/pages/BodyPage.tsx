@@ -14,16 +14,19 @@ export function BodyPage() {
   const { locale } = usePreferences();
   const ar = locale === 'ar';
   const host = useRef<HTMLDivElement>(null);
-  const api = useRef<{ setLayer: (kind: 'organs' | 'vessels' | 'thoracic', on: boolean) => void; setMuscles: (on: boolean) => void; setBones: (on: boolean) => void; reset: () => void; parts: () => string[]; mark: (name: string | null, color?: number) => void; front: () => string[]; home: () => void } | null>(null);
+  const api = useRef<{ setLayer: (kind: 'organs' | 'vessels' | 'thoracic' | 'skin' | 'fat', on: boolean) => void; setMuscles: (on: boolean) => void; setBones: (on: boolean) => void; reset: () => void; parts: () => string[]; mark: (name: string | null, color?: number) => void; front: () => string[]; home: () => void } | null>(null);
   const pickRef = useRef<((name: string) => void) | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [muscles, setMuscles] = useState(false);
   const [lite, setLite] = useState(false); // lighter model for slower phones (session only, nothing stored)
   const [bones, setBones] = useState(true);
+  const [skin, setSkin] = useState(false);
+  const [fat, setFat] = useState(false);
+  const [peel, setPeel] = useState(-1); // -1 = free choice with the tick boxes; 0..3 = peel step
   const [organs, setOrgans] = useState(false);
   const [vessels, setVessels] = useState(false);
   const [thoracic, setThoracic] = useState(false);
-  const [lState, setLState] = useState<Record<string, 'idle' | 'loading' | 'error'>>({ organs: 'idle', vessels: 'idle', thoracic: 'idle' });
+  const [lState, setLState] = useState<Record<string, 'idle' | 'loading' | 'error'>>({ organs: 'idle', vessels: 'idle', thoracic: 'idle', skin: 'idle', fat: 'idle' });
   const [picked, setPicked] = useState('');
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'nogl'>('loading');
   const [mState, setMState] = useState<'idle' | 'loading' | 'error'>('idle');
@@ -44,9 +47,13 @@ export function BodyPage() {
     scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.5));
     const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1.5, 2.5, 3); scene.add(key);
     const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(-2, 1, -2); scene.add(fill);
-    const groups: Record<string, THREE.Object3D | null> = { bones: null, muscles: null, organs: null, vessels: null, thoracic: null };
+    const groups: Record<string, THREE.Object3D | null> = { bones: null, muscles: null, organs: null, vessels: null, thoracic: null, skin: null, fat: null };
+    // Layers fade in and out: cur is the current opacity, target 0 or 1. Materials are only transparent while fading.
+    const fades = new Map<THREE.Object3D, { cur: number; target: number }>();
+    const fadeTo = (root: THREE.Object3D | null, on: boolean) => { if (!root) return; const f = fades.get(root) ?? { cur: root.visible ? 1 : 0, target: on ? 1 : 0 }; f.target = on ? 1 : 0; if (on) root.visible = true; fades.set(root, f); };
+    const applyFade = (root: THREE.Object3D, o: number) => root.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material]; for (const mat of mats) { const t = o < 1; if (mat.transparent !== t) { mat.transparent = t; mat.needsUpdate = true; } mat.opacity = o; mat.depthWrite = !t || o > 0.5; } });
     const loader = new GLTFLoader();
-    const load = (url: string, kind: 'bones' | 'muscles' | 'organs' | 'vessels' | 'thoracic', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = THREE.DoubleSide; }); if (kind === 'bones' || kind === 'muscles') g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) byName.set(nice(m.name), m); }); groups[kind] = g.scene; scene.add(g.scene); done(true); }, undefined, () => done(false));
+    const load = (url: string, kind: 'bones' | 'muscles' | 'organs' | 'vessels' | 'thoracic' | 'skin' | 'fat', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = THREE.DoubleSide; }); if (kind === 'bones' || kind === 'muscles') g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) byName.set(nice(m.name), m); }); groups[kind] = g.scene; scene.add(g.scene); if (g.scene.visible) { applyFade(g.scene, 0); fades.set(g.scene, { cur: 0, target: 1 }); } done(true); }, undefined, () => done(false));
     load(lite ? '/models/bones-lite.glb' : '/models/bones.glb', 'bones', (ok) => setState(ok ? 'ready' : 'error'));
     const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     size(); const ro = new ResizeObserver(size); ro.observe(el);
@@ -59,7 +66,7 @@ export function BodyPage() {
     const onUp = (e: PointerEvent) => {
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; } down = null;
       const r = dom.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-      const roots = [groups.thoracic, groups.vessels, groups.organs, groups.muscles, groups.bones].filter((x): x is THREE.Object3D => !!x && x.visible);
+      const roots = [groups.skin, groups.fat, groups.thoracic, groups.vessels, groups.organs, groups.muscles, groups.bones].filter((x): x is THREE.Object3D => !!x && x.visible);
       const hit = ray.intersectObjects(roots, true)[0]; clear();
       if (!hit) { setPicked(''); return; }
       const m = hit.object as THREE.Mesh; const nm = nice(m.name || (m.parent?.name ?? ''));
@@ -67,16 +74,16 @@ export function BodyPage() {
       markMesh(m, 0x2a6cff); setPicked(nm);
     };
     dom.addEventListener('pointerdown', onDown); dom.addEventListener('pointerup', onUp);
-    let raf = 0; const loop = () => { controls.update(); renderer.render(scene, camera); raf = requestAnimationFrame(loop); }; loop();
+    const clock = new THREE.Clock(); let raf = 0; const loop = () => { const dt = Math.min(clock.getDelta(), 0.1); fades.forEach((f, root) => { if (f.cur === f.target) return; const d = dt / 0.45; f.cur = f.target > f.cur ? Math.min(f.target, f.cur + d) : Math.max(f.target, f.cur - d); applyFade(root, f.cur); if (f.cur === 0) root.visible = false; }); controls.update(); renderer.render(scene, camera); raf = requestAnimationFrame(loop); }; loop();
     api.current = {
-      setBones: (on) => { if (groups.bones) groups.bones.visible = on; },
+      setBones: (on) => fadeTo(groups.bones, on),
       setMuscles: (on) => {
         if (on && !groups.muscles) { setMState('loading'); load(lite ? '/models/muscles-lite.glb' : '/models/muscles.glb', 'muscles', (ok) => setMState(ok ? 'idle' : 'error')); }
-        if (groups.muscles) groups.muscles.visible = on;
+        fadeTo(groups.muscles, on);
       },
       setLayer: (kind, on) => {
         if (on && !groups[kind]) { setLState((x) => ({ ...x, [kind]: 'loading' })); load(`/models/${kind}.glb`, kind, (ok) => setLState((x) => ({ ...x, [kind]: ok ? 'idle' : 'error' }))); }
-        if (groups[kind]) groups[kind]!.visible = on;
+        fadeTo(groups[kind], on);
       },
       reset: () => { clear(); setPicked(''); home(); },
       parts: () => { const out: string[] = []; const b = new THREE.Box3(), v = new THREE.Vector3(); byName.forEach((m, n) => { if (!m.visible || !m.parent) return; let vis = true; m.traverseAncestors((a) => { if (!a.visible) vis = false; }); if (!vis) return; b.setFromObject(m); b.getSize(v); if (v.length() >= 0.07) out.push(n); }); return out; },
@@ -91,6 +98,9 @@ export function BodyPage() {
   useEffect(() => { api.current?.setLayer('organs', organs); }, [organs, state]);
   useEffect(() => { api.current?.setLayer('vessels', vessels); }, [vessels, state]);
   useEffect(() => { api.current?.setLayer('thoracic', thoracic); }, [thoracic, state]);
+  useEffect(() => { api.current?.setLayer('skin', skin); }, [skin, state]);
+  useEffect(() => { api.current?.setLayer('fat', fat); }, [fat, state]);
+  const peelTo = (n: number) => { setPeel(n); setSkin(n === 0); setFat(n === 1); setMuscles(n === 2); setOrgans(n === 3); setThoracic(n === 3); setVessels(n === 3); setBones(n === 4); api.current?.mark(null); };
 
   const startQuiz = () => {
     const pool = api.current?.parts() ?? [];
@@ -98,7 +108,7 @@ export function BodyPage() {
     const front = shuffle((api.current?.front() ?? []).filter((n) => pool.includes(n)));
     const fT = front.slice(0, 5); const nT = front.slice(5, 10); if (front.length < 8) return;
     const qs = shuffle([...fT.map((t) => ({ type: 'find' as const, target: t, options: [t] })), ...nT.map((t) => ({ type: 'name' as const, target: t, options: shuffle([t, ...shuffle(pool.filter((x) => x !== t)).slice(0, 3)]) }))]);
-    setPicked(''); api.current?.reset(); setQuiz({ qs, i: 0, score: 0, state: 'ask', note: '' });
+    setPicked(''); setPeel(-1); setSkin(false); setFat(false); api.current?.reset(); setQuiz({ qs, i: 0, score: 0, state: 'ask', note: '' });
   };
   const stopQuiz = () => { pickRef.current = null; api.current?.mark(null); setQuiz(null); };
   const answer = (q: Quiz, name: string) => {
@@ -117,8 +127,18 @@ export function BodyPage() {
     <section className="page body3d">
       <div className="eyebrow">{ar ? 'جسم الإنسان' : 'HUMAN BODY'}</div>
       <h1>{ar ? 'الهيكل العظمي والعضلات 3D' : '3D skeleton and muscles'}</h1>
-      <p className="lead">{ar ? 'اسحب عشان تلف الجسم، واقرص عشان تقرّب، واضغط على أي جزء تشوف اسمه. من غير جلد.' : 'Drag to rotate, pinch to zoom, tap a part to see its name. No skin.'}</p>
+      <p className="lead">{ar ? 'اسحب عشان تلف الجسم، واقرص عشان تقرّب، واضغط على أي جزء تشوف اسمه.' : 'Drag to rotate, pinch to zoom, tap a part to see its name.'}</p>
+      <div className="body3d-peel" role="group" aria-label={ar ? 'قشّر طبقة طبقة' : 'Peel layer by layer'}>
+        <small>{ar ? 'قشّر طبقة طبقة (من برّه لجوّه):' : 'Peel layer by layer (outside to inside):'}</small>
+        {[[0, 'الجلد', 'Skin'], [1, 'الدهون (توضيحي)', 'Fat (illustrative)'], [2, 'العضلات', 'Muscles'], [3, 'الأعضاء والأوعية', 'Organs and vessels'], [4, 'العظام', 'Bones']].map(([n, a, e]) => (
+          <button key={n as number} type="button" className={`look-chip${peel === n ? ' is-active' : ''}`} disabled={!!quiz} aria-pressed={peel === n} onClick={() => peelTo(n as number)}>{ar ? a : e}</button>
+        ))}
+        <button type="button" className="look-chip" disabled={!!quiz || peel >= 4} onClick={() => peelTo(peel + 1)}>{ar ? 'الطبقة اللي بعدها' : 'Peel next'}</button>
+        <small>{ar ? 'طبقة الدهون توضيحية تقريبية (قشرة تحت الجلد بسمك ثابت) مش بيانات تشريحية، لأن المصدر مفيهوش دهون. الجلد نموذج عام للجسم من غير تفاصيل وجه.' : 'The fat layer is illustrative, not anatomical data: the source has no fat, so it is a shell of constant thickness under the skin. The skin is a generic body surface without facial detail.'}</small>
+      </div>
       <div className="body3d-bar">
+        <label><input type="checkbox" checked={skin} disabled={!!quiz} onChange={(e) => { setPeel(-1); setSkin(e.target.checked); }} /> {ar ? 'الجلد' : 'Skin'}{lState.skin === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>
+        <label><input type="checkbox" checked={fat} disabled={!!quiz} onChange={(e) => { setPeel(-1); setFat(e.target.checked); }} /> {ar ? 'دهون (توضيحي)' : 'Fat (illustrative)'}{lState.fat === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>
         <label><input type="checkbox" checked={bones} onChange={(e) => setBones(e.target.checked)} /> {ar ? 'العظام' : 'Bones'}</label>
         <label><input type="checkbox" checked={muscles} onChange={(e) => setMuscles(e.target.checked)} /> {ar ? 'العضلات' : 'Muscles'}{mState === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>
         <label><input type="checkbox" checked={organs} disabled={!!quiz} onChange={(e) => setOrgans(e.target.checked)} /> {ar ? 'الأعضاء الداخلية' : 'Internal organs'}{lState.organs === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>

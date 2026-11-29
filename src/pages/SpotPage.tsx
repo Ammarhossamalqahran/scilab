@@ -24,10 +24,11 @@ const subjects: { id: DepartmentId | 'all'; en: string; ar: string }[] = [
   { id: 'genetics', en: 'Cell division & genetics', ar: 'الانقسام الخلوي والوراثة' },
 ];
 const SECONDS = [30, 45, 60];
-const COUNTS = [10, 20];
+const COUNTS = [10, 20, 30];
 
 type Q = { id: string; options: string[] };
 type Miss = { id: string; chosen: string | null };
+type Row = { id: string; chosen: string | null; right: string };
 
 function shuffle<T>(items: T[]): T[] {
   const a = [...items];
@@ -63,6 +64,12 @@ export function SpotPage() {
   const [subject, setSubject] = useState<DepartmentId | 'all'>('histology');
   const [seconds, setSeconds] = useState(45);
   const [count, setCount] = useState(10);
+  // Exam mode: like the real practical. No answer or explanation between slides, answers are shown only at the end.
+  const [examMode, setExamMode] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedRef = useRef<string | null>(null);
+  const allRef = useRef<Row[]>([]);
+  const [review, setReview] = useState<Row[]>([]);
   const [qs, setQs] = useState<Q[]>([]);
   const [index, setIndex] = useState(0);
   const [left, setLeft] = useState(45);
@@ -83,12 +90,13 @@ export function SpotPage() {
     const sub = over?.subject ?? subject, secs = over?.seconds ?? seconds;
     const n = Math.min(over?.count ?? count, new Set((sub === 'all' ? pool : pool.filter((s) => s.department === sub)).map((s) => s.title[lang])).size);
     const list = build(sub, n, lang);
-    scoreRef.current = 0; missRef.current = []; lockRef.current = false;
+    scoreRef.current = 0; missRef.current = []; lockRef.current = false; allRef.current = []; pickedRef.current = null; setPicked(null); setReview([]);
     guard.reset();
     if (over) { setSubject(sub); setSeconds(secs); setCount(over.count); }
     setQs(list); setIndex(0); setScore(0); setMisses([]); setFeedback(null); setLeft(secs); setPhase('play');
   }
-  const quick = () => start({ subject: 'all', seconds: 45, count: 10 });
+  const quick = () => { setExamMode(false); start({ subject: 'all', seconds: 45, count: 10 }); };
+  const mock = () => { setExamMode(true); start({ subject: 'all', seconds: 45, count: 20 }); };
   useEffect(() => { if (params.get('quick') === '1') quick(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function settle(chosen: string | null) {
@@ -101,6 +109,12 @@ export function SpotPage() {
     saveProgress(recordAnswer(readProgress(), q.id, ok));
     recordResult(q.id, ok);
     setScore(scoreRef.current);
+    if (examMode) {
+      allRef.current = [...allRef.current, { id: q.id, chosen, right }];
+      lockRef.current = false; pickedRef.current = null; setPicked(null);
+      if (index + 1 >= qs.length) { setMisses(missRef.current); setReview(allRef.current); setPhase('done'); } else { setIndex(index + 1); setLeft(seconds); }
+      return;
+    }
     setFeedback({ chosen, right });
   }
 
@@ -117,7 +131,7 @@ export function SpotPage() {
     const timer = window.setInterval(() => {
       const remaining = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       setLeft(remaining);
-      if (remaining <= 0) { window.clearInterval(timer); settle(null); }
+      if (remaining <= 0) { window.clearInterval(timer); settle(examMode ? pickedRef.current : null); }
     }, 250);
     return () => window.clearInterval(timer);
     // The timer restarts for each slide; `left` is read only when it (re)starts.
@@ -137,6 +151,12 @@ export function SpotPage() {
         <div className="chal-panel spot-setup">
           <p className="chal-hint"><Link to="/notes-quiz">{ar ? 'جرّب اختبار الجمل: أنهي شريحة بتوصفها الجملة؟' : 'Try the sentence quiz: which slide does this sentence describe?'}</Link></p>
           <button className="button button-primary" onClick={quick}>{ar ? 'سبوت سريع: 10 شرائح، 45 ثانية، كل المواد' : 'Quick spotter: 10 slides, 45 s, all subjects'}</button>
+          <button className="button button-primary" onClick={mock}>{ar ? 'امتحان عملي تجريبي: 20 شريحة، 45 ثانية، من غير إجابات لحد الآخر' : 'Mock practical: 20 slides, 45 s each, answers only at the end'}</button>
+          <h2 className="spot-label">{ar ? 'النمط' : 'Mode'}</h2>
+          <div className="spot-chips">
+            <button className={!examMode ? 'is-active' : ''} onClick={() => setExamMode(false)}>{ar ? 'تدريب (الإجابة بعد كل شريحة)' : 'Practice (answer after each slide)'}</button>
+            <button className={examMode ? 'is-active' : ''} onClick={() => setExamMode(true)}>{ar ? 'امتحان (الإجابات في الآخر)' : 'Exam (answers at the end)'}</button>
+          </div>
           <h2 className="spot-label">{ar ? 'المادة' : 'Subject'}</h2>
           <div className="spot-chips">{subjects.map((s) => <button key={s.id} className={subject === s.id ? 'is-active' : ''} onClick={() => setSubject(s.id)}>{s[lang]}</button>)}</div>
           <h2 className="spot-label">{ar ? 'الوقت لكل شريحة' : 'Time per slide'}</h2>
@@ -151,15 +171,17 @@ export function SpotPage() {
       {phase === 'play' && q && (
         <>
           <TestGuardNotice away={guard.away} leaves={guard.leaves} keys={guard.keys} />
-          <div className="chal-bar"><span>{left}{ar ? ' ث' : 's'}</span><span>{index + 1} / {qs.length}</span><span>{ar ? 'صح' : 'Right'} {score}</span></div>
+          <div className="chal-bar"><span>{left}{ar ? ' ث' : 's'}</span><span>{index + 1} / {qs.length}</span>{examMode ? <span>{ar ? 'نمط الامتحان' : 'Exam mode'}</span> : <span>{ar ? 'صح' : 'Right'} {score}</span>}</div>
           <div className="chal-time"><i style={{ width: `${(left / seconds) * 100}%` }} /></div>
           <div className="chal-photo"><img src={specimenMedia[q.id].src} alt="" /></div>
           <div className="chal-options">
             {q.options.map((o) => {
               const state = feedback ? (o === feedback.right ? ' is-right' : o === feedback.chosen ? ' is-wrong' : '') : '';
-              return <button key={o} className={`chal-option${state}`} onClick={() => settle(o)} disabled={!!feedback}>{o}</button>;
+              return <button key={o} className={`chal-option${state}${examMode && picked === o ? ' is-picked' : ''}`} onClick={() => { if (examMode) { pickedRef.current = o; setPicked(o); } else settle(o); }} disabled={!!feedback}>{o}</button>;
             })}
           </div>
+          {examMode && <button className="button button-primary" disabled={!picked} onClick={() => settle(picked)}>{index + 1 >= qs.length ? (ar ? 'سلّم الإجابة وأنهي' : 'Lock answer and finish') : (ar ? 'سلّم الإجابة والتالية' : 'Lock answer, next slide')}</button>}
+          {examMode && <p className="chal-hint">{ar ? 'تقدر تغيّر اختيارك قبل ما الوقت يخلص. مفيش رجوع للشريحة اللي فاتت.' : 'You can change your choice until time runs out. You cannot go back to a previous slide.'}</p>}
           {feedback && feedback.chosen === null && <p className="chal-hint">{ar ? 'الوقت خلص.' : 'Time is up.'}</p>}
           {feedback && <ExplainCard id={q.id} lang={lang} />}
           {feedback && <button className="button button-primary" autoFocus onClick={next}>{index + 1 >= qs.length ? (ar ? 'شوف النتيجة' : 'See result') : (ar ? 'التالية' : 'Next')}</button>}
@@ -176,7 +198,24 @@ export function SpotPage() {
             <button className="button" onClick={() => setPhase('setup')}>{ar ? 'غيّر الإعدادات' : 'Change settings'}</button>{' '}
             {misses.length > 0 && <Link className="button" to="/study?scope=weak">{ar ? 'راجعها دلوقتي' : 'Review them now'}</Link>}
           </div>
-          {misses.length > 0 && (
+          {examMode && review.length > 0 && (
+            <section className="spot-misses">
+              <h2 className="chal-sub">{ar ? 'كل الشرائح' : 'All slides'}</h2>
+              <ul>
+                {review.map((r, i) => (
+                  <li key={r.id}>
+                    <img src={specimenMedia[r.id].src.replace('/specimens/', '/specimens/thumbs/')} alt="" width="64" height="55" />
+                    <div>
+                      <b>{i + 1}. {r.right} {r.chosen === r.right ? '✓' : '✗'}</b>
+                      <small>{r.chosen === r.right ? (ar ? 'صح' : 'Correct') : r.chosen ? (ar ? `إجابتك: ${r.chosen}` : `You answered: ${r.chosen}`) : (ar ? 'ما جاوبتش (الوقت خلص)' : 'No answer (time ran out)')}</small>
+                      <Link to={`/microscope?slide=${r.id}`}>{ar ? 'افتحها في الميكروسكوب' : 'Open in the microscope'}</Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {!examMode && misses.length > 0 && (
             <section className="spot-misses">
               <h2 className="chal-sub">{ar ? 'غلطاتك' : 'Your mistakes'}</h2>
               <ul>

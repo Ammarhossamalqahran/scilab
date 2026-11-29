@@ -22,7 +22,7 @@ for (const body of entries) {
   const text = norm(typeof (await extract(page)) === 'string' ? await extract(page) : '');
   for (const m of body.matchAll(/en: '((?:[^'\\]|\\.)*)'/g)) {
     const en = m[1].replace(/\\'/g, "'");
-    if (/^(Size|Feeding|Use|Where it lives|Behaviour|Ecology|The name|Composition|On a plate|Hosts|Pattern|Colours|Stain)/.test(en) && en.endsWith(': ')) continue; // labels
+    if (/^(Size|Feeding|Use|Where it lives|Behaviour|Ecology|The name|Composition|On a plate|Hosts|Pattern|Colours|Stain|Use|Types|Sources|Function|Tissue|Origin|Features|Layers|Where|Material|Structure)/.test(en) && en.endsWith(': ')) continue; // labels
     for (const s of en.split(/(?<=[.])\s+(?=[A-Z])/)) { checked++; if (!text.includes(norm(s))) { bad++; console.log('NOT FOUND in', page, '->', s); } }
   }
 }

@@ -2,7 +2,7 @@
 // Scrapers that do not run JavaScript (WhatsApp, Telegram, Facebook) read these files.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 const html = readFileSync('dist/index.html', 'utf8');
-const base = 'https://scilab-wheat.vercel.app';
+const base = 'https://scilab.amarhossam0000.workers.dev';
 const pages = {
   microscope: ['Virtual microscope | SciLab / المجهر الافتراضي', 'Examine hundreds of real prepared slides with adjustable magnification, focus and light. / افحص مئات الشرائح المجهرية الحقيقية مع التحكم في التكبير والبؤرة والإضاءة.'],
   exams: ['Practical exam practice | SciLab / تدريب الامتحان العملي', 'Practise identifying slides and structures with practical-exam style questions. / تدرّب على التعرف على الشرائح والتراكيب بأسئلة بنمط الامتحان العملي.'],
@@ -27,4 +27,6 @@ for (const [route, [title, desc]] of Object.entries(pages)) {
   mkdirSync(`dist/${route}`, { recursive: true });
   writeFileSync(`dist/${route}/index.html`, out);
 }
+const urls = ['', ...Object.keys(pages)].map((r) => `  <url><loc>${base}/${r}</loc></url>`).join('\n');
+writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 console.log('route pages:', Object.keys(pages).join(', '));

@@ -9,6 +9,7 @@ import { adoptServerFrame, adoptOwnerProfile } from '../lib/frameSync';
 import { LogoMark } from './LogoMark';
 import { FeedbackButton } from './FeedbackButton';
 import { InstallButton } from './InstallButton';
+import { OfflinePack } from './OfflinePack';
 import { WelcomeName } from './WelcomeName';
 import { ProfileButton } from './ProfileButton';
 import { GoogleResultDialog } from './GoogleResultDialog';
@@ -107,6 +108,7 @@ export function AppShell() {
             <ThemeGlyph theme={theme} />
           </button>
           <InstallButton />
+          <OfflinePack />
           <button className="icon-button menu-button" aria-label={locale === 'ar' ? 'القائمة' : 'Menu'} aria-expanded={menuOpen} aria-controls="main-menu" onClick={() => setMenuOpen((o) => !o)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">{menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
           </button>

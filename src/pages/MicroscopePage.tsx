@@ -85,6 +85,16 @@ function thumbSrc(src?: string) {
   return src ? src.replace('/specimens/', '/specimens/thumbs/') : src;
 }
 
+// Words a student may see on a slide. A chip fills the search box with the word; the search then looks through titles, descriptions and the study notes. Chips with no match are hidden.
+const lookChips: { en: string; ar: string }[] = [
+  { en: 'pink', ar: 'وردي' }, { en: 'purple', ar: 'بنفسجي' }, { en: 'blue', ar: 'ازرق' }, { en: 'red', ar: 'احمر' }, { en: 'green', ar: 'اخضر' }, { en: 'brown', ar: 'بني' },
+  { en: 'round', ar: 'دائري' }, { en: 'spiral', ar: 'حلزون' }, { en: 'branched', ar: 'متفرع' }, { en: 'tube', ar: 'انبوب' }, { en: 'layers', ar: 'طبقات' }, { en: 'cilia', ar: 'اهداب' },
+  { en: 'nucleus', ar: 'نواة' }, { en: 'granules', ar: 'حبيبات' }, { en: 'fibers', ar: 'الياف' }, { en: 'stained', ar: 'صبغة' }, { en: 'spines', ar: 'اشواك' },
+];
+
+// A chip word must match as a whole word (English) or at the start of a word (Arabic), so "red" does not match "stored" or "ground" matches "round".
+function lookTest(hay: string, word: string, lang: string) { const w = normalizeSearch(word); return (lang === 'ar' ? new RegExp(`(^|[^\\p{L}])${w}`, 'u') : new RegExp(`(^|[^\\p{L}])${w}(s|es|ed)?($|[^\\p{L}])`, 'u')).test(hay); }
+
 export function MicroscopePage() {
   const { locale, t } = usePreferences();
   const lang = locale;
@@ -156,14 +166,22 @@ export function MicroscopePage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [showReferences]);
 
+  const [lookWord, setLookWord] = useState('');
   const searchWords = useMemo(() => normalizeSearch(sampleQuery).split(/[\s,;]+/).filter((word) => word && !searchStopWords.has(word)), [sampleQuery]);
-  const searching = searchWords.length > 0;
+  const searching = searchWords.length > 0 || lookWord !== '';
+  const lookChipCounts = useMemo(() => {
+    const hay = specimens.map((sample) => normalizeSearch([sample.id.replace(/-/g, ' '), sample.title.ar, sample.title.en, sample.subtitle.ar, sample.subtitle.en, sample.description.ar, sample.description.en, noteText(sample.id)].join(' ')));
+    return lookChips.map((chip) => { const w = lang === 'ar' ? chip.ar : chip.en; return { ...chip, count: hay.filter((h) => lookTest(h, w, lang)).length }; }).filter((chip) => chip.count > 0);
+  }, [lang]);
   const allSpecimensSorted = useMemo(() => [...specimens].sort((a, b) => a.title[lang].localeCompare(b.title[lang], lang)), [lang]);
   const filteredSpecimens = useMemo(() => {
     // A typed search looks through every department, in both languages, and every word must match somewhere in the slide text, in any order.
     const pool = searching ? allSpecimensSorted : availableSpecimens;
     if (!searching) return pool.filter((sample) => (!favoritesOnly || favoriteIds.includes(sample.id)) && inSubcategory(department, sample, subcategory));
     // Score each slide by how many of the typed words it contains. Slides with every word come first; if none has every word, show the slides with the most matching words.
+    if (lookWord && searchWords.length === 0) {
+      return pool.filter((sample) => (!favoritesOnly || favoriteIds.includes(sample.id)) && lookTest(normalizeSearch([sample.id.replace(/-/g, ' '), sample.title.ar, sample.title.en, sample.subtitle.ar, sample.subtitle.en, sample.description.ar, sample.description.en, noteText(sample.id)].join(' ')), lookWord, lang));
+    }
     const scored = pool.filter((sample) => !favoritesOnly || favoriteIds.includes(sample.id)).map((sample) => {
       const dept = departments.find((item) => item.id === sample.department);
       const haystack = normalizeSearch([sample.id.replace(/-/g, ' '), sample.title.ar, sample.title.en, sample.subtitle.ar, sample.subtitle.en, sample.description.ar, sample.description.en, specimenMedia[sample.id]?.title ?? '', noteText(sample.id), dept?.label.en ?? '', dept?.label.ar ?? ''].join(' '));
@@ -171,7 +189,7 @@ export function MicroscopePage() {
     });
     const best = Math.max(0, ...scored.map((row) => row.score));
     return scored.filter((row) => best > 0 && row.score === best).map((row) => row.sample);
-  }, [allSpecimensSorted, availableSpecimens, department, favoriteIds, favoritesOnly, searching, searchWords, subcategory]);
+  }, [allSpecimensSorted, availableSpecimens, department, favoriteIds, favoritesOnly, searching, searchWords, subcategory, lookWord, lang]);
 
   useEffect(() => {
     try {
@@ -332,10 +350,18 @@ export function MicroscopePage() {
                 <label className="specimen-search-wrap">
                   <span className="sr-only">{t('searchSamples')}</span>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m15.5 15.5 4.2 4.2" /></svg>
-                  <input type="search" value={sampleQuery} onChange={(event) => setSampleQuery(event.target.value)} placeholder={t('searchSamples')} />
+                  <input type="search" value={sampleQuery} onChange={(event) => { setLookWord(''); setSampleQuery(event.target.value); }} placeholder={t('searchSamples')} />
                 </label>
                 <button type="button" className={`favorites-filter${favoritesOnly ? ' is-active' : ''}`} onClick={() => setFavoritesOnly((current) => !current)} aria-pressed={favoritesOnly}><span aria-hidden="true">★</span>{favoritesOnly ? t('allSamples') : t('favoritesOnly')}</button>
               </div>
+              {(!searching || lookWord) && (
+                <div className="look-chips" role="group" aria-label={lang === 'ar' ? 'دور بالشكل أو اللون' : 'Find by what you see'}>
+                  <small>{lang === 'ar' ? 'دور بالشكل أو اللون (من كلام الملاحظات والوصف):' : 'Find by what you see (matches words in the notes and descriptions):'}</small>
+                  {lookChipCounts.map((chip) => (
+                    <button key={chip.en} type="button" className={`look-chip${lookWord === (lang === 'ar' ? chip.ar : chip.en) ? ' is-active' : ''}`} aria-pressed={lookWord === (lang === 'ar' ? chip.ar : chip.en)} onClick={() => { const w = lang === 'ar' ? chip.ar : chip.en; setSampleQuery(''); setLookWord((cur) => (cur === w ? '' : w)); }}>{lang === 'ar' ? chip.ar : chip.en} <span>{chip.count}</span></button>
+                  ))}
+                </div>
+              )}
               {subcategoryChoices.length > 0 && !searching && (
                 <label className="subcategory-filter">
                   <span>{lang === 'ar' ? 'التصنيف' : 'Category'}</span>

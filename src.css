@@ -1628,7 +1628,7 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
   .topbar { height: auto; min-height: 62px; flex-wrap: wrap; row-gap: 2px; padding-block: 4px; }
   .brand-lockup { min-width: 0; }
   .brand-subtitle { display: none; }
-  .topbar-tools { flex-wrap: nowrap; margin-inline-start: auto; }
+  .topbar-tools { flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; max-width: 100%; min-width: 0; margin-inline-start: auto; }
 }
 
 .doctor-quote .doctor-quote-ar{margin:-4px 0 12px;font-size:15px;line-height:1.6;opacity:.8;text-align:right}

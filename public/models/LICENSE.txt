@@ -1,4 +1,4 @@
-bones.glb, muscles.glb, organs.glb and vessels.glb are derived from BodyParts3D (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html),
+bones.glb, muscles.glb, organs.glb, vessels.glb and thoracic.glb are derived from BodyParts3D (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html),
 (c) The Database Center for Life Science, released under CC BY 4.0 (some source files still carry a CC BY-SA 2.1 Japan header).
-Changes: selected parts only (skeleton bones, main skeletal muscles, digestive, urinary, airway and some brain organs, large blood vessels; no skin, no heart, lungs or whole liver), vertices welded, meshes simplified, axes and units changed, smooth normals added, saved as glTF binary.
+Changes: selected parts only (skeleton bones, main skeletal muscles, digestive, urinary, airway and some brain organs, large blood vessels, heart and liver each merged into one piece, lungs as the airway tree only; no skin), vertices welded, meshes simplified, axes and units changed, smooth normals added, saved as glTF binary.
 The converted files in this folder are shared under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) with the same credit.

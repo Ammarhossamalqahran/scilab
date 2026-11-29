@@ -3,7 +3,7 @@ import { SpeakButton } from '../components/SpeakButton';
 import { usePreferences } from '../app/PreferencesContext';
 import { specimens, type DepartmentId } from '../data/scientificData';
 import { specimenMedia } from '../data/specimenMedia';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { buildAnkiTsv, downloadText } from '../lib/ankiExport';
 import { readCards, saveCards, markCard, dueIds, nextDue, type CardBook } from '../data/flashcards';
 
@@ -88,6 +88,7 @@ export function StudyPage() {
           <button key={d.id} role="tab" aria-selected={scope === d.id} className={`study-chip${scope === d.id ? ' is-active' : ''}`} onClick={() => setScope(d.id)}>{ar ? d.ar : d.en}{d.id === 'weak' && dueNow > 0 ? ` (${dueNow})` : ''}</button>
         ))}
       </div>
+      <p className="study-plan-link"><Link to="/plan">{ar ? 'عايز خطة من ملاحظاتك؟' : 'Want a plan from your notes?'}</Link></p>
       <div className="study-export">
         <button className="button" onClick={() => { if (scope === 'weak') return; const r = buildAnkiTsv(scope, window.location.origin); downloadText(`scilab-anki-${scope}.txt`, r.text); }} disabled={scope === 'weak'}>{ar ? 'تصدير لـ Anki (ملف نصي)' : 'Export to Anki (text file)'}</button>
         <small>{ar ? 'بيصدّر القسم المختار. الصور بتظهر في Anki وانت أونلاين. الشرح ترجمة عربي محتاجة مراجعة متخصص.' : 'Exports the chosen group. Photos show in Anki while online. Arabic text is a translation awaiting specialist review.'}</small>

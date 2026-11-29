@@ -1700,3 +1700,14 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .body3d-ok{color:#15803d;font-weight:700}
 .body3d-bad{color:#b91c1c}
 .body3d-qstart{margin:.6rem 0}
+
+/* Study plan page (session only) */
+.plan-note { margin: 10px 0; font-size: 14px; opacity: .85; line-height: 1.6; }
+.plan-text { width: 100%; box-sizing: border-box; padding: 12px; font: inherit; border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 6px; }
+.plan-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+.plan-day { border: 1px solid rgba(128,128,128,.4); border-radius: 8px; padding: 6px 14px; margin: 10px 0; }
+.plan-day h2 { font-size: 18px; margin: 8px 0; }
+.plan-day ul { list-style: none; margin: 0 0 8px; padding: 0; }
+.plan-day li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(128,128,128,.2); }
+.plan-x { background: none; border: 0; color: inherit; font-size: 20px; cursor: pointer; min-width: 36px; }
+.study-plan-link { margin: 8px 0; }

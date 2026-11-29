@@ -8,6 +8,7 @@ import { MicroscopePage } from '../pages/MicroscopePage';
 import { ExamPage } from '../pages/ExamPage';
 import { SchemasPage } from '../pages/SchemasPage';
 import { StudyPage } from '../pages/StudyPage';
+import { PlanPage } from '../pages/PlanPage';
 import { DailyPage } from '../pages/DailyPage';
 import { ComparePage } from '../pages/ComparePage';
 import { ChallengePage } from '../pages/ChallengePage';
@@ -37,6 +38,7 @@ export function App() {
         <Route path="microscope" element={<MicroscopePage />} />
         <Route path="exams" element={<ExamPage />} />
         <Route path="study" element={<StudyPage />} />
+        <Route path="plan" element={<PlanPage />} />
         <Route path="daily" element={<DailyPage />} />
         <Route path="compare" element={<ComparePage />} />
         <Route path="frames" element={<FramesPage />} />

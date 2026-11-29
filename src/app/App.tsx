@@ -11,6 +11,7 @@ import { StudyPage } from '../pages/StudyPage';
 import { DailyPage } from '../pages/DailyPage';
 import { ComparePage } from '../pages/ComparePage';
 import { ChallengePage } from '../pages/ChallengePage';
+import { ChallengesPage } from '../pages/ChallengesPage';
 import { TrueFalsePage } from '../pages/TrueFalsePage';
 import { SurvivalPage } from '../pages/SurvivalPage';
 import { DepartmentPage } from '../pages/DepartmentPage';
@@ -39,6 +40,7 @@ export function App() {
         <Route path="learn" element={<LearnPage />} />
         <Route path="viva" element={<VivaPage />} />
         <Route path="spot" element={<SpotPage />} />
+        <Route path="challenges" element={<ChallengesPage />} />
         <Route path="challenge" element={<ChallengePage />} />
         <Route path="challenge/true-false" element={<TrueFalsePage />} />
         <Route path="challenge/survival" element={<SurvivalPage />} />

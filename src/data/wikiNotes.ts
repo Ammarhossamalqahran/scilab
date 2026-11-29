@@ -298,6 +298,24 @@ const E: Entry[] = [
   { ids: ['bacterial-colonies-under-the-microscope'], note: {
     recognize: { en: 'For instance, the bacterial colony is a cluster of identical cells (clones).', ar: 'مثلًا، المستعمرة البكتيرية عبارة عن تجمع من خلايا متطابقة (clones).' },
     source: wp('Colony_(biology)', 'Colony (biology)') } },
+  { ids: ['cat-fetus-section-247-30a', 'cat-fetus-section-247-31a', 'cat-fetus-section-26-2-03', 'rat-fetus-section-263-24a'], note: {
+    recognize: { en: 'Following the embryonic stage, the fetal stage of development takes place. However, in general a fetus is characterized by the presence of all the major body organs, though they will not yet be fully developed and functional, and some may not yet be situated in their final anatomical location.', ar: 'بعد مرحلة الجنين المبكر (embryo) بتيجي مرحلة الجنين (fetus). بشكل عام الجنين بيتميز بوجود كل الأعضاء الرئيسية، لكنها لسه مش مكتملة النمو ولا شغالة بالكامل، وبعضها ممكن ميكونش في مكانه التشريحي النهائي.' },
+    source: wp('Fetus', 'Fetus') } },
+  { ids: ['endocervical-glands-with-inflammation-h-e'], note: {
+    recognize: { en: 'Cervicitis is inflammation of the uterine cervix. Cervicitis may be acute or chronic.', ar: 'التهاب عنق الرحم (cervicitis) هو التهاب في عنق الرحم. ممكن يكون حاد أو مزمن.' },
+    source: wp('Cervicitis', 'Cervicitis') } },
+  { ids: ['pond-water'], note: {
+    recognize: { en: 'Pond life is an umbrella term for all life forms found in ponds. To survive in a pond, any organism needs to be able to tolerate extremes of temperature, including being frozen in ice and surviving complete drying out of the pond.', ar: 'حياة البرك (pond life) مصطلح شامل لكل أشكال الحياة الموجودة في البرك. عشان أي كائن يعيش في بركة لازم يتحمل الحرارة الشديدة، ومنها التجمد في الجليد والجفاف الكامل للبركة.' },
+    source: wp('Pond_life', 'Pond life') } },
+  { ids: ['filamentous-microalgae-polarised-light-and-dark-field'], note: {
+    recognize: { en: 'Freshwater algae include Charophyta such as the filamentous Spirogyra and the grasslike stoneworts. Most algae are plankton carried passively by water, although some macroalgae have holdfasts for anchorage.', ar: 'الطحالب العذبة منها الـ Charophyta زي الـ Spirogyra الخيطي والـ stoneworts اللي شكلها شبه الحشيش. معظم الطحالب بلانكتون بتشيله المية بشكل سلبي، لكن بعض الطحالب الكبيرة ليها holdfasts للتثبيت.' },
+    source: wp('Algae', 'Algae') } },
+  { ids: ['ciliate-protozoan-cinetochilum-margaritaceum-400x'], note: {
+    recognize: { en: 'The ciliates are a group of alveolates characterized by the presence of hair-like organelles called cilia, which are identical in structure to eukaryotic flagella, but are in general shorter and present in much larger numbers, with a different undulating pattern than flagella.', ar: 'الـ ciliates مجموعة من الـ alveolates بتتميز بوجود عُضيّات شبه الشعر اسمها cilia، تركيبها زي أسواط الخلايا حقيقية النواة، لكنها غالبًا أقصر وأكتر بكتير، وحركتها متموجة بشكل مختلف عن الأسواط.' },
+    source: wp('Ciliate', 'Ciliate') } },
+  { ids: ['squid-embryo-section-toluidine-blue'], note: {
+    recognize: { en: 'Like all other cephalopods, squid have a distinct head, bilateral symmetry, and a mantle. They are mainly soft-bodied, like octopuses, but have a small internal skeleton in the form of a rod-like gladius or pen, made of chitin.', ar: 'زي باقي الرأسقدميات (cephalopods) الحبار ليه رأس واضح وتماثل جانبي وmantle. جسمه طري في الأغلب زي الأخطبوط، لكن ليه هيكل داخلي صغير على شكل gladius أو pen شبه العصا من الكيتين. الوصف ده للحبار البالغ كمجموعة، مش لجنين الشريحة.' },
+    source: wp('Squid', 'Squid') } },
 ];
 const map: Record<string, AnimalNote> = {};
 for (const e of E) for (const id of e.ids) map[id] = e.note;

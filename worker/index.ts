@@ -39,7 +39,8 @@ export default {
       if (url.pathname === '/api/ask') return await handleAsk(request, env);
       if (url.pathname.startsWith('/api/push/')) return await handlePush(request, env.DB, url);
       return await handleLeaderboard(request, env.DB, url);
-    } catch {
+    } catch (e) {
+      console.error('api_error', url.pathname, request.method, e instanceof Error ? `${e.name}: ${e.message}` : 'unknown'); // path and error text only, no request body, so Worker logs show why a 500 happened
       return new Response(JSON.stringify({ error: 'server_error' }), { status: 500, headers: { 'content-type': 'application/json' } });
     }
   },

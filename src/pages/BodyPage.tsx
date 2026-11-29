@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { usePreferences } from '../app/PreferencesContext';
 
@@ -14,13 +15,15 @@ export function BodyPage() {
   const { locale } = usePreferences();
   const ar = locale === 'ar';
   const host = useRef<HTMLDivElement>(null);
-  const api = useRef<{ setLayer: (kind: 'organs' | 'vessels' | 'thoracic' | 'skin' | 'fat', on: boolean) => void; setMuscles: (on: boolean) => void; setBones: (on: boolean) => void; reset: () => void; parts: () => string[]; mark: (name: string | null, color?: number) => void; front: () => string[]; home: () => void } | null>(null);
+  const api = useRef<{ setLayer: (kind: 'organs' | 'vessels' | 'thoracic' | 'skin' | 'fat', on: boolean) => void; setMuscles: (on: boolean) => void; setBones: (on: boolean) => void; spin: (on: boolean) => void; reset: () => void; parts: () => string[]; mark: (name: string | null, color?: number) => void; front: () => string[]; home: () => void } | null>(null);
   const pickRef = useRef<((name: string) => void) | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [muscles, setMuscles] = useState(false);
   const [lite, setLite] = useState(false); // lighter model for slower phones (session only, nothing stored)
   const [bones, setBones] = useState(true);
   const [skin, setSkin] = useState(false);
+  const [rich, setRich] = useState(false); // richer look, heavier on the phone: off by default, session only
+  const [spin, setSpin] = useState(false); // slow turntable, session only
   const [fat, setFat] = useState(false);
   const [peel, setPeel] = useState(-1); // -1 = free choice with the tick boxes; 0..3 = peel step
   const [organs, setOrgans] = useState(false);
@@ -41,19 +44,41 @@ export function BodyPage() {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 20);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true; controls.minDistance = 0.4; controls.maxDistance = 5; controls.target.set(0, 0.85, 0);
+    controls.enableDamping = true; controls.autoRotateSpeed = 1.2; controls.minDistance = 0.4; controls.maxDistance = 5; controls.target.set(0, 0.85, 0);
     const home = () => { camera.position.set(0, 0.95, 3.1); controls.target.set(0, 0.85, 0); controls.update(); };
     home();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.5));
-    const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1.5, 2.5, 3); scene.add(key);
+    // Richer look on normal mode: studio reflections, filmic tone mapping, a soft contact shadow. The lighter model keeps the plain setup.
+    if (rich && !lite) {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+      const pm = new THREE.PMREMGenerator(renderer); const envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = envTex; pm.dispose();
+      const c = document.createElement('canvas'); c.width = c.height = 128; const g2 = c.getContext('2d')!; const rg = g2.createRadialGradient(64, 64, 4, 64, 64, 64); rg.addColorStop(0, 'rgba(0,0,0,0.55)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g2.fillStyle = rg; g2.fillRect(0, 0, 128, 128);
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.002; scene.add(shadow);
+      const rim = new THREE.DirectionalLight(0x9db8ff, 1.2); rim.position.set(-2, 2.2, -3); scene.add(rim);
+    }
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, lite ? 1.5 : 0.5));
+    const key = new THREE.DirectionalLight(0xffffff, lite ? 2.2 : 1.6); key.position.set(1.5, 2.5, 3); scene.add(key);
     const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(-2, 1, -2); scene.add(fill);
     const groups: Record<string, THREE.Object3D | null> = { bones: null, muscles: null, organs: null, vessels: null, thoracic: null, skin: null, fat: null };
     // Layers fade in and out: cur is the current opacity, target 0 or 1. Materials are only transparent while fading.
     const fades = new Map<THREE.Object3D, { cur: number; target: number }>();
     const fadeTo = (root: THREE.Object3D | null, on: boolean) => { if (!root) return; const f = fades.get(root) ?? { cur: root.visible ? 1 : 0, target: on ? 1 : 0 }; f.target = on ? 1 : 0; if (on) root.visible = true; fades.set(root, f); };
     const applyFade = (root: THREE.Object3D, o: number) => root.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material]; for (const mat of mats) { const t = o < 1; if (mat.transparent !== t) { mat.transparent = t; mat.needsUpdate = true; } mat.opacity = o; mat.depthWrite = !t || o > 0.5; } });
+    // Nicer materials per layer (normal mode only): skin soft, muscle a little glossier, bone ivory, fat waxy. Colours come from the models; nothing is anatomical colour data.
+    const matCache = new Map<string, THREE.MeshStandardMaterial>(); // one material per layer and colour, shared by its meshes
+    const polish = (kind: string, root: THREE.Object3D) => root.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return; const old = m.material as THREE.MeshStandardMaterial; if (!old.color) return;
+      const key = `${kind}:${old.color.getHexString()}`; const hit = matCache.get(key); if (hit) { m.material = hit; return; }
+      const base = { color: old.color.clone(), side: THREE.DoubleSide } as const;
+      let mat: THREE.MeshStandardMaterial;
+      if (kind === 'skin') mat = new THREE.MeshStandardMaterial({ ...base, color: new THREE.Color(0.86, 0.64, 0.52), roughness: 0.62, metalness: 0 });
+      else if (kind === 'fat') mat = new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, metalness: 0 });
+      else if (kind === 'muscles') mat = new THREE.MeshStandardMaterial({ ...base, roughness: 0.42, metalness: 0 });
+      else if (kind === 'bones') mat = new THREE.MeshStandardMaterial({ ...base, color: new THREE.Color(0.93, 0.89, 0.8), roughness: 0.6, metalness: 0 });
+      else mat = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, metalness: 0 });
+      matCache.set(key, mat); m.material = mat; old.dispose();
+    });
     const loader = new GLTFLoader();
-    const load = (url: string, kind: 'bones' | 'muscles' | 'organs' | 'vessels' | 'thoracic' | 'skin' | 'fat', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = THREE.DoubleSide; }); if (kind === 'bones' || kind === 'muscles') g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) byName.set(nice(m.name), m); }); groups[kind] = g.scene; scene.add(g.scene); if (g.scene.visible) { applyFade(g.scene, 0); fades.set(g.scene, { cur: 0, target: 1 }); } done(true); }, undefined, () => done(false));
+    const load = (url: string, kind: 'bones' | 'muscles' | 'organs' | 'vessels' | 'thoracic' | 'skin' | 'fat', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = THREE.DoubleSide; }); if (kind === 'bones' || kind === 'muscles') g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) byName.set(nice(m.name), m); }); if (rich && !lite) polish(kind, g.scene); groups[kind] = g.scene; scene.add(g.scene); if (g.scene.visible) { applyFade(g.scene, 0); fades.set(g.scene, { cur: 0, target: 1 }); } done(true); }, undefined, () => done(false));
     load(lite ? '/models/bones-lite.glb' : '/models/bones.glb', 'bones', (ok) => setState(ok ? 'ready' : 'error'));
     const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     size(); const ro = new ResizeObserver(size); ro.observe(el);
@@ -77,6 +102,7 @@ export function BodyPage() {
     const clock = new THREE.Clock(); let raf = 0; const loop = () => { const dt = Math.min(clock.getDelta(), 0.1); fades.forEach((f, root) => { if (f.cur === f.target) return; const d = dt / 0.45; f.cur = f.target > f.cur ? Math.min(f.target, f.cur + d) : Math.max(f.target, f.cur - d); applyFade(root, f.cur); if (f.cur === 0) root.visible = false; }); controls.update(); renderer.render(scene, camera); raf = requestAnimationFrame(loop); }; loop();
     api.current = {
       setBones: (on) => fadeTo(groups.bones, on),
+      spin: (on) => { controls.autoRotate = on; },
       setMuscles: (on) => {
         if (on && !groups.muscles) { setMState('loading'); load(lite ? '/models/muscles-lite.glb' : '/models/muscles.glb', 'muscles', (ok) => setMState(ok ? 'idle' : 'error')); }
         fadeTo(groups.muscles, on);
@@ -92,9 +118,10 @@ export function BodyPage() {
       mark: (name, color = 0x22c55e) => { clear(); if (name) { const m = byName.get(name); if (m) markMesh(m, color); } },
     };
     return () => { cancelAnimationFrame(raf); ro.disconnect(); dom.removeEventListener('pointerdown', onDown); dom.removeEventListener('pointerup', onUp); controls.dispose(); renderer.dispose(); scene.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); }); el.removeChild(dom); api.current = null; };
-  }, [lite]);
+  }, [lite, rich]);
   useEffect(() => { api.current?.setMuscles(muscles); }, [muscles, state]);
   useEffect(() => { api.current?.setBones(bones); }, [bones, state]);
+  useEffect(() => { api.current?.spin(spin); }, [spin, state]);
   useEffect(() => { api.current?.setLayer('organs', organs); }, [organs, state]);
   useEffect(() => { api.current?.setLayer('vessels', vessels); }, [vessels, state]);
   useEffect(() => { api.current?.setLayer('thoracic', thoracic); }, [thoracic, state]);
@@ -144,6 +171,8 @@ export function BodyPage() {
         <label><input type="checkbox" checked={organs} disabled={!!quiz} onChange={(e) => setOrgans(e.target.checked)} /> {ar ? 'الأعضاء الداخلية' : 'Internal organs'}{lState.organs === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>
         <label><input type="checkbox" checked={thoracic} disabled={!!quiz} onChange={(e) => setThoracic(e.target.checked)} /> {ar ? 'القلب (حجرات وصمامات وشرايين تاجية) والكبد (فصوص وأوعية) وفصوص الرئتين (شعب وشرايين وأوردة)' : 'Heart (chambers, valves, coronary vessels), liver (segments, vessels), lung lobes (airways, arteries, veins)'}{lState.thoracic === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>
         <label><input type="checkbox" checked={vessels} disabled={!!quiz} onChange={(e) => setVessels(e.target.checked)} /> {ar ? 'الأوعية الدموية الكبيرة' : 'Large blood vessels'}{lState.vessels === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>
+        <label><input type="checkbox" checked={rich} disabled={lite || !!quiz} onChange={(e) => { setRich(e.target.checked); }} /> {ar ? 'شكل أغنى (أتقل على الموبايل)' : 'Richer look (heavier on phones)'}</label>
+        <label><input type="checkbox" checked={spin} onChange={(e) => setSpin(e.target.checked)} /> {ar ? 'دوران بطيء' : 'Slow turntable'}</label>
         <label><input type="checkbox" checked={lite} onChange={(e) => { stopQuiz(); setLite(e.target.checked); }} /> {ar ? 'نموذج أخف (للموبايل البطيء)' : 'Lighter model (slower phones)'}</label>
         <button className="quiet-button" onClick={() => api.current?.reset()}>{ar ? 'رجّع الوضع' : 'Reset view'}</button>
       </div>

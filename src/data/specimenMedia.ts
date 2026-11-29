@@ -5797,6 +5797,241 @@ export const specimenMedia: Record<string, SpecimenMedia> = {
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Yersinia_enterocolitica_gram.jpg",
     adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
   },
+  "adenoid-cystic-carcinoma": {
+    src: '/specimens/adenoid-cystic-carcinoma.webp', title: "Adenoid cystic carcinoma Case 172 (5600775059).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Adenoid_cystic_carcinoma_Case_172_(5600775059).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "amniotic-fluid-embolism": {
+    src: '/specimens/amniotic-fluid-embolism.webp', title: "Amniotic fluid embolism.jpg", author: "Yale Rosen", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Amniotic_fluid_embolism.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "aspergillus-flavus": {
+    src: '/specimens/aspergillus-flavus.webp', title: "Aspergillus flavus 01.jpg", author: "US gov", license: "Public domain",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Aspergillus_flavus_01.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "babesia-canis": {
+    src: '/specimens/babesia-canis.webp', title: "Babesia canis.jpg", author: "MariaRogach", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Babesia_canis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "balantidium": {
+    src: '/specimens/balantidium.webp', title: "Balantidium 1000x oil (2).jpg", author: "The Other 95%", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Balantidium_1000x_oil_(2).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "balantidium-coli": {
+    src: '/specimens/balantidium-coli.webp', title: "Balantidium coli trophozoite slide 1.jpg", author: "Sara Nabih", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Balantidium_coli_trophozoite_slide_1.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "balantidium-coli-2": {
+    src: '/specimens/balantidium-coli-2.webp', title: "Balantidium coli trophozoite slide 2.jpg", author: "Sara Nabih", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Balantidium_coli_trophozoite_slide_2.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "brachypodium-distachyon": {
+    src: '/specimens/brachypodium-distachyon.webp', title: "Brachypodium distachyon leaf (x250).jpg", author: "Stuart Marshall", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Brachypodium_distachyon_leaf_(x250).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "caenorhabditis-elegans": {
+    src: '/specimens/caenorhabditis-elegans.webp', title: "Caenorhabditis elegans.tif", author: "Jan Poled\u0148\u00e1k", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Caenorhabditis_elegans.tif",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "choroid-plexus": {
+    src: '/specimens/choroid-plexus.webp', title: "Kir 7.1 choroid plexus cyst.jpg", author: "Jensflorian", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Kir_7.1_choroid_plexus_cyst.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "closterium": {
+    src: '/specimens/closterium.webp', title: "Closterium x3.jpg", author: "http://commons.wikimedia.org/wiki/User:Panek", license: "CC BY 2.5",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Closterium_x3.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "cornea": {
+    src: '/specimens/cornea.webp', title: "Limbo esclerocorneal (corneal limbus).jpg", author: "Afrodriguezg", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Limbo_esclerocorneal_(corneal_limbus).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "cryptosporidium-parvum": {
+    src: '/specimens/cryptosporidium-parvum.webp', title: "Cryptosporidium parvum 02.jpg", author: "Punlop Anusonpornperm", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Cryptosporidium_parvum_02.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "demodex-folliculorum": {
+    src: '/specimens/demodex-folliculorum.webp', title: "\u0423\u0433\u0440\u0435\u0432\u0430\u044f \u0436\u0435\u043b\u0435\u0437\u043d\u0438\u0446\u0430 \u043d\u0430 \u0440\u0435\u0441\u043d\u0438\u0446\u0435 \u0447\u0435\u043b\u043e\u0432\u0435\u043a\u0430. \u0445100.jpg", author: "Vladimir064", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:%D0%A3%D0%B3%D1%80%D0%B5%D0%B2%D0%B0%D1%8F_%D0%B6%D0%B5%D0%BB%D0%B5%D0%B7%D0%BD%D0%B8%D1%86%D0%B0_%D0%BD%D0%B0_%D1%80%D0%B5%D1%81%D0%BD%D0%B8%D1%86%D0%B5_%D1%87%D0%B5%D0%BB%D0%BE%D0%B2%D0%B5%D0%BA%D0%B0._%D1%85100.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "demodex-folliculorum-2": {
+    src: '/specimens/demodex-folliculorum-2.webp', title: "Demodex folliculorum (YPM IZ 093470).jpeg", author: "Daniel J. Drew", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Demodex_folliculorum_(YPM_IZ_093470).jpeg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "desquamative-interstitial-pneumonia": {
+    src: '/specimens/desquamative-interstitial-pneumonia.webp', title: "Desquamative interstitial pneumonia (7471757634).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Desquamative_interstitial_pneumonia_(7471757634).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "esthesioneuroblastoma": {
+    src: '/specimens/esthesioneuroblastoma.webp', title: "Esthesioneuroblastoma HE.jpg", author: "Jensflorian", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Esthesioneuroblastoma_HE.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "ethmostigmus-rubripes": {
+    src: '/specimens/ethmostigmus-rubripes.webp', title: "The expression of C12orf29 in forcipule muscle in giant Australian centipede.jpg", author: "Thor Friis", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:The_expression_of_C12orf29_in_forcipule_muscle_in_giant_Australian_centipede.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "fat-necrosis": {
+    src: '/specimens/fat-necrosis.webp', title: "Fat necrosis.jpg", author: "Y. Rosen, MD", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Fat_necrosis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "felicola": {
+    src: '/specimens/felicola.webp', title: "Felicola subrostratus Fourrure.jpg", author: "Fourrure", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Felicola_subrostratus_Fourrure.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "fibrosis": {
+    src: '/specimens/fibrosis.webp', title: "Bridging fibrosis in rat liver.jpg", author: "Durgesh1104", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Bridging_fibrosis_in_rat_liver.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "glycogen-storage-disease-type-iv": {
+    src: '/specimens/glycogen-storage-disease-type-iv.webp', title: "Polyglucosan body disease.jpg", author: "Jensflorian", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Polyglucosan_body_disease.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "hydra-vulgaris": {
+    src: '/specimens/hydra-vulgaris.webp', title: "Stem cell distribution in the cnidarian Hydra vulgaris.png", author: "Ben.d.cox", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Stem_cell_distribution_in_the_cnidarian_Hydra_vulgaris.png",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "hypersensitivity-pneumonitis": {
+    src: '/specimens/hypersensitivity-pneumonitis.webp', title: "Hypersensitivity pneumonitis (4704848162).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Hypersensitivity_pneumonitis_(4704848162).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "hypersensitivity-pneumonitis-2": {
+    src: '/specimens/hypersensitivity-pneumonitis-2.webp', title: "Hypersensitivity pneumonitis (4704849502).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Hypersensitivity_pneumonitis_(4704849502).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "loa-loa": {
+    src: '/specimens/loa-loa.webp', title: "Loa loa in blood Giemsa stain.jpg", author: "Dr Graham Beards", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Loa_loa_in_blood_Giemsa_stain.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "lobar-pneumonia": {
+    src: '/specimens/lobar-pneumonia.webp', title: "Lobar pneumonia, acute (3785988179).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Lobar_pneumonia,_acute_(3785988179).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "melophagus-ovinus": {
+    src: '/specimens/melophagus-ovinus.webp', title: "Melophagus ovinus (YPM IZ 099598).jpeg", author: "Daniel J. Drew", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Melophagus_ovinus_(YPM_IZ_099598).jpeg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "mesenchyme": {
+    src: '/specimens/mesenchyme.webp', title: "Mesenchyme.JPG", author: "Jpogi at Wikipedia", license: "Public domain",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Mesenchyme.JPG",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "microsporum-canis": {
+    src: '/specimens/microsporum-canis.webp', title: "Macroconidia Microsporum canis.JPG", author: "Roberto J. Galindo", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Macroconidia_Microsporum_canis.JPG",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "microsporum-canis-2": {
+    src: '/specimens/microsporum-canis-2.webp', title: "Mcanis036.JPG", author: "Medmyco at English Wikipedia", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Mcanis036.JPG",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "monogenea": {
+    src: '/specimens/monogenea.webp', title: "Par\u00e1sito monogeneo Dactylogyrus extensus.jpg", author: "Brandon Antonio Segura Torres & Priscilla Vieto Bonilla", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Par%C3%A1sito_monogeneo_Dactylogyrus_extensus.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "monogenea-2": {
+    src: '/specimens/monogenea-2.webp', title: "Par\u00e1sito monogeneo Duplaccessorius andinus.jpg", author: "Brandon Antonio Segura Torres & Priscilla Vieto Bonilla", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Par%C3%A1sito_monogeneo_Duplaccessorius_andinus.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "nemaline-myopathy": {
+    src: '/specimens/nemaline-myopathy.webp', title: "Congenital nemaline myopathy.jpg", author: "Jensflorian", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Congenital_nemaline_myopathy.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "pineoblastoma": {
+    src: '/specimens/pineoblastoma.webp', title: "Pineoblastoma HE x200.jpg", author: "Jensflorian", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Pineoblastoma_HE_x200.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "plasmolysis": {
+    src: '/specimens/plasmolysis.webp', title: "A Cell Post Plasmolysis.jpg", author: "Alexhambrook", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:A_Cell_Post_Plasmolysis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "products-of-conception": {
+    src: '/specimens/products-of-conception.webp', title: "Products of Conception 20x.jpg", author: "Calicut Medical College", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Products_of_Conception_20x.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "products-of-conception-2": {
+    src: '/specimens/products-of-conception-2.webp', title: "Products of Conception 4x.jpg", author: "Calicut Medical College", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Products_of_Conception_4x.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "schistosoma-mansoni": {
+    src: '/specimens/schistosoma-mansoni.webp', title: "Cerebral schistosomiasis.jpg", author: "Jensflorian", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Cerebral_schistosomiasis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "schwannoma": {
+    src: '/specimens/schwannoma.webp', title: "Schwannoma (33989671442).jpg", author: "Ed Uthman from Houston, TX, USA", license: "CC BY 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Schwannoma_(33989671442).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "sperm": {
+    src: '/specimens/sperm.webp', title: "Sperms in Leishman stained smear of semen.jpg", author: "Ajay Kumar Chaurasiya", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Sperms_in_Leishman_stained_smear_of_semen.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "taenia-solium": {
+    src: '/specimens/taenia-solium.webp', title: "Taenia solium scolex under microscope.jpg", author: "Nour Dawod", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Taenia_solium_scolex_under_microscope.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "toxascaris": {
+    src: '/specimens/toxascaris.webp', title: "Huevo de toxascaris con luz polarizada y campo oscuro.jpg", author: "Brandon Antonio Segura Torres & Priscilla Vieto Bonilla", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Huevo_de_toxascaris_con_luz_polarizada_y_campo_oscuro.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "trichuris-trichiura": {
+    src: '/specimens/trichuris-trichiura.webp', title: "Trichuris trichiura (YPM IZ 097919).jpeg", author: "Daniel J. Drew", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Trichuris_trichiura_(YPM_IZ_097919).jpeg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "trichuris-trichiura-2": {
+    src: '/specimens/trichuris-trichiura-2.webp', title: "Trichuris trichiura (YPM IZ 097920).jpeg", author: "Daniel J. Drew", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Trichuris_trichiura_(YPM_IZ_097920).jpeg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "varroa-destructor": {
+    src: '/specimens/varroa-destructor.webp', title: "Female Varroa destructor on the head of a bee nymph (5048103407).jpg", author: "Gilles San Martin from Namur, Belgium", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Female_Varroa_destructor_on_the_head_of_a_bee_nymph_(5048103407).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "vasculitis": {
+    src: '/specimens/vasculitis.webp', title: "Cryoglobulinaemic neuropathy vascultis nerve biopsy.jpg", author: "Marvin 101", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Cryoglobulinaemic_neuropathy_vascultis_nerve_biopsy.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
 };
 
 // Photos of removed duplicate specimens: schemas that were drawn on them now use the identical kept photo.

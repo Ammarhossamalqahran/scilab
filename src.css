@@ -1728,3 +1728,11 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .chal-option.is-picked { outline: 3px solid var(--accent); outline-offset: -3px; font-weight: 700; }
 .spot-setup > .button-primary { margin-bottom: 10px; }
 .due-cards { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--accent); background: var(--surface); }
+
+/* Labelled photo */
+.slide-labels { margin: 10px 0; }
+.slide-labels-photo { position: relative; margin: 10px 0; line-height: 0; }
+.slide-labels-photo img { width: 100%; height: auto; display: block; }
+.slide-pin { position: absolute; transform: translate(-50%, -50%); min-width: 22px; height: 22px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: #000; color: #fff; border: 2px solid #fff; font: 700 12px/1 var(--font-ui, sans-serif); box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+.slide-labels-list { margin: 8px 0; padding-inline-start: 22px; }
+.slide-labels-defs { margin: 6px 0; padding-inline-start: 18px; display: grid; gap: 6px; font-size: 13px; }

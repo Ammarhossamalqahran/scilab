@@ -1,6 +1,7 @@
 import { specimens, type Bilingual } from './scientificData';
 import { clinicalNotes } from './clinicalNotes';
 import { plantNotes } from './plantNotes';
+import { wikiNotes } from './wikiNotes';
 
 // Animal notes for zoology (and the animal slides in other departments): how to recognize the structure, what it does,
 // and a comparison. Every English sentence is taken from the cited open textbook page (OpenStax Biology 2e, CC BY 4.0).
@@ -439,4 +440,5 @@ for (const sp of specimens) {
     break;
   }
 }
+for (const [id, n] of Object.entries(wikiNotes)) if (!map[id]) map[id] = n;
 export const animalNotes: Record<string, AnimalNote> = map;

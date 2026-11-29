@@ -77,8 +77,28 @@ export function BodyPage() {
       else mat = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, metalness: 0 });
       matCache.set(key, mat); m.material = mat; old.dispose();
     });
+    // Skin look (all modes): warm base tone with a soft red "blood under skin" tint on thin areas, a sheen at grazing angles, light skin-like roughness. One illustrative tone, not anatomical data.
+    const skinLook = (root: THREE.Object3D) => root.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      const g = m.geometry as THREE.BufferGeometry; // geometry and normals are left as shipped: the flattened groin patch (#182) must not be re-smoothed
+      g.computeBoundingBox(); const bb = g.boundingBox!; const pos = g.getAttribute('position'); const col = new Float32Array(pos.count * 3); const h = bb.max.y - bb.min.y; const w = bb.max.x - bb.min.x;
+      const base = new THREE.Color(0.95, 0.56, 0.4), warm = new THREE.Color(0.95, 0.4, 0.32), tmp = new THREE.Color();
+      for (let i = 0; i < pos.count; i++) {
+        const y = (pos.getY(i) - bb.min.y) / h, ax = Math.abs(pos.getX(i) - (bb.min.x + bb.max.x) / 2) / (w / 2);
+        let t = 0; if (y > 0.9) t = 0.5; // face and ears flush a little
+        if (ax > 0.72 && y > 0.4 && y < 0.62) t = Math.max(t, 0.45); // hands
+        if (y < 0.05) t = Math.max(t, 0.35); // feet
+        if (y > 0.2 && y < 0.3) t = Math.max(t, 0.18); // knees
+        tmp.copy(base).lerp(warm, t); col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const old = m.material as THREE.Material;
+      const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, emissive: new THREE.Color(0.16, 0.05, 0.03), roughness: 0.5, metalness: 0, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(1, 0.72, 0.62), clearcoat: 0.12, clearcoatRoughness: 0.5, side: THREE.FrontSide });
+      if (rich && !lite) { mat.emissive.set(0x000000); mat.color.setScalar(0.38); mat.sheen = 0; mat.envMapIntensity = 0.2; mat.clearcoat = 0; } // the richer look adds an environment map and tone mapping, which wash the skin out unless it is toned down
+      m.material = mat; old.dispose();
+    });
     const loader = new GLTFLoader();
-    const load = (url: string, kind: 'bones' | 'muscles' | 'organs' | 'vessels' | 'thoracic' | 'skin' | 'fat', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = kind === 'skin' || kind === 'fat' ? THREE.FrontSide : THREE.DoubleSide; }); if (kind === 'bones' || kind === 'muscles') g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) byName.set(nice(m.name), m); }); if (rich && !lite) polish(kind, g.scene); groups[kind] = g.scene; scene.add(g.scene); if (g.scene.visible) { applyFade(g.scene, 0); fades.set(g.scene, { cur: 0, target: 1 }); } done(true); }, undefined, () => done(false));
+    const load = (url: string, kind: 'bones' | 'muscles' | 'organs' | 'vessels' | 'thoracic' | 'skin' | 'fat', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = kind === 'skin' || kind === 'fat' ? THREE.FrontSide : THREE.DoubleSide; }); if (kind === 'bones' || kind === 'muscles') g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) byName.set(nice(m.name), m); }); if (kind === 'skin') skinLook(g.scene); else if (rich && !lite) polish(kind, g.scene); groups[kind] = g.scene; scene.add(g.scene); if (g.scene.visible) { applyFade(g.scene, 0); fades.set(g.scene, { cur: 0, target: 1 }); } done(true); }, undefined, () => done(false));
     load(lite ? '/models/bones-lite.glb' : '/models/bones.glb', 'bones', (ok) => setState(ok ? 'ready' : 'error'));
     const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     size(); const ro = new ResizeObserver(size); ro.observe(el);

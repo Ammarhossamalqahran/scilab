@@ -81,6 +81,13 @@ async function askKind(sub) {
     return { kind: d.kind, counts: d.counts || null, lang: d.lang === 'ar' || d.lang === 'en' ? d.lang : null };
   } catch (e) { return { kind: 'unknown', lang: null }; } finally { clearTimeout(timer); }
 }
+async function dueCount() {
+  try {
+    const hit = await (await caches.open('scilab-prefs')).match('/due');
+    const times = hit ? await hit.json() : [];
+    return Array.isArray(times) ? times.filter((t) => typeof t === 'number' && t <= Date.now()).length : 0;
+  } catch (e) { return 0; }
+}
 function show(title, body, tag, lang, url) {
   return self.registration.showNotification(title, {
     body, icon: '/icon-192.png', badge: '/badge-96.png', tag, renotify: true,
@@ -112,6 +119,10 @@ self.addEventListener('push', (event) => {
         await show('SciLab', lang === 'ar' ? 'عندك رسالة خاصة من SciLab. افتح الموقع عشان تشوفها.' : 'You have a private message from SciLab. Open the site to read it.', 'scilab-winner', lang, '/');
       } else if (kind === 'unknown') {
         await show('SciLab', lang === 'ar' ? 'فيه جديد في SciLab. افتح الموقع.' : 'There is something new in SciLab. Open the site.', 'scilab-news', lang, '/challenge');
+      } else if (kind === 'daily' && (await dueCount()) > 0) {
+        // Missed slides are due for review: say so. The count comes from a list of times kept on this device only.
+        const n = await dueCount();
+        await show(lang === 'ar' ? 'SciLab · مراجعة' : 'SciLab · review', lang === 'ar' ? `عندك ${n} شريحة غلطت فيها ووقت مراجعتها جه.` : `${n} slide${n === 1 ? '' : 's'} you missed ${n === 1 ? 'is' : 'are'} due for review.`, 'scilab-due', lang, '/study?scope=weak');
       } else {
         const lines = (kind === 'monthly' ? MONTH_END : TEASE)[lang];
         await show(kind === 'monthly' ? (lang === 'ar' ? 'SciLab · آخر يوم في الشهر' : 'SciLab · last day of the month') : (lang === 'ar' ? 'SciLab · تحدي اليوم' : 'SciLab · daily challenge'), lines[Math.floor(Math.random() * lines.length)], kind === 'monthly' ? 'scilab-month-end' : 'scilab-daily', lang, '/challenge');

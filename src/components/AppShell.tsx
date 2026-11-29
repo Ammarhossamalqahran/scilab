@@ -16,6 +16,7 @@ import { GoogleResultDialog } from './GoogleResultDialog';
 import { UpdateNotice } from './UpdateNotice';
 import { WinnerInbox } from './WinnerInbox';
 import { ReminderBanner } from './ReminderBanner';
+import { DueCards } from './DueCards';
 
 function ThemeGlyph({ theme }: { theme: 'dark' | 'light' }) {
   return theme === 'dark'
@@ -162,7 +163,7 @@ export function AppShell() {
             )}
           </nav>
         </aside>
-        <main className="main-content"><ReminderBanner /><div key={pathname} className="page-enter"><Outlet /></div></main>
+        <main className="main-content"><ReminderBanner />{pathname === '/' && <DueCards />}<div key={pathname} className="page-enter"><Outlet /></div></main>
         <FeedbackButton />
         <WelcomeName />
         <GoogleResultDialog />

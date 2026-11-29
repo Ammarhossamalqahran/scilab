@@ -17,6 +17,18 @@ export function readCards(): CardBook {
 }
 export function saveCards(book: CardBook) {
   try { window.localStorage.setItem(key, JSON.stringify(book)); } catch { /* kept for this session only */ }
+  void mirrorDue(book);
+}
+// Only for students who turned on daily reminders: a list of review times (no slide names) is copied into the
+// browser's cache so the reminder can say how many slides are due. The service worker cannot read localStorage.
+export async function mirrorDue(book: CardBook = readCards()) {
+  try {
+    if (!('caches' in window) || !('serviceWorker' in navigator) || Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+    if (!(await reg?.pushManager.getSubscription())) return;
+    const times = Object.values(book).filter((c) => c.misses > 0).map(dueAt);
+    await (await caches.open('scilab-prefs')).put('/due', new Response(JSON.stringify(times)));
+  } catch { /* optional */ }
 }
 // Spaced repetition: a missed card is due again at once. Each right answer in a row pushes it further out
 // (1, 3, 7, then 14 days). A wrong answer brings it back to "due now".

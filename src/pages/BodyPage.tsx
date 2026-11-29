@@ -34,7 +34,7 @@ export function BodyPage() {
     const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(-2, 1, -2); scene.add(fill);
     const groups: Record<string, THREE.Object3D | null> = { bones: null, muscles: null };
     const loader = new GLTFLoader();
-    const load = (url: string, kind: 'bones' | 'muscles', done: (ok: boolean) => void) => loader.load(url, (g) => { groups[kind] = g.scene; scene.add(g.scene); done(true); }, undefined, () => done(false));
+    const load = (url: string, kind: 'bones' | 'muscles', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = THREE.DoubleSide; }); groups[kind] = g.scene; scene.add(g.scene); done(true); }, undefined, () => done(false));
     load('/models/bones.glb', 'bones', (ok) => setState(ok ? 'ready' : 'error'));
     const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     size(); const ro = new ResizeObserver(size); ro.observe(el);

@@ -14,12 +14,15 @@ export function BodyPage() {
   const { locale } = usePreferences();
   const ar = locale === 'ar';
   const host = useRef<HTMLDivElement>(null);
-  const api = useRef<{ setMuscles: (on: boolean) => void; setBones: (on: boolean) => void; reset: () => void; parts: () => string[]; mark: (name: string | null, color?: number) => void; front: () => string[]; home: () => void } | null>(null);
+  const api = useRef<{ setLayer: (kind: 'organs' | 'vessels', on: boolean) => void; setMuscles: (on: boolean) => void; setBones: (on: boolean) => void; reset: () => void; parts: () => string[]; mark: (name: string | null, color?: number) => void; front: () => string[]; home: () => void } | null>(null);
   const pickRef = useRef<((name: string) => void) | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [muscles, setMuscles] = useState(false);
   const [lite, setLite] = useState(false); // lighter model for slower phones (session only, nothing stored)
   const [bones, setBones] = useState(true);
+  const [organs, setOrgans] = useState(false);
+  const [vessels, setVessels] = useState(false);
+  const [lState, setLState] = useState<Record<string, 'idle' | 'loading' | 'error'>>({ organs: 'idle', vessels: 'idle' });
   const [picked, setPicked] = useState('');
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'nogl'>('loading');
   const [mState, setMState] = useState<'idle' | 'loading' | 'error'>('idle');
@@ -40,9 +43,9 @@ export function BodyPage() {
     scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.5));
     const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1.5, 2.5, 3); scene.add(key);
     const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(-2, 1, -2); scene.add(fill);
-    const groups: Record<string, THREE.Object3D | null> = { bones: null, muscles: null };
+    const groups: Record<string, THREE.Object3D | null> = { bones: null, muscles: null, organs: null, vessels: null };
     const loader = new GLTFLoader();
-    const load = (url: string, kind: 'bones' | 'muscles', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = THREE.DoubleSide; }); g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) byName.set(nice(m.name), m); }); groups[kind] = g.scene; scene.add(g.scene); done(true); }, undefined, () => done(false));
+    const load = (url: string, kind: 'bones' | 'muscles' | 'organs' | 'vessels', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = THREE.DoubleSide; }); if (kind === 'bones' || kind === 'muscles') g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) byName.set(nice(m.name), m); }); groups[kind] = g.scene; scene.add(g.scene); done(true); }, undefined, () => done(false));
     load(lite ? '/models/bones-lite.glb' : '/models/bones.glb', 'bones', (ok) => setState(ok ? 'ready' : 'error'));
     const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     size(); const ro = new ResizeObserver(size); ro.observe(el);
@@ -55,7 +58,7 @@ export function BodyPage() {
     const onUp = (e: PointerEvent) => {
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; } down = null;
       const r = dom.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-      const roots = [groups.muscles, groups.bones].filter((x): x is THREE.Object3D => !!x && x.visible);
+      const roots = [groups.vessels, groups.organs, groups.muscles, groups.bones].filter((x): x is THREE.Object3D => !!x && x.visible);
       const hit = ray.intersectObjects(roots, true)[0]; clear();
       if (!hit) { setPicked(''); return; }
       const m = hit.object as THREE.Mesh; const nm = nice(m.name || (m.parent?.name ?? ''));
@@ -70,6 +73,10 @@ export function BodyPage() {
         if (on && !groups.muscles) { setMState('loading'); load(lite ? '/models/muscles-lite.glb' : '/models/muscles.glb', 'muscles', (ok) => setMState(ok ? 'idle' : 'error')); }
         if (groups.muscles) groups.muscles.visible = on;
       },
+      setLayer: (kind, on) => {
+        if (on && !groups[kind]) { setLState((x) => ({ ...x, [kind]: 'loading' })); load(`/models/${kind}.glb`, kind, (ok) => setLState((x) => ({ ...x, [kind]: ok ? 'idle' : 'error' }))); }
+        if (groups[kind]) groups[kind]!.visible = on;
+      },
       reset: () => { clear(); setPicked(''); home(); },
       parts: () => { const out: string[] = []; const b = new THREE.Box3(), v = new THREE.Vector3(); byName.forEach((m, n) => { if (!m.visible || !m.parent) return; let vis = true; m.traverseAncestors((a) => { if (!a.visible) vis = false; }); if (!vis) return; b.setFromObject(m); b.getSize(v); if (v.length() >= 0.07) out.push(n); }); return out; },
       home,
@@ -80,6 +87,8 @@ export function BodyPage() {
   }, [lite]);
   useEffect(() => { api.current?.setMuscles(muscles); }, [muscles, state]);
   useEffect(() => { api.current?.setBones(bones); }, [bones, state]);
+  useEffect(() => { api.current?.setLayer('organs', organs); }, [organs, state]);
+  useEffect(() => { api.current?.setLayer('vessels', vessels); }, [vessels, state]);
 
   const startQuiz = () => {
     const pool = api.current?.parts() ?? [];
@@ -110,6 +119,8 @@ export function BodyPage() {
       <div className="body3d-bar">
         <label><input type="checkbox" checked={bones} onChange={(e) => setBones(e.target.checked)} /> {ar ? 'العظام' : 'Bones'}</label>
         <label><input type="checkbox" checked={muscles} onChange={(e) => setMuscles(e.target.checked)} /> {ar ? 'العضلات' : 'Muscles'}{mState === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>
+        <label><input type="checkbox" checked={organs} disabled={!!quiz} onChange={(e) => setOrgans(e.target.checked)} /> {ar ? 'الأعضاء الداخلية' : 'Internal organs'}{lState.organs === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>
+        <label><input type="checkbox" checked={vessels} disabled={!!quiz} onChange={(e) => setVessels(e.target.checked)} /> {ar ? 'الأوعية الدموية الكبيرة' : 'Large blood vessels'}{lState.vessels === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>
         <label><input type="checkbox" checked={lite} onChange={(e) => { stopQuiz(); setLite(e.target.checked); }} /> {ar ? 'نموذج أخف (للموبايل البطيء)' : 'Lighter model (slower phones)'}</label>
         <button className="quiet-button" onClick={() => api.current?.reset()}>{ar ? 'رجّع الوضع' : 'Reset view'}</button>
       </div>
@@ -137,6 +148,8 @@ export function BodyPage() {
           )}
         </div>); })()}
       <p className="body3d-pick" aria-live="polite">{picked ? <><b>{picked}</b> <small>{ar ? '(الاسم التشريحي بالإنجليزي)' : '(anatomical name)'}</small></> : (ar ? 'اضغط على جزء.' : 'Tap a part.')}</p>
+      {(organs || vessels) && <p className="body3d-pick">{ar ? 'الأعضاء والأوعية جوه الجسم: شيل العظام والعضلات عشان تشوفها. المتاح بس اللي في ملفات المصدر: مفيش قلب ولا رئتين ولا كبد كامل، والأوعية الكبيرة بس مش الصغيرة.' : 'Organs and vessels sit inside the body: untick bones and muscles to see them. Only what the source files contain: no heart, lungs or whole liver, and only the large vessels, not the small ones.'}</p>}
+      {(lState.organs === 'error' || lState.vessels === 'error') && <p className="body3d-pick">{ar ? 'طبقة ماتحمّلتش.' : 'A layer did not load.'}</p>}
       {mState === 'error' && <p className="body3d-pick">{ar ? 'العضلات ماتحمّلتش.' : 'Muscles did not load.'}</p>}
       <p className="body3d-credit">
         {ar ? 'النماذج: ' : 'Models: '}<a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noreferrer">BodyParts3D</a>, © The Database Center for Life Science, CC BY 4.0

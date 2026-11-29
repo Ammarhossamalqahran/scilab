@@ -1,6 +1,0 @@
-
-.look-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
-.look-chips small { flex-basis: 100%; opacity: .75; }
-.look-chip { border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; border-radius: 999px; padding: 4px 10px; font-size: .8rem; cursor: pointer; }
-.look-chip span { opacity: .6; margin-inline-start: 2px; }
-.look-chip.is-active { background: rgba(80,140,255,.25); border-color: rgba(80,140,255,.8); }

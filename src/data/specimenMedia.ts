@@ -4962,6 +4962,361 @@ export const specimenMedia: Record<string, SpecimenMedia> = {
     sourceUrl: "https://commons.wikimedia.org/wiki/File:\u0417\u0440\u0456\u0437_\u0433\u043e\u043b\u043e\u0432\u0438_\u0442\u0440\u0438\u0442\u043e\u043d\u0430_\u0437\u0432\u0438\u0447\u0430\u0439\u043d\u043e\u0433\u043e.jpg",
     adaptation: 'Downscaled to 1000 px wide; not cropped.',
   },
+  "actinomycosis": {
+    src: '/specimens/actinomycosis.webp', title: "Actinomycosis.jpg", author: "Department of Pathology, Calicut Medical College", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Actinomycosis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "aspergillus-fumigatus": {
+    src: '/specimens/aspergillus-fumigatus.webp', title: "Aspergillus fumigatus microscope view.jpg", author: "Korinna", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Aspergillus_fumigatus_microscope_view.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "bacillus-cereus": {
+    src: '/specimens/bacillus-cereus.webp', title: "Bacillus cereus endospore stain.jpg", author: "T. Nims", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Bacillus_cereus_endospore_stain.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "bone-marrow": {
+    src: '/specimens/bone-marrow.webp', title: "\u041c\u0435\u0433\u0430\u043a\u0430\u0440\u0456\u043e\u0446\u0438\u0442 \u0432 \u0447\u0435\u0440\u0432\u043e\u043d\u043e\u043c\u0443 \u043a\u0456\u0441\u0442\u043a\u043e\u0432\u043e\u043c\u0443 \u043c\u043e\u0437\u043a\u0443.tif", author: "Yarolav Andriichuk Alina Golas Oksana Korotka", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B5%D0%B3%D0%B0%D0%BA%D0%B0%D1%80%D1%96%D0%BE%D1%86%D0%B8%D1%82_%D0%B2_%D1%87%D0%B5%D1%80%D0%B2%D0%BE%D0%BD%D0%BE%D0%BC%D1%83_%D0%BA%D1%96%D1%81%D1%82%D0%BA%D0%BE%D0%B2%D0%BE%D0%BC%D1%83_%D0%BC%D0%BE%D0%B7%D0%BA%D1%83.tif",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "cabot-rings": {
+    src: '/specimens/cabot-rings.webp', title: "Cabot rings.jpg", author: "Makysm", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Cabot_rings.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "calcium-oxalate": {
+    src: '/specimens/calcium-oxalate.webp', title: "Schaumann bodies with crystalline inclusions, polarized (6169473771).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Schaumann_bodies_with_crystalline_inclusions,_polarized_(6169473771).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "candida-albicans": {
+    src: '/specimens/candida-albicans.webp', title: "Microscope view of Candida albicans 20200228 134207 01.jpg", author: "Korinna", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Microscope_view_of_Candida_albicans_20200228_134207_01.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "candida-albicans-2": {
+    src: '/specimens/candida-albicans-2.webp', title: "Microscope view of Candida albicans 20200228 134207 02.jpg", author: "Korinna", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Microscope_view_of_Candida_albicans_20200228_134207_02.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "chordoma": {
+    src: '/specimens/chordoma.webp', title: "Chordoma brachyury immunohistochemistry.jpg", author: "Marvin 101", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Chordoma_brachyury_immunohistochemistry.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "corpora-amylacea": {
+    src: '/specimens/corpora-amylacea.webp', title: "Corpora amylacea high mag.jpg", author: "Nephron", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Corpora_amylacea_high_mag.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "corpora-amylacea-2": {
+    src: '/specimens/corpora-amylacea-2.webp', title: "Corpora amylacea intermed mag.jpg", author: "Nephron", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Corpora_amylacea_intermed_mag.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "cryptosporidium": {
+    src: '/specimens/cryptosporidium.webp', title: "Cryptosporidium x100mag (1)UK NEQAS (7686868414).jpg", author: "Vivien Rolfe", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Cryptosporidium_x100mag_(1)UK_NEQAS_(7686868414).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "cryptosporidium-2": {
+    src: '/specimens/cryptosporidium-2.webp', title: "Cryptosporidium x100mag (2) UK NEQAS (7686873708).jpg", author: "Vivien Rolfe", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Cryptosporidium_x100mag_(2)_UK_NEQAS_(7686873708).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "dinophysis": {
+    src: '/specimens/dinophysis.webp', title: "Dinophysis.caudata Deniel.A.jpg", author: "Phycoplankton", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Dinophysis.caudata_Deniel.A.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "ehrlichia": {
+    src: '/specimens/ehrlichia.webp', title: "Ehrlichia-canis+babesia-canis-dog.jpg", author: "Alan R Walker", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Ehrlichia-canis%2Bbabesia-canis-dog.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "enteromyxum-leei": {
+    src: '/specimens/enteromyxum-leei.webp', title: "Enteromyxum leei.jpg", author: "AquaTT", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Enteromyxum_leei.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "esophagus": {
+    src: '/specimens/esophagus.webp', title: "Oesophagus.png", author: "Pavan Chandh Guptha .P", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Oesophagus.png",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "fasciola-hepatica": {
+    src: '/specimens/fasciola-hepatica.webp', title: "Fasciola hepatica in liver (Histology cut, zoom).tif", author: "BawCatAlike", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Fasciola_hepatica_in_liver_(Histology_cut,_zoom).tif",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "giardia": {
+    src: '/specimens/giardia.webp', title: "Cyst of Giardia lamblia in Methylene blue stain.jpg", author: "Ajay Kumar Chaurasiya", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Cyst_of_Giardia_lamblia_in_Methylene_blue_stain.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "giardia-2": {
+    src: '/specimens/giardia-2.webp', title: "Cysts of Giardia in Iodine wet mount.jpg", author: "Ajay Kumar Chaurasiya", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Cysts_of_Giardia_in_Iodine_wet_mount.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "histiocytoma": {
+    src: '/specimens/histiocytoma.webp', title: "Canine histiocytoma cytology.JPG", author: "Joel Mills", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Canine_histiocytoma_cytology.JPG",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "hymenolepis-nana": {
+    src: '/specimens/hymenolepis-nana.webp', title: "Hymenolepisnana.jpg", author: "Mahsa7414", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Hymenolepisnana.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "leishmania": {
+    src: '/specimens/leishmania.webp', title: "Leishmania sp. protozoan.tif", author: "CDC/ Dr. George Healy, Courtesy: Public Health Image Library", license: "Public domain",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Leishmania_sp._protozoan.tif",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "leishmania-donovani": {
+    src: '/specimens/leishmania-donovani.webp', title: "Amastogotes of Leishmania donovani.jpg", author: "Ajay Kumar Chaurasiya", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Amastogotes_of_Leishmania_donovani.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "leishmania-donovani-2": {
+    src: '/specimens/leishmania-donovani-2.webp', title: "Leishmania donovani (01).tif", author: "CDC/ Dr. Martin D. Hicklin, Courtesy: Public Health Image Library", license: "Public domain",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Leishmania_donovani_(01).tif",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "listeria-monocytogenes": {
+    src: '/specimens/listeria-monocytogenes.webp', title: "Gram staining footage of Listeria monocytogenes in Gram staining of culture microscopy.jpg", author: "Ajay Kumar Chaurasiya", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Gram_staining_footage_of_Listeria_monocytogenes_in_Gram_staining_of_culture_microscopy.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "malakoplakia": {
+    src: '/specimens/malakoplakia.webp', title: "Malakoplakia Case 189 (5938258103).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Malakoplakia_Case_189_(5938258103).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "malakoplakia-2": {
+    src: '/specimens/malakoplakia-2.webp', title: "Malakoplakia Case 189 (5938812832).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Malakoplakia_Case_189_(5938812832).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "nocardia": {
+    src: '/specimens/nocardia.webp', title: "Nocardia in Gram Stain.tif", author: "Manuel Krone", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Nocardia_in_Gram_Stain.tif",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "nocardiosis": {
+    src: '/specimens/nocardiosis.webp', title: "Nocardiosis Case 149 (5285470445).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Nocardiosis_Case_149_(5285470445).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "onchocerca-volvulus": {
+    src: '/specimens/onchocerca-volvulus.webp', title: "Microfilaria of eye in microscopy.jpg", author: "Ajay Kumar Chaurasiya", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Microfilaria_of_eye_in_microscopy.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "ornithocercus": {
+    src: '/specimens/ornithocercus.webp', title: "Ornithocercus Magnificus image.jpg", author: "tintinnidguy - DOLAN", license: "CC BY 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Ornithocercus_Magnificus_image.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "ornithocercus-2": {
+    src: '/specimens/ornithocercus-2.webp', title: "Ornithocercus.quadratus Millot.J.jpg", author: "Phycoplankton", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Ornithocercus.quadratus_Millot.J.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "polyphemus-pediculus": {
+    src: '/specimens/polyphemus-pediculus.webp', title: "Polyphemus pediculus adult.jpg", author: "Medmyco", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Polyphemus_pediculus_adult.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "russell-bodies": {
+    src: '/specimens/russell-bodies.webp', title: "Plasmacytoma1.jpg", author: "Nephron", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Plasmacytoma1.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "russell-bodies-2": {
+    src: '/specimens/russell-bodies-2.webp', title: "Russell bodies 2 high mag.jpg", author: "Nephron", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Russell_bodies_2_high_mag.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "sarcomatoid-carcinoma": {
+    src: '/specimens/sarcomatoid-carcinoma.webp', title: "Sarcomatoid carcinoma Case 152 (5434042825).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Sarcomatoid_carcinoma_Case_152_(5434042825).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "sarcomatoid-carcinoma-2": {
+    src: '/specimens/sarcomatoid-carcinoma-2.webp', title: "Sarcomatoid carcinoma Case 152 (5434045367).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Sarcomatoid_carcinoma_Case_152_(5434045367).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "schistosoma": {
+    src: '/specimens/schistosoma.webp', title: "Schistosoma - Male and Female.jpg", author: "Ci\u00eancia e Sa\u00fade XXI", license: "Public domain",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Schistosoma_-_Male_and_Female.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "simple-columnar-epithelium": {
+    src: '/specimens/simple-columnar-epithelium.webp', title: "Epith simple columnar1.jpg", author: "Echinaceapallida", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Epith_simple_columnar1.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "simple-columnar-epithelium-2": {
+    src: '/specimens/simple-columnar-epithelium-2.webp', title: "Epith simple columnar2.jpg", author: "Echinaceapallida", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Epith_simple_columnar2.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "simple-cuboidal-epithelium": {
+    src: '/specimens/simple-cuboidal-epithelium.webp', title: "Epith simple cuboidal4.jpg", author: "Echinaceapallida", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Epith_simple_cuboidal4.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "simple-squamous-epithelium-commons": {
+    src: '/specimens/simple-squamous-epithelium-commons.webp', title: "Epithelial Tissues Simple Squamous Epithelium (41722161021).jpg", author: "Berkshire Community College Bioscience Image Library", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Epithelial_Tissues_Simple_Squamous_Epithelium_(41722161021).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "squamous-cell-carcinoma": {
+    src: '/specimens/squamous-cell-carcinoma.webp', title: "Squamous cell carcinoma Case 214 (7166099678).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Squamous_cell_carcinoma_Case_214_(7166099678).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "squamous-cell-carcinoma-2": {
+    src: '/specimens/squamous-cell-carcinoma-2.webp', title: "Squamous cell carcinoma Case 214 (7166101218).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Squamous_cell_carcinoma_Case_214_(7166101218).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "streptococcus-pneumoniae": {
+    src: '/specimens/streptococcus-pneumoniae.webp', title: "Encapsulated strain of Streptococcus pneumoniae in clinical sample sputum Gram staining.jpg", author: "Ajay Kumar Chaurasiya", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Encapsulated_strain_of_Streptococcus_pneumoniae_in_clinical_sample_sputum_Gram_staining.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "tilia-americana": {
+    src: '/specimens/tilia-americana.webp', title: "Xylem rays (Tilia Americana).jpg", author: "Adree.stem", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Xylem_rays_(Tilia_Americana).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "trichomonas-vaginalis": {
+    src: '/specimens/trichomonas-vaginalis.webp', title: "Trichomonas vaginalis (19).tif", author: "CDC, Courtesy: Public Health Image Library", license: "Public domain",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Trichomonas_vaginalis_(19).tif",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "trichophyton": {
+    src: '/specimens/trichophyton.webp', title: "Microscope view of a Trichophyton genus fungus 08.jpg", author: "Korinna", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Microscope_view_of_a_Trichophyton_genus_fungus_08.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "trichophyton-rubrum": {
+    src: '/specimens/trichophyton-rubrum.webp', title: "Microscope view of Trichophyton rubrum 04.jpg", author: "Korinna", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Microscope_view_of_Trichophyton_rubrum_04.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "trichophyton-rubrum-2": {
+    src: '/specimens/trichophyton-rubrum-2.webp', title: "Microscope view of Trichophyton rubrum 01.jpg", author: "Korinna", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Microscope_view_of_Trichophyton_rubrum_01.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "trichuris-vulpis": {
+    src: '/specimens/trichuris-vulpis.webp', title: "Whipworm egg crop.JPG", author: "Whipworm_egg.JPG: Joel Mills derivative work: Cartoffel", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Whipworm_egg_crop.JPG",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "trombicula": {
+    src: '/specimens/trombicula.webp', title: "Trombicula-mite-larva-with stylostome-2.jpg", author: "[[User:Alan R Walker (talk) 09:27, 28 January 2014 (UTC)]]", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Trombicula-mite-larva-with_stylostome-2.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "tumor-of-follicular-infundibulum": {
+    src: '/specimens/tumor-of-follicular-infundibulum.webp', title: "Tumor of follicular infundibulum.jpg", author: "Jerad M Gardner, MD", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Tumor_of_follicular_infundibulum.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "turbellaria": {
+    src: '/specimens/turbellaria.webp', title: "Turbellaria.jpg", author: "Molecularu", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Turbellaria.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "uterus": {
+    src: '/specimens/uterus.webp', title: "Uterus of a rat, Mallory stain.jpg", author: "TeaDrinker", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Uterus_of_a_rat,_Mallory_stain.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "xanthomonas-campestris": {
+    src: '/specimens/xanthomonas-campestris.webp', title: "Xanthomonas Campestris under the miscroscope.jpg", author: "Siduduziwe Nxumalo", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Xanthomonas_Campestris_under_the_miscroscope.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "xylem": {
+    src: '/specimens/xylem.webp', title: "Tubos cribosos.jpg", author: "Marion Moseby", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Tubos_cribosos.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "onchocerca-volvulus-2": {
+    src: '/specimens/onchocerca-volvulus-2.webp', title: "Onchocerca volvulus 01.tif", author: "CDC/Ladene Newton", license: "Public domain",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Onchocerca_volvulus_01.tif",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "onchocerca-volvulus-3": {
+    src: '/specimens/onchocerca-volvulus-3.webp', title: "Onchocerca volvulus (YPM IZ 097916).jpeg", author: "Daniel J. Drew", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Onchocerca_volvulus_(YPM_IZ_097916).jpeg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "onchocerca-volvulus-4": {
+    src: '/specimens/onchocerca-volvulus-4.webp', title: "Onchocerca volvulus (YPM IZ 097917).jpeg", author: "Daniel J. Drew", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Onchocerca_volvulus_(YPM_IZ_097917).jpeg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "trichophyton-rubrum-3": {
+    src: '/specimens/trichophyton-rubrum-3.webp', title: "Microscope view of Trichophyton rubrum 10.jpg", author: "Korinna", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Microscope_view_of_Trichophyton_rubrum_10.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "giardia-3": {
+    src: '/specimens/giardia-3.webp', title: "Cysts of Giardia lamblia.jpg", author: "Ajay Kumar Chaurasiya", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Cysts_of_Giardia_lamblia.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "giardia-4": {
+    src: '/specimens/giardia-4.webp', title: "Giardia in Methylene blue wet mount of human feces.jpg", author: "Ajay Kumar Chaurasiya", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Giardia_in_Methylene_blue_wet_mount_of_human_feces.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "corpora-amylacea-3": {
+    src: '/specimens/corpora-amylacea-3.webp', title: "Corpora amylacea low mag.jpg", author: "Nephron", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Corpora_amylacea_low_mag.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "corpora-amylacea-4": {
+    src: '/specimens/corpora-amylacea-4.webp', title: "Corpora amylacea in the brain, HE 1.JPG", author: "Patho", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Corpora_amylacea_in_the_brain,_HE_1.JPG",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "russell-bodies-3": {
+    src: '/specimens/russell-bodies-3.webp', title: "Dutcher and Russell bodies.jpg", author: "Gabriel Caponetti", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Dutcher_and_Russell_bodies.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "russell-bodies-4": {
+    src: '/specimens/russell-bodies-4.webp', title: "Russell bodies 2 high mag mini.jpg", author: "Nephron", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Russell_bodies_2_high_mag_mini.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "squamous-cell-carcinoma-3": {
+    src: '/specimens/squamous-cell-carcinoma-3.webp', title: "Squamous cell carcinoma Case 214 (7166102484).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Squamous_cell_carcinoma_Case_214_(7166102484).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "squamous-cell-carcinoma-4": {
+    src: '/specimens/squamous-cell-carcinoma-4.webp', title: "Squamous cell carcinoma Case 224 (7278798428).jpg", author: "Yale Rosen from USA", license: "CC BY-SA 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Squamous_cell_carcinoma_Case_224_(7278798428).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
+  "trichophyton-2": {
+    src: '/specimens/trichophyton-2.webp', title: "Microscope view of a Trichophyton genus fungus 07.jpg", author: "Korinna", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Microscope_view_of_a_Trichophyton_genus_fungus_07.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
+  },
 };
 
 // Photos of removed duplicate specimens: schemas that were drawn on them now use the identical kept photo.

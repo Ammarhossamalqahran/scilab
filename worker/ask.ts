@@ -4,19 +4,10 @@ import type { D1Database, Env } from './types';
 // given free text from the client. The model sees ONLY that slide's sourced note (read from the static notes file) and is
 // told to rewrite it simply. Slides with no note never reach the model. Daily caps keep it inside the Workers AI free
 // allowance (10,000 neurons/day): about 150 answers a day for everyone and 10 a day per visitor.
-export const MODEL = '@cf/meta/llama-3.1-8b-instruct-fp8-fast';
+export const MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct'; // chosen from a live Arabic comparison (see PR history)
 export const GLOBAL_DAILY_CAP = 150;
 export const VISITOR_DAILY_CAP = 10;
 const MAX_TOKENS = 400;
-// Temporary comparison of models for Arabic quality. Only these fixed ids, only through the capped lab counter, never free text.
-export const LAB_MODELS: Record<string, string> = {
-  'gemma3-12b': '@cf/google/gemma-3-12b-it',
-  'gemma4-26b': '@cf/google/gemma-4-26b-a4b-it',
-  'qwen3-30b': '@cf/qwen/qwen3-30b-a3b-fp8',
-  'llama33-70b': '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-  'mistral-small': '@cf/mistralai/mistral-small-3.1-24b-instruct',
-};
-export const LAB_DAILY_CAP = 60;
 const ACTIONS = ['what', 'tell', 'simple'] as const;
 type Action = (typeof ACTIONS)[number];
 
@@ -37,6 +28,20 @@ async function take(db: D1Database, day: string, key: string, cap: number): Prom
 }
 async function giveBack(db: D1Database, day: string, key: string) {
   await db.prepare('UPDATE ai_usage SET n = n - 1 WHERE day = ? AND k = ? AND n > 0').bind(day, key).run();
+}
+
+// Letters allowed per language. Anything else (Chinese, Cyrillic, Hebrew...) fails the check.
+export function answerLooksOk(text: string, lang: 'en' | 'ar'): boolean {
+  if (/[^\u0000-\u024F\u0600-\u06FF\u0750-\u077F\u2000-\u206F\u2190-\u21FF\u00B0-\u00BF\u2212\u00D7\u03BC\u0391-\u03C9\uFE70-\uFEFF]/u.test(text)) return false;
+  const ar = (text.match(/[\u0600-\u06FF]/g) ?? []).length, lat = (text.match(/[A-Za-z]/g) ?? []).length;
+  if (lang === 'ar') return ar >= 20 && ar >= lat * 0.8; // Arabic letters must dominate (English scientific terms are fine)
+  return ar === 0 && lat >= 20;
+}
+export function writtenNote(note: Note, action: Action, lang: 'en' | 'ar'): string {
+  const l = lang;
+  const parts = action === 'tell' ? [note.recognize, note.compare] : action === 'simple' ? [note.recognize] : [note.recognize, note.function];
+  const t = parts.map((b) => (b ? b[l] : '')).filter(Boolean).join(' ');
+  return t || (note.recognize ? note.recognize[l] : '');
 }
 
 export function buildPrompt(note: Note, action: Action, lang: 'en' | 'ar'): { system: string; user: string } {
@@ -61,7 +66,7 @@ export function buildPrompt(note: Note, action: Action, lang: 'en' | 'ar'): { sy
 
 export async function handleAsk(request: Request, env: Env, now = Date.now()): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'method' }, 405);
-  let body: { slide?: unknown; action?: unknown; lang?: unknown; lab?: unknown };
+  let body: { slide?: unknown; action?: unknown; lang?: unknown };
   try { body = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
   const slide = typeof body.slide === 'string' ? body.slide : '';
   const action = body.action as Action;
@@ -79,23 +84,22 @@ export async function handleAsk(request: Request, env: Env, now = Date.now()): P
   const day = new Date(now).toISOString().slice(0, 10); // Workers AI free neurons reset at 00:00 UTC
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
   const visitor = `v:${await sha(`${ip}|${request.headers.get('user-agent') ?? ''}`)}`;
-  const labId = typeof body.lab === 'string' && Object.hasOwn(LAB_MODELS, body.lab) ? body.lab : '';
-  if (labId) { if (!(await take(db, day, 'lab', LAB_DAILY_CAP))) return json({ ok: false, limit: 'global' }); }
-  else {
-    if (!(await take(db, day, visitor, VISITOR_DAILY_CAP))) return json({ ok: false, limit: 'visitor' });
-    if (!(await take(db, day, '*', GLOBAL_DAILY_CAP))) { await giveBack(db, day, visitor); return json({ ok: false, limit: 'global' }); }
-  }
+  if (!(await take(db, day, visitor, VISITOR_DAILY_CAP))) return json({ ok: false, limit: 'visitor' });
+  if (!(await take(db, day, '*', GLOBAL_DAILY_CAP))) { await giveBack(db, day, visitor); return json({ ok: false, limit: 'global' }); }
 
   try {
     const { system, user } = buildPrompt(note, action, lang);
-    const out = await env.AI.run(labId ? LAB_MODELS[labId] : MODEL, { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], max_tokens: MAX_TOKENS });
+    const out = await env.AI.run(MODEL, { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], max_tokens: MAX_TOKENS });
     const raw = typeof out?.response === 'string' ? out.response : (out as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content ?? '';
     const text = String(raw).replace(/<think>[\s\S]*?<\/think>/g, '').trim();
     if (!text) throw new Error('empty');
+    // Quality check: wrong script, mostly Latin letters in Arabic mode, or foreign characters mean the model went off the rails.
+    // Then the student gets the human-written note (no model text) and is told so.
+    if (!answerLooksOk(text, lang)) return json({ ok: true, fallback: true, answer: writtenNote(note, action, lang), source: note.source });
     return json({ ok: true, answer: text.slice(0, 1500), source: note.source });
   } catch {
     // The model did not answer: give both uses back so a failure does not eat the student's allowance.
-    if (labId) await giveBack(db, day, 'lab'); else { await giveBack(db, day, visitor); await giveBack(db, day, '*'); }
+    await giveBack(db, day, visitor); await giveBack(db, day, '*');
     return json({ ok: false, limit: 'error' });
   }
 }

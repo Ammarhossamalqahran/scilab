@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 // "What is this?" helper. Three fixed buttons only (no free text). The server answers from the slide's sourced note
 // and has daily limits. Nothing is stored on the device.
-type Reply = { ok: true; answer: string; source: { title: string; url: string } } | { ok: true; noNote: true } | { ok: false; limit: 'visitor' | 'global' | 'error' } | { error: string };
+type Reply = { ok: true; answer: string; fallback?: boolean; source: { title: string; url: string } } | { ok: true; noNote: true } | { ok: false; limit: 'visitor' | 'global' | 'error' } | { error: string };
 
 export function AiHelper({ slideId, lang }: { slideId: string; lang: 'en' | 'ar' }) {
   const ar = lang === 'ar';
@@ -38,7 +38,7 @@ export function AiHelper({ slideId, lang }: { slideId: string; lang: 'en' | 'ar'
         {labels.map(([a, text]) => <button key={a} className="button" disabled={busy} onClick={() => ask(a)}>{text}</button>)}
       </div>
       {busy && <p className="chal-hint">{ar ? 'بيفكّر…' : 'Thinking…'}</p>}
-      {msg && <p className="clinical-note">{msg}{reply && 'answer' in reply && <small>{ar ? 'المصدر: ' : 'Source: '}<a href={reply.source.url} target="_blank" rel="noreferrer">{reply.source.title}</a></small>}</p>}
+      {msg && <p className="clinical-note">{msg}{reply && 'answer' in reply && reply.fallback && <small>{ar ? 'ده الملخص المكتوب من الملاحظة (مش كلام الذكاء الاصطناعي).' : 'This is the written note text (not AI wording).'}</small>}{reply && 'answer' in reply && <small>{ar ? 'المصدر: ' : 'Source: '}<a href={reply.source.url} target="_blank" rel="noreferrer">{reply.source.title}</a></small>}</p>}
       <small className="ai-note">{ar ? 'مساعد ذكاء اصطناعي بحد يومي مجاني. للمذاكرة بس، ممكن يغلط، وراجع الملاحظة والمصدر. بيجاوب من الملاحظة المصدرها مراجع فقط.' : 'AI helper with a free daily limit. Study aid only, it can make mistakes, check the note and its source. It answers only from the sourced note.'}</small>
     </div>
   );

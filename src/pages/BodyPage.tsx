@@ -6,11 +6,17 @@ import { usePreferences } from '../app/PreferencesContext';
 
 // 3D skeleton with optional muscles (no skin). Models: BodyParts3D, simplified for the web (see public/models/LICENSE.txt).
 // Everything runs in the browser, nothing is stored. Tap a part to see its name (English anatomical name from the dataset).
+const nice = (n: string) => n.replace(/_/g, ' ');
+type Quiz = { qs: { type: 'find' | 'name'; target: string; options: string[] }[]; i: number; score: number; state: 'ask' | 'right' | 'wrong' | 'done'; note: string };
+const shuffle = <T,>(a: T[]) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+
 export function BodyPage() {
   const { locale } = usePreferences();
   const ar = locale === 'ar';
   const host = useRef<HTMLDivElement>(null);
-  const api = useRef<{ setMuscles: (on: boolean) => void; setBones: (on: boolean) => void; reset: () => void } | null>(null);
+  const api = useRef<{ setMuscles: (on: boolean) => void; setBones: (on: boolean) => void; reset: () => void; parts: () => string[]; mark: (name: string | null, color?: number) => void; front: () => string[]; home: () => void } | null>(null);
+  const pickRef = useRef<((name: string) => void) | null>(null);
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [muscles, setMuscles] = useState(false);
   const [bones, setBones] = useState(true);
   const [picked, setPicked] = useState('');
@@ -34,13 +40,14 @@ export function BodyPage() {
     const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(-2, 1, -2); scene.add(fill);
     const groups: Record<string, THREE.Object3D | null> = { bones: null, muscles: null };
     const loader = new GLTFLoader();
-    const load = (url: string, kind: 'bones' | 'muscles', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = THREE.DoubleSide; }); groups[kind] = g.scene; scene.add(g.scene); done(true); }, undefined, () => done(false));
+    const load = (url: string, kind: 'bones' | 'muscles', done: (ok: boolean) => void) => loader.load(url, (g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).side = THREE.DoubleSide; }); g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) byName.set(nice(m.name), m); }); groups[kind] = g.scene; scene.add(g.scene); done(true); }, undefined, () => done(false));
     load('/models/bones.glb', 'bones', (ok) => setState(ok ? 'ready' : 'error'));
     const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     size(); const ro = new ResizeObserver(size); ro.observe(el);
     // tap to pick (ignore drags)
-    const ray = new THREE.Raycaster(); let down: { x: number; y: number } | null = null; let hl: THREE.Mesh | null = null; let hlMat: THREE.Material | null = null;
-    const clear = () => { if (hl && hlMat) hl.material = hlMat; hl = null; hlMat = null; };
+    const ray = new THREE.Raycaster(); let down: { x: number; y: number } | null = null; const marked = new Map<THREE.Mesh, THREE.Material>(); const byName = new Map<string, THREE.Mesh>();
+    const clear = () => { marked.forEach((mat, m) => { m.material = mat; }); marked.clear(); };
+    const markMesh = (m: THREE.Mesh, color: number) => { if (!marked.has(m)) marked.set(m, m.material as THREE.Material); const c = (marked.get(m) as THREE.MeshStandardMaterial).clone(); c.emissive = new THREE.Color(color); c.emissiveIntensity = 0.7; m.material = c; };
     const dom = renderer.domElement;
     const onDown = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY }; };
     const onUp = (e: PointerEvent) => {
@@ -49,9 +56,9 @@ export function BodyPage() {
       const roots = [groups.muscles, groups.bones].filter((x): x is THREE.Object3D => !!x && x.visible);
       const hit = ray.intersectObjects(roots, true)[0]; clear();
       if (!hit) { setPicked(''); return; }
-      const m = hit.object as THREE.Mesh; hl = m; hlMat = m.material as THREE.Material;
-      const c = (hlMat as THREE.MeshStandardMaterial).clone(); c.emissive = new THREE.Color(0x2a6cff); c.emissiveIntensity = 0.7; m.material = c;
-      setPicked(m.name || (m.parent?.name ?? ''));
+      const m = hit.object as THREE.Mesh; const nm = nice(m.name || (m.parent?.name ?? ''));
+      if (pickRef.current) { pickRef.current(nm); return; }
+      markMesh(m, 0x2a6cff); setPicked(nm);
     };
     dom.addEventListener('pointerdown', onDown); dom.addEventListener('pointerup', onUp);
     let raf = 0; const loop = () => { controls.update(); renderer.render(scene, camera); raf = requestAnimationFrame(loop); }; loop();
@@ -62,11 +69,36 @@ export function BodyPage() {
         if (groups.muscles) groups.muscles.visible = on;
       },
       reset: () => { clear(); setPicked(''); home(); },
+      parts: () => { const out: string[] = []; const b = new THREE.Box3(), v = new THREE.Vector3(); byName.forEach((m, n) => { if (!m.visible || !m.parent) return; let vis = true; m.traverseAncestors((a) => { if (!a.visible) vis = false; }); if (!vis) return; b.setFromObject(m); b.getSize(v); if (v.length() >= 0.07) out.push(n); }); return out; },
+      home,
+      front: () => { home(); camera.updateMatrixWorld(); const roots = [groups.muscles, groups.bones].filter((x): x is THREE.Object3D => !!x && x.visible); const cnt = new Map<string, number>(); const rc = new THREE.Raycaster(); for (let i = 0; i < 28; i++) for (let j = 0; j < 60; j++) { rc.setFromCamera(new THREE.Vector2(-0.6 + (1.2 * i) / 27, -0.95 + (1.9 * j) / 59), camera); const h = rc.intersectObjects(roots, true)[0]; if (h) { const n = nice((h.object as THREE.Mesh).name); cnt.set(n, (cnt.get(n) ?? 0) + 1); } } return [...cnt].filter(([, c]) => c >= 3).map(([n]) => n); },
+      mark: (name, color = 0x22c55e) => { clear(); if (name) { const m = byName.get(name); if (m) markMesh(m, color); } },
     };
     return () => { cancelAnimationFrame(raf); ro.disconnect(); dom.removeEventListener('pointerdown', onDown); dom.removeEventListener('pointerup', onUp); controls.dispose(); renderer.dispose(); scene.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); }); el.removeChild(dom); api.current = null; };
   }, []);
   useEffect(() => { api.current?.setMuscles(muscles); }, [muscles, state]);
   useEffect(() => { api.current?.setBones(bones); }, [bones, state]);
+
+  const startQuiz = () => {
+    const pool = api.current?.parts() ?? [];
+    if (pool.length < 8) return;
+    const front = shuffle((api.current?.front() ?? []).filter((n) => pool.includes(n)));
+    const fT = front.slice(0, 5); const nT = front.slice(5, 10); if (front.length < 8) return;
+    const qs = shuffle([...fT.map((t) => ({ type: 'find' as const, target: t, options: [t] })), ...nT.map((t) => ({ type: 'name' as const, target: t, options: shuffle([t, ...shuffle(pool.filter((x) => x !== t)).slice(0, 3)]) }))]);
+    setPicked(''); api.current?.reset(); setQuiz({ qs, i: 0, score: 0, state: 'ask', note: '' });
+  };
+  const stopQuiz = () => { pickRef.current = null; api.current?.mark(null); setQuiz(null); };
+  const answer = (q: Quiz, name: string) => {
+    const cur = q.qs[q.i]; const ok = name === cur.target;
+    api.current?.mark(cur.target, ok ? 0x22c55e : 0xef4444);
+    setQuiz({ ...q, score: q.score + (ok ? 1 : 0), state: ok ? 'right' : 'wrong', note: ok ? '' : name });
+  };
+  const next = (q: Quiz) => { api.current?.mark(null); if (q.i + 1 >= q.qs.length) { setQuiz({ ...q, state: 'done' }); return; } setQuiz({ ...q, i: q.i + 1, state: 'ask', note: '' }); };
+  useEffect(() => {
+    if (quiz && quiz.state === 'ask') { if (quiz.qs[quiz.i].type === 'name') api.current?.mark(quiz.qs[quiz.i].target, 0x2a6cff); else api.current?.home(); }
+    pickRef.current = quiz && quiz.state === 'ask' && quiz.qs[quiz.i].type === 'find' ? (n) => answer(quiz, n) : quiz ? () => {} : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quiz]);
 
   return (
     <section className="page body3d">
@@ -83,6 +115,24 @@ export function BodyPage() {
         {state === 'error' && <p className="body3d-msg">{ar ? 'النموذج ماتحمّلش. جرّب تاني.' : 'The model did not load. Try again.'}</p>}
         {state === 'nogl' && <p className="body3d-msg">{ar ? 'المتصفح ده مش بيدعم العرض 3D.' : 'This browser does not support 3D.'}</p>}
       </div>
+      {!quiz && state === 'ready' && <button className="primary-button body3d-qstart" onClick={startQuiz}>{ar ? 'اختبر نفسك (10 أسئلة)' : 'Quiz yourself (10 questions)'}</button>}
+      {quiz && (() => { const cur = quiz.qs[quiz.i]; return (
+        <div className="body3d-quiz" aria-live="polite">
+          {quiz.state === 'done' ? (
+            <><p><b>{ar ? `النتيجة: ${quiz.score} من ${quiz.qs.length}` : `Score: ${quiz.score} of ${quiz.qs.length}`}</b></p>
+              <button className="primary-button" onClick={startQuiz}>{ar ? 'جولة جديدة' : 'New round'}</button> <button className="quiet-button" onClick={stopQuiz}>{ar ? 'خروج' : 'Exit'}</button></>
+          ) : (
+            <>
+              <p className="body3d-qno">{quiz.i + 1} / {quiz.qs.length} · {ar ? 'الدرجة' : 'Score'} {quiz.score}</p>
+              {cur.type === 'find' ? <p>{ar ? 'اضغط على: ' : 'Tap on: '}<b>{cur.target}</b></p> : <p>{ar ? 'إيه اسم الجزء المنوّر؟' : 'What is the highlighted part called?'}</p>}
+              {cur.type === 'name' && quiz.state === 'ask' && <div className="body3d-opts">{cur.options.map((o) => <button key={o} className="quiet-button" onClick={() => answer(quiz, o)}>{o}</button>)}</div>}
+              {quiz.state === 'right' && <p className="body3d-ok">{ar ? 'صح!' : 'Correct!'}</p>}
+              {quiz.state === 'wrong' && <p className="body3d-bad">{ar ? 'غلط. الصح: ' : 'Not quite. Correct answer: '}<b>{cur.target}</b>{cur.type === 'find' && quiz.note ? (ar ? ` (إنت ضغطت على ${quiz.note})` : ` (you tapped ${quiz.note})`) : ''}</p>}
+              {quiz.state !== 'ask' && <button className="primary-button" onClick={() => next(quiz)}>{quiz.i + 1 >= quiz.qs.length ? (ar ? 'شوف النتيجة' : 'See score') : (ar ? 'التالي' : 'Next')}</button>}
+              {' '}<button className="quiet-button" onClick={stopQuiz}>{ar ? 'خروج' : 'Exit'}</button>
+            </>
+          )}
+        </div>); })()}
       <p className="body3d-pick" aria-live="polite">{picked ? <><b>{picked}</b> <small>{ar ? '(الاسم التشريحي بالإنجليزي)' : '(anatomical name)'}</small></> : (ar ? 'اضغط على جزء.' : 'Tap a part.')}</p>
       {mState === 'error' && <p className="body3d-pick">{ar ? 'العضلات ماتحمّلتش.' : 'Muscles did not load.'}</p>}
       <p className="body3d-credit">

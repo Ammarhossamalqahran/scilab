@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
 import { loadManifest, mb, packSupported, readMeta, removePack, savePack, total, type PackManifest, type PackMeta } from '../lib/offlinePack';
 
+const DEPT_LABELS: Record<string, { en: string; ar: string }> = {
+  hematology: { en: 'Blood cells', ar: 'خلايا الدم' }, histology: { en: 'Tissues', ar: 'الأنسجة' }, microbiology: { en: 'Microorganisms', ar: 'كائنات دقيقة' },
+  parasitology: { en: 'Parasitology', ar: 'طفيليات' }, botany: { en: 'Plant slides', ar: 'شرائح نباتية' }, 'aquatic-life': { en: 'Freshwater life', ar: 'كائنات المياه العذبة' },
+  zoology: { en: 'Zoology', ar: 'علم الحيوان' }, genetics: { en: 'Cell division & genetics', ar: 'الانقسام الخلوي والوراثة' },
+};
+
 // Optional offline pack. Off until the student taps. Shows the size before downloading, and can be removed.
 export function OfflinePack() {
   const { locale } = usePreferences();
@@ -10,6 +16,7 @@ export function OfflinePack() {
   const [manifest, setManifest] = useState<PackManifest | null>(null);
   const [meta, setMeta] = useState<PackMeta | null>(null);
   const [models, setModels] = useState(false);
+  const [depts, setDepts] = useState<string[]>([]); // photo departments to save; nothing is ticked until the student ticks it
   const [progress, setProgress] = useState<[number, number] | null>(null);
   const [error, setError] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
@@ -32,9 +39,9 @@ export function OfflinePack() {
       if (conn?.saveData) return;
       const man = await loadManifest();
       if (!man) return;
-      setManifest(man); setModels(m.models);
+      setManifest(man); setModels(m.models); setDepts(m.depts ?? []);
       if (man.version !== m.version) {
-        try { await savePack(man, m.models, () => undefined); setMeta(await readMeta()); } catch { /* the older pack still works */ }
+        try { await savePack(man, { models: m.models, depts: m.depts ?? [] }, () => undefined); setMeta(await readMeta()); } catch { /* the older pack still works */ }
       }
     })();
   }, []);
@@ -43,14 +50,14 @@ export function OfflinePack() {
 
   async function toggle() {
     const next = !open; setOpen(next);
-    if (next && !manifest) setManifest(await loadManifest());
+    if (next && !manifest) { const man = await loadManifest(); setManifest(man); const m = await readMeta(); if (m) { setModels(m.models); setDepts(m.depts ?? []); } }
   }
   async function save() {
     if (!manifest) return;
     setError(false); setProgress([0, 1]);
     abort.current = new AbortController();
     try {
-      await savePack(manifest, models, (d, t) => setProgress([d, t]), abort.current.signal);
+      await savePack(manifest, { models, depts }, (d, t) => setProgress([d, t]), abort.current.signal);
       setMeta(await readMeta());
     } catch { setError(true); }
     setProgress(null);
@@ -59,7 +66,11 @@ export function OfflinePack() {
 
   const core = manifest ? total(manifest.core) : 0;
   const mod = manifest ? total(manifest.models) : 0;
+  const photoDepts = manifest?.photos ? Object.keys(manifest.photos).filter((d) => DEPT_LABELS[d]) : [];
+  const photoBytes = manifest ? depts.reduce((a, d) => a + total(manifest.photos?.[d] ?? []), 0) : 0;
   const saved = !!meta;
+  const same = !!meta && meta.models === models && [...(meta.depts ?? [])].sort().join() === [...depts].sort().join();
+  const toggleDept = (d: string, on: boolean) => setDepts((cur) => on ? [...cur, d] : cur.filter((x) => x !== d));
   return (
     <span className="install-wrap">
       <button type="button" className="quiet-button install-button" onClick={toggle} aria-expanded={open}>
@@ -71,21 +82,30 @@ export function OfflinePack() {
         <span className="install-hint offline-panel" role="status">
           {!online && <strong>{ar ? 'أنت بدون إنترنت دلوقتي. اللي اتحفظ بيشتغل.' : 'You are offline now. Saved pages still work.'}</strong>}
           <span>{ar
-            ? 'نزّل التطبيق والملاحظات والرسومات على جهازك عشان تفتحهم من غير إنترنت. صور العينات بتتحفظ بس اللي بتفتحها.'
-            : 'Save the app, notes and diagrams on this device to open them without internet. Specimen photos are only saved for the ones you open.'}</span>
+            ? 'نزّل التطبيق والملاحظات والرسومات على جهازك عشان تفتحهم من غير إنترنت. صور العينات بتتحفظ بس للأقسام اللي بتختارها تحت، وكمان اللي بتفتحها.'
+            : 'Save the app, notes and diagrams on this device to open them without internet. Specimen photos are saved only for the departments you tick below, plus the ones you open.'}</span>
           {manifest && (
             <label className="offline-check">
               <input type="checkbox" checked={models} onChange={(e) => setModels(e.target.checked)} disabled={!!progress} />
               {ar ? `مجسم الجسم 3D (${mb(mod)} ميجا)` : `3D body models (${mb(mod)} MB)`}
             </label>
           )}
+          {manifest && photoDepts.map((d) => {
+            const files = manifest.photos?.[d] ?? [];
+            return (
+              <label className="offline-check" key={d}>
+                <input type="checkbox" checked={depts.includes(d)} onChange={(e) => toggleDept(d, e.target.checked)} disabled={!!progress} />
+                {ar ? `صور ${DEPT_LABELS[d].ar} (${files.length / 2} عينة، ${mb(total(files))} ميجا)` : `${DEPT_LABELS[d].en} photos (${files.length / 2} slides, ${mb(total(files))} MB)`}
+              </label>
+            );
+          })}
           {progress && <span>{ar ? 'بينزّل' : 'Downloading'} {progress[0]}/{progress[1]}</span>}
           {error && <span>{ar ? 'التحميل وقف. جرّب تاني.' : 'Download stopped. Try again.'}</span>}
           {saved && !progress && <span>{ar ? 'الحفظ مفعّل. بيتحدّث لوحده لما ينزل إصدار جديد.' : 'Saved. It updates by itself when a new version is published.'}</span>}
           <span className="offline-actions">
-            {!progress && manifest && (!saved || meta?.models !== models) && (
+            {!progress && manifest && (!saved || !same) && (
               <button type="button" className="quiet-button" onClick={save}>
-                {ar ? `احفظ (${mb(core + (models ? mod : 0))} ميجا)` : `Save (${mb(core + (models ? mod : 0))} MB)`}
+                {ar ? `احفظ (${mb(core + (models ? mod : 0) + photoBytes)} ميجا)` : `Save (${mb(core + (models ? mod : 0) + photoBytes)} MB)`}
               </button>
             )}
             {progress && <button type="button" className="quiet-button" onClick={() => abort.current?.abort()}>{ar ? 'إلغاء' : 'Cancel'}</button>}

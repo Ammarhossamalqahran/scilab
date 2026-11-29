@@ -1727,3 +1727,4 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 
 .chal-option.is-picked { outline: 3px solid var(--accent); outline-offset: -3px; font-weight: 700; }
 .spot-setup > .button-primary { margin-bottom: 10px; }
+.due-cards { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--accent); background: var(--surface); }

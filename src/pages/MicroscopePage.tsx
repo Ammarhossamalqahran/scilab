@@ -1,3 +1,4 @@
+import { SlideLabels } from '../components/SlideLabels';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SpeakButton } from '../components/SpeakButton';
 import { ShareButton } from '../components/ShareButton';
@@ -327,6 +328,7 @@ export function MicroscopePage() {
           </div>
           <div className="view-status-line"><span>{lang === 'ar' ? 'اسحب الصورة للتنقّل داخل الشريحة.' : 'Drag the image to move across the slide.'}</span>{activeStain && <span className="active-stain-readout">{t('currentStainPreview')}: {activeStain.title[lang]}</span>}<span>{t('learningOnly')}</span></div>
           {!challengeHidden && activeMedia && <p className="photo-credit">{lang === 'ar' ? 'الصورة داخل الصفحة · تصوير' : 'Image shown here · photographed by'} {activeMedia.author} · {activeMedia.license}</p>}
+          {!challengeHidden && <SlideLabels id={specimen.id} />}
         </section>
 
         <aside className="scope-control-panel">

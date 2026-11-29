@@ -110,7 +110,7 @@ export function BodyPage() {
       <div className="body3d-bar">
         <label><input type="checkbox" checked={bones} onChange={(e) => setBones(e.target.checked)} /> {ar ? 'العظام' : 'Bones'}</label>
         <label><input type="checkbox" checked={muscles} onChange={(e) => setMuscles(e.target.checked)} /> {ar ? 'العضلات' : 'Muscles'}{mState === 'loading' ? (ar ? ' (بيحمّل...)' : ' (loading...)') : ''}</label>
-        <label><input type="checkbox" checked={lite} onChange={(e) => setLite(e.target.checked)} /> {ar ? 'نموذج أخف (للموبايل البطيء)' : 'Lighter model (slower phones)'}</label>
+        <label><input type="checkbox" checked={lite} onChange={(e) => { stopQuiz(); setLite(e.target.checked); }} /> {ar ? 'نموذج أخف (للموبايل البطيء)' : 'Lighter model (slower phones)'}</label>
         <button className="quiet-button" onClick={() => api.current?.reset()}>{ar ? 'رجّع الوضع' : 'Reset view'}</button>
       </div>
       <div className="body3d-stage" ref={host} aria-label={ar ? 'عرض ثلاثي الأبعاد للهيكل' : '3D skeleton view'}>

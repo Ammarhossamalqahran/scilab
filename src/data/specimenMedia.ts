@@ -6232,6 +6232,41 @@ export const specimenMedia: Record<string, SpecimenMedia> = {
     sourceUrl: "https://europepmc.org/article/PMC/12890863",
     adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
   },
+  "adenomyoma-pmc2": {
+    src: '/specimens/adenomyoma-pmc2.webp', title: "Atypical Polypoid Adenomyoma Presenting as Abnormal Uterine Bleeding in a Reproductive-Aged Woman With Prior Hysteroscopic Resection: A Case - Figure 4", author: "Sophia Weldon et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13754399",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "adenomyoma-2-pmc2": {
+    src: '/specimens/adenomyoma-2-pmc2.webp', title: "Atypical Polypoid Adenomyoma Presenting as Abnormal Uterine Bleeding in a Reproductive-Aged Woman With Prior Hysteroscopic Resection: A Case - Figure 6", author: "Sophia Weldon et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13754399",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "chromoblastomycosis-pmc2": {
+    src: '/specimens/chromoblastomycosis-pmc2.webp', title: "Isolated chromoblastomycosis due to Exophiala bergeri in an immunosuppressed patient - Fig 3", author: "Therese Murphy et al., JAAD Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13675806",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "carcinosarcoma-pmc2": {
+    src: '/specimens/carcinosarcoma-pmc2.webp', title: "Ovarian Carcinosarcoma With Neuroendocrine Differentiation: A Case Report - Figure 4", author: "Aron Bhachawat et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13644944",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "hidradenoma-pmc2": {
+    src: '/specimens/hidradenoma-pmc2.webp', title: "When Mammary-Like Anogenital Glands Go Rogue: Vulvar Phyllodes Tumor With Incorporated Hidradenoma Papilliferum - Figure 3", author: "Mariam N Albrahim et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13688005",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "chromophobe-renal-cell-carcinoma-pmc2": {
+    src: '/specimens/chromophobe-renal-cell-carcinoma-pmc2.webp', title: "Chromophobe renal cell carcinoma with nodal involvement: A rare case report highlighting unusual molecular features - Fig. 2", author: "Sam Kwon et al., Urology Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13351630",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "plasmodium-vivax-pmc2": {
+    src: '/specimens/plasmodium-vivax-pmc2.webp', title: "Severe Plasmodium vivax Malaria Presenting With Circulatory Shock and Coagulation Abnormalities: A Case Report - 1", author: "Bushra Majid et al., Clinical Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13731838",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
 };
 
 // Photos of removed duplicate specimens: schemas that were drawn on them now use the identical kept photo.

@@ -6417,6 +6417,81 @@ export const specimenMedia: Record<string, SpecimenMedia> = {
     sourceUrl: "https://europepmc.org/article/PMC/12202293",
     adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
   },
+  "myositis-ossificans-pmc5": {
+    src: '/specimens/myositis-ossificans-pmc5.webp', title: "Myositis Ossificans of the Masseter Muscle: A Rare Post-traumatic Case - Figure 8", author: "Charbel Daoud et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12709054",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "lichen-sclerosus-pmc5": {
+    src: '/specimens/lichen-sclerosus-pmc5.webp', title: "Enhancing awareness of vitiligoid vulvar lichen sclerosus: An underrecognized variant in patients with skin of color - Fig 3", author: "Shivani Desai et al., JAAD Case Reports (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11488412",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "angiosarcoma-pmc5": {
+    src: '/specimens/angiosarcoma-pmc5.webp', title: "Cutaneous Angiosarcoma Mimicking Masson\u2019s Tumor in an Elderly Male: A Diagnostic Challenge and Treatment Failure - Figure 10", author: "Maryam Alzaabi et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12579539",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "liposarcoma-pmc5": {
+    src: '/specimens/liposarcoma-pmc5.webp', title: "Retroperitoneal Liposarcoma: Current Insights in Diagnosis and Treatment - Figure 4", author: "Lucas E. Matthyssens et al., Frontiers in Surgery (2015)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/4322543",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "actinomycetoma-pmc5": {
+    src: '/specimens/actinomycetoma-pmc5.webp', title: "Dermoscopy of actinomycetoma - Fig 4", author: "Kenza Khachani et al., JAAD Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13741886",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "osteosarcoma-pmc5": {
+    src: '/specimens/osteosarcoma-pmc5.webp', title: "Osteosarcoma of the Distal Femur Presenting as Giant Cell Tumor: A Case Report - Figure 9", author: "Salahuddin Ahmed et al., Cureus (2022)", license: "CC BY 3.0",
+    sourceUrl: "https://europepmc.org/article/PMC/9886414",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "carcinoma-ex-pleomorphic-adenoma-pmc5": {
+    src: '/specimens/carcinoma-ex-pleomorphic-adenoma-pmc5.webp', title: "A 67-year-old man with metastatic carcinoma ex pleomorphic adenoma of the parotid gland: case report and review of the literature - Figure 3", author: "Angumbwike Mwakitwange et al., Journal of Surgical Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13132595",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "basal-cell-adenoma-pmc5": {
+    src: '/specimens/basal-cell-adenoma-pmc5.webp', title: "Association of Membranous Basal Cell Adenoma and Basal Cell Adenocarcinoma With Brooke-Spiegler Syndrome - Figure 1", author: "Lexi Goehring et al., Cureus (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11456403",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "basal-cell-adenoma-2-pmc5": {
+    src: '/specimens/basal-cell-adenoma-2-pmc5.webp', title: "Association of Membranous Basal Cell Adenoma and Basal Cell Adenocarcinoma With Brooke-Spiegler Syndrome - Figure 2", author: "Lexi Goehring et al., Cureus (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11456403",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "autoimmune-hepatitis-pmc5": {
+    src: '/specimens/autoimmune-hepatitis-pmc5.webp', title: "Overlap Syndrome Between Autoimmune Hepatitis and Primary Sclerosing Cholangitis in a Seven-Year-Old Child: A Case Report - Figure 5", author: "Chaymae Cherrabi et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13283048",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "seborrheic-keratosis-pmc5": {
+    src: '/specimens/seborrheic-keratosis-pmc5.webp', title: "Long-Standing Seborrheic Keratosis of the Scalp - Figure 2", author: "Jean El Hajj et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12702391",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "pleomorphic-adenoma-pmc5": {
+    src: '/specimens/pleomorphic-adenoma-pmc5.webp', title: "Progression of Nasopharyngeal Pleomorphic Adenoma to Carcinoma Ex Pleomorphic Adenoma With Metastases: A Case Report - Figure 3", author: "Krystsina Zhukovich et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12740277",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "adenomyomatosis-pmc5": {
+    src: '/specimens/adenomyomatosis-pmc5.webp', title: "Diffuse Adenomyomatosis of Gallbladder: A Rare Case Report With Insights Into a Distinctive Condition - Figure 7", author: "Shobana B. et al., Cureus (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11585340",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "parathyroid-adenoma-pmc5": {
+    src: '/specimens/parathyroid-adenoma-pmc5.webp', title: "First ever case report of co-occurrence of hobnail variant of papillary thyroid carcinoma and intrathyroid parathyroid adenoma in the same t - Fig. 3", author: "Omer Al-Yahri et al., International Journal of Surgery Case Reports (2020)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/7218145",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "pemphigoid-pmc5": {
+    src: '/specimens/pemphigoid-pmc5.webp', title: "Anti-p200 pemphigoid with autoantibodies targeting laminin beta-4 and clinical response to methotrexate - Fig 2", author: "Mia Siebmanns et al., JAAD Case Reports (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12418840",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
 };
 
 // Photos of removed duplicate specimens: schemas that were drawn on them now use the identical kept photo.

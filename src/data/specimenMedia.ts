@@ -6492,6 +6492,81 @@ export const specimenMedia: Record<string, SpecimenMedia> = {
     sourceUrl: "https://europepmc.org/article/PMC/12418840",
     adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
   },
+  "plasmacytoma-pmc6": {
+    src: '/specimens/plasmacytoma-pmc6.webp', title: "Solitary Cervical Plasmacytoma Presenting as Acute Quadriparesis Following a Recent Cerebral Infarct: A Case Report - Figure 2", author: "Venkat Nag Pratap Reddy Avula et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12569723",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "anaplasmosis-pmc6": {
+    src: '/specimens/anaplasmosis-pmc6.webp', title: "Severe Anaplasmosis with Multi-Organ Failure in a Patient with Splenectomy: A Case Report - Figure 2", author: "Nithin Karnan et al., Infectious Disease Reports (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12026683",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "glomerulonephritis-pmc6": {
+    src: '/specimens/glomerulonephritis-pmc6.webp', title: "From Asymptomatic Myeloperoxidase-Antineutrophil Cytoplasmic Antibody (MPO-ANCA) Seropositivity to Crescentic Glomerulonephritis and Cold Ag - Figure 1", author: "Hassan Abdelwahab et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13773054",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "glioma-pmc6": {
+    src: '/specimens/glioma-pmc6.webp', title: "Infant-Type Hemispheric Glioma With NTRK Fusion Responds to Larotrectinib - Figure 3", author: "Pragya Virendrakumar Jain et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13546088",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "glioma-2-pmc6": {
+    src: '/specimens/glioma-2-pmc6.webp', title: "Infant-Type Hemispheric Glioma With NTRK Fusion Responds to Larotrectinib - Figure 5", author: "Pragya Virendrakumar Jain et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13546088",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "leukemia-pmc6": {
+    src: '/specimens/leukemia-pmc6.webp', title: "\u03b2-Thalassemia Major Complicated by Acute Myeloid Leukemia - Figure 2", author: "Mehreen Khalid et al., Cureus (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11486485",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "synovial-sarcoma-pmc6": {
+    src: '/specimens/synovial-sarcoma-pmc6.webp', title: "Synovial Sarcoma Arising From the Falciform Ligament - Figure 3", author: "Amelia J Cooper et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12813936",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "plasmodium-vivax-pmc6": {
+    src: '/specimens/plasmodium-vivax-pmc6.webp', title: "Resolution of severe autoimmune hemolytic anemia and thrombocytopenia associated with Plasmodium vivax malaria without corticosteroid therap - Figure 1.", author: "Abdu Aldarhami et al., Medicine (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13433082",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "chromophobe-renal-cell-carcinoma-pmc6": {
+    src: '/specimens/chromophobe-renal-cell-carcinoma-pmc6.webp', title: "Diagnostic Pitfall of Lytic Bone Lesions: A Case of Chromophobe Renal Cell Carcinoma Coexisting With Multiple Myeloma - Figure 3", author: "Aaeshah M Almutairi et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12673419",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "cryptosporidium-pmc6": {
+    src: '/specimens/cryptosporidium-pmc6.webp', title: "Cryptosporidium Diarrhea in a Patient With Class IV Lupus Nephritis on Cyclophosphamide: An Underreported Case - Figure 1", author: "Neha Sai P Doddapaneni et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12413930",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "tuberculosis-pmc6": {
+    src: '/specimens/tuberculosis-pmc6.webp', title: "Immune Thrombocytopenic Purpura and Ganglionic Tuberculosis: An Unlikely Link - Figure 2", author: "Henrique Atalaia Barbacena et al., Cureus (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11235399",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "strongyloides-stercoralis-pmc6": {
+    src: '/specimens/strongyloides-stercoralis-pmc6.webp', title: "Respiratory Failure Due to Strongyloides stercoralis Hyperinfection: A Case Report of a Neglected Tropical Disease - Figure 3", author: "Shakeel W Wolfram et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12552830",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "oncocytoma-pmc6": {
+    src: '/specimens/oncocytoma-pmc6.webp', title: "Renal Oncocytoma and Retroperitoneal Ancient Schwannoma: A Benign Mimic of Metastatic Renal Cell Carcinoma - Figure 5", author: "Tyler J. Maiers et al., Case Reports in Urology (2019)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/6402212",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "cryptosporidium-2-pmc6": {
+    src: '/specimens/cryptosporidium-2-pmc6.webp', title: "Cryptosporidium Diarrhea in a Patient With Class IV Lupus Nephritis on Cyclophosphamide: An Underreported Case - Figure 2", author: "Neha Sai P Doddapaneni et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12413930",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "schistosoma-pmc6": {
+    src: '/specimens/schistosoma-pmc6.webp', title: "Schistosoma Mansoni and Haematobium : Radiological Diagnostic Clues and Pathophysiology - Figure 3", author: "Sultan Abdulwadoud Alshoabi et al., Pathogens (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13209931",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
 };
 
 // Photos of removed duplicate specimens: schemas that were drawn on them now use the identical kept photo.

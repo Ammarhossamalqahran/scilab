@@ -6342,6 +6342,81 @@ export const specimenMedia: Record<string, SpecimenMedia> = {
     sourceUrl: "https://europepmc.org/article/PMC/12040158",
     adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
   },
+  "langerhans-cell-histiocytosis-pmc4": {
+    src: '/specimens/langerhans-cell-histiocytosis-pmc4.webp', title: "Langerhans cell histiocytosis mimicking hematoma of the lower eyelid: A case report - Figure 4.", author: "Jing Li et al., Medicine (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11666129",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "leiomyosarcoma-pmc4": {
+    src: '/specimens/leiomyosarcoma-pmc4.webp', title: "Aggressive leiomyosarcoma of the oral cavity: a rare case report - Figure 3", author: "Amine Oussalem et al., Journal of Surgical Case Reports (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12168119",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "ameloblastoma-pmc4": {
+    src: '/specimens/ameloblastoma-pmc4.webp', title: "An Unusual Delayed Recurrence of Temporal Ameloblastoma: A Case Report - Figure 4", author: "Abira Chattopadhyay et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13499953",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "dentigerous-cyst-pmc4": {
+    src: '/specimens/dentigerous-cyst-pmc4.webp', title: "Treatment of Inflammatory Dentigerous Cyst Using a Surgical T Drain in a Child - Fig. 4", author: "Antonella Le\u0161in et al., European Journal of Dentistry (2022)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/10329544",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "osteoblastoma-pmc4": {
+    src: '/specimens/osteoblastoma-pmc4.webp', title: "A Rare Case of Benign Osteoblastoma of the Mandible - Figure 3", author: "Sneha Krishnan et al., Cureus (2022)", license: "CC BY 3.0",
+    sourceUrl: "https://europepmc.org/article/PMC/9270951",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "cytomegalovirus-pmc4": {
+    src: '/specimens/cytomegalovirus-pmc4.webp', title: "Cytomegalovirus Colitis Mimicking Ulcerative Colitis Flare in an Immunocompromised Patient: A Challenging Diagnosis - Figure 3", author: "Abdul Moiz Khan et al., Cureus (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11542870",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "lichen-planus-pmc4": {
+    src: '/specimens/lichen-planus-pmc4.webp', title: "Upadacitinib Treatment for Fulminant Cutaneous and Mucosal Lichen Planus - Figure 3", author: "Aarushi Gulati et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13242173",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "lichen-planus-2-pmc4": {
+    src: '/specimens/lichen-planus-2-pmc4.webp', title: "Upadacitinib Treatment for Fulminant Cutaneous and Mucosal Lichen Planus - Figure 4", author: "Aarushi Gulati et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13242173",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "endometriosis-pmc4": {
+    src: '/specimens/endometriosis-pmc4.webp', title: "Appendiceal Endometriosis: A Rare Case of Endometriosis Mimicking Acute Appendicitis - Figure 3", author: "Riah S Lee et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12032854",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "melanoma-pmc4": {
+    src: '/specimens/melanoma-pmc4.webp', title: "Clipping towards clarity: Significant role of simple nail clipping in the diagnosis of nail unit melanoma - Fig 4", author: "Michael Harouni et al., JAAD Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13316699",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "amyloidosis-pmc4": {
+    src: '/specimens/amyloidosis-pmc4.webp', title: "Histopathological Insights into Primary Localized Cutaneous Amyloidosis: A Case Series - Figure 4", author: "Dinisha Einstien et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11947714",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "amyloidosis-2-pmc4": {
+    src: '/specimens/amyloidosis-2-pmc4.webp', title: "Histopathological Insights into Primary Localized Cutaneous Amyloidosis: A Case Series - Figure 3", author: "Dinisha Einstien et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11947714",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "osteochondroma-pmc4": {
+    src: '/specimens/osteochondroma-pmc4.webp', title: "Solitary Pubic Osteochondroma Presenting With Sexual Discomfort in a Young Adult Male: A Case Report - Figure 3", author: "Sandeep Kumar Yadav et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12598113",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "paraganglioma-pmc4": {
+    src: '/specimens/paraganglioma-pmc4.webp', title: "Primary Hepatic Paraganglioma Mimicking Hepatocellular Carcinoma: A Diagnostic Challenge and Literature Review - Figure 7", author: "Michael K Konstantinidis et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13148557",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "mesothelioma-pmc4": {
+    src: '/specimens/mesothelioma-pmc4.webp', title: "Metastatic spread of pleural mesothelioma to the peritoneum and gallbladder presenting as recurrent acute cholecystitis - Figure 2", author: "Mina Fouad et al., Oxford Medical Case Reports (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12202293",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
 };
 
 // Photos of removed duplicate specimens: schemas that were drawn on them now use the identical kept photo.

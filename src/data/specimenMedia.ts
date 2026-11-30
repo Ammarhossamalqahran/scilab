@@ -6032,6 +6032,206 @@ export const specimenMedia: Record<string, SpecimenMedia> = {
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Cryoglobulinaemic_neuropathy_vascultis_nerve_biopsy.jpg",
     adaptation: 'Downscaled to at most 1000 px wide; not cropped.',
   },
+  "struma-ovarii-pmc": {
+    src: '/specimens/struma-ovarii-pmc.webp', title: "Malignant struma ovarii with papillary thyroid carcinoma: a case report - Figure 2", author: " Laaboudi et al., Journal of Surgical Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13082476",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "fibroma-pmc": {
+    src: '/specimens/fibroma-pmc.webp', title: "Fibroma of the Testis and Epididymis: A Case Report on a Testis-Sparing Management Approach - Figure 8", author: " Papava et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13676454",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "staphylococcus-pmc": {
+    src: '/specimens/staphylococcus-pmc.webp', title: "Laboratory Diagnosis of Staphylococcus spp. Infections - Figure 1", author: " Machado, Pathogens (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13807121",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "plasmodium-vivax-pmc": {
+    src: '/specimens/plasmodium-vivax-pmc.webp', title: "Presumed Relapse of Plasmodium vivax Malaria Presenting With Thrombocytopenia in a Non-endemic Area: A Case Report - Figure 1", author: " Dewi et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13392909",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "plasmodium-vivax-2-pmc": {
+    src: '/specimens/plasmodium-vivax-2-pmc.webp', title: "Presumed Relapse of Plasmodium vivax Malaria Presenting With Thrombocytopenia in a Non-endemic Area: A Case Report - Figure 2", author: " Dewi et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13392909",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "mycoplasma-pmc": {
+    src: '/specimens/mycoplasma-pmc.webp', title: "Hemoglobinuria associated with Candidatus Mycoplasma Haemobos in a primiparous Holstein cow in Turkey: a case report - Fig. 3", author: " Emlik et al., Veterinary Research Communications (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13179918",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "leishmania-pmc": {
+    src: '/specimens/leishmania-pmc.webp', title: "Therapeutic challenges in relapsing cutaneous and visceral leishmaniasis caused by Leishmania ( Mundinia ) martiniquensis in patients with a - Fig. 6", author: " Phadungsaksawasdi et al., Tropical Medicine and Health (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13001287",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "b-cell-lymphoma-pmc": {
+    src: '/specimens/b-cell-lymphoma-pmc.webp', title: "Tumour lysis syndrome in the setting of a high-grade B-cell lymphoma with primary bone marrow localization \u2013 a case report - Figure 1", author: " Ivanko et al., Biochemia Medica (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13067891",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "cryptosporidium-pmc": {
+    src: '/specimens/cryptosporidium-pmc.webp', title: "Molecular survey of Cryptosporidium spp. in ornamental birds and their sellers: implications for One Health - Fig. 1", author: " Kholusi et al., BMC Veterinary Research (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13587314",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "paracoccidioidomycosis-pmc": {
+    src: '/specimens/paracoccidioidomycosis-pmc.webp', title: "Intestinal Paracoccidioidomycosis Masquerading as Crohn\u2019s Disease: Diagnostic Pitfalls in a Case Report - Figure 4", author: " Cerqueira et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13750472",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "tuberculosis-pmc": {
+    src: '/specimens/tuberculosis-pmc.webp', title: "Challenges of Prostatic Tuberculosis: When Infection and Neoplasia Coexist - Figure 1", author: " Sandoval Enriquez et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13006050",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "multiple-myeloma-pmc": {
+    src: '/specimens/multiple-myeloma-pmc.webp', title: "A Case of Kappa Light-Chain Multiple Myeloma With Auer Rod-Like Inclusions and Snapper-Schneid Granules - Figure 1", author: " Uzay et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12038867",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "multiple-myeloma-2-pmc": {
+    src: '/specimens/multiple-myeloma-2-pmc.webp', title: "A Case of Kappa Light-Chain Multiple Myeloma With Auer Rod-Like Inclusions and Snapper-Schneid Granules - Figure 2", author: " Uzay et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12038867",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "nocardiosis-pmc": {
+    src: '/specimens/nocardiosis-pmc.webp', title: "Pulmonary Nocardiosis in an Immunocompetent Patient: A Case Report - FIGURE 2", author: "Authors of the article, Clinical Case Reports (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12141085",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "epithelioid-sarcoma-pmc": {
+    src: '/specimens/epithelioid-sarcoma-pmc.webp', title: "Epithelioid Sarcoma of the Forearm in a 70\u2010Year\u2010Old Woman: A Case Report at a Referral Facility in Tanzania - FIGURE 3", author: "Authors of the article, Clinical Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12965846",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "mucormycosis-pmc": {
+    src: '/specimens/mucormycosis-pmc.webp', title: "Gastric Mucormycosis in a Patient With Uncontrolled Diabetes: A Rare Presentation - Figure 3", author: " Katragadda et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13264905",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "sarcoidosis-pmc": {
+    src: '/specimens/sarcoidosis-pmc.webp', title: "Ulcerative cutaneous sarcoidosis without systemic involvement: An isolated presentation - Fig 2", author: " Brockmeyer et al., JAAD Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13598533",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "leiomyoma-pmc": {
+    src: '/specimens/leiomyoma-pmc.webp', title: "Large Intraligamental Leiomyoma of the Uterus With Cystic Degeneration Mimicking an Ovarian Cyst: A Case Report - Figure 4", author: " Kotoula et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13779218",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "lipoma-pmc": {
+    src: '/specimens/lipoma-pmc.webp', title: "Giant mediastinal lipoma with bilateral hemithoracic extension in a young woman: a case report - Fig. 4", author: " Jalli et al., Journal of Medical Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13483599",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "teratoma-pmc": {
+    src: '/specimens/teratoma-pmc.webp', title: "Squamous Cell Carcinoma Arising From Mature Cystic Teratoma in a 39-Year-Old Woman: A Case Report - Figure 3", author: " Ananika et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13353794",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "neurofibroma-pmc": {
+    src: '/specimens/neurofibroma-pmc.webp', title: "Giant vulvar neurofibroma in a 19-year-old female: A rare peripheral nerve sheath tumor - Fig. 5", author: " Haresi, Radiology Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13185906",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "neurofibroma-2-pmc": {
+    src: '/specimens/neurofibroma-2-pmc.webp', title: "Giant vulvar neurofibroma in a 19-year-old female: A rare peripheral nerve sheath tumor - Fig. 6", author: " Haresi, Radiology Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13185906",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "mastocytosis-pmc": {
+    src: '/specimens/mastocytosis-pmc.webp', title: "Diagnostic Challenges in Pediatric Cutaneous Mastocytosis: Lessons from Four Clinically Heterogeneous Cases - Figure 3", author: " Dubaj et al., Pediatric Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13797665",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "carcinosarcoma-pmc": {
+    src: '/specimens/carcinosarcoma-pmc.webp', title: "Ovarian Carcinosarcoma With Heterologous Chondrosarcomatous Differentiation: A Case Report and Review of Literature - Figure 10", author: " Moukhtari et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13375093",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "rhabdomyosarcoma-pmc": {
+    src: '/specimens/rhabdomyosarcoma-pmc.webp', title: "Paratesticular Embryonal Rhabdomyosarcoma Masquerading as Epididymitis: A Diagnostic Challenge in Adolescents - IMAGE 11", author: "Authors of the article, Clinical Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13428032",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "rhabdomyosarcoma-2-pmc": {
+    src: '/specimens/rhabdomyosarcoma-2-pmc.webp', title: "Paratesticular Embryonal Rhabdomyosarcoma Masquerading as Epididymitis: A Diagnostic Challenge in Adolescents - IMAGE 12", author: "Authors of the article, Clinical Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13428032",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "nevus-pmc": {
+    src: '/specimens/nevus-pmc.webp', title: "Palatal Congenital Melanocytic Nevus With Unusual Clinical Feature: A Rare Case Report With Literature Review - FIGURE 2", author: "Authors of the article, Clinical Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13336060",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "fibroadenoma-pmc": {
+    src: '/specimens/fibroadenoma-pmc.webp', title: "Myxoid Fibroadenoma of the Breast With Radiologic-Pathologic Correlation: A Case Report - Figure 3", author: " Milonaki et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13452636",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "fibroadenoma-2-pmc": {
+    src: '/specimens/fibroadenoma-2-pmc.webp', title: "Myxoid Fibroadenoma of the Breast With Radiologic-Pathologic Correlation: A Case Report - Figure 4", author: " Milonaki et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13452636",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "hemangioma-pmc": {
+    src: '/specimens/hemangioma-pmc.webp', title: "Dumbbell-shaped thoracic epidural capillary hemangioma mimicking schwannoma: a case report - Fig. 6", author: " Thiyagarajan et al., Journal of Cardiothoracic Surgery (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13531903",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "angiomyolipoma-pmc": {
+    src: '/specimens/angiomyolipoma-pmc.webp', title: "Late\u2010Onset Diagnosis of Tuberous Sclerosis Complex Revealed by Renal Angiomyolipoma: A Case Report - FIGURE 4", author: "Authors of the article, Clinical Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13283897",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "odontogenic-keratocyst-pmc": {
+    src: '/specimens/odontogenic-keratocyst-pmc.webp', title: "Ectopic maxillary third molar associated with an odontogenic keratocyst in the maxillary Sinus presenting as refractory unilateral sinonasal - Figure 4", author: " Weng et al., Frontiers in Oral Health (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13447308",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "hemangioma-2-pmc": {
+    src: '/specimens/hemangioma-2-pmc.webp', title: "Pediatric Intraosseous Cavernous Hemangioma of the Mandible: A Case Series Highlighting Diagnostic Challenges and Surgical Management - Figure 6", author: " Debnath et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13293559",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "actinomycosis-pmc": {
+    src: '/specimens/actinomycosis-pmc.webp', title: "Actinomycosis Associated With a Nasal Rhinolith - Figure 5", author: " Qader et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13208472",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "actinomycosis-2-pmc": {
+    src: '/specimens/actinomycosis-2-pmc.webp', title: "Actinomycosis Associated With a Nasal Rhinolith - Figure 6", author: " Qader et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13208472",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "mucocele-pmc": {
+    src: '/specimens/mucocele-pmc.webp', title: "Management of a Recurrent Lower Lip Mucocele in a Pediatric Patient: A Case Report - Figure 2", author: " Ayoub et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12754822",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "castleman-pmc": {
+    src: '/specimens/castleman-pmc.webp', title: "Unicentric Adrenal Castleman Disease Mimicking an Adrenal Tumour - Figure 5", author: " Han et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13270904",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "castleman-2-pmc": {
+    src: '/specimens/castleman-2-pmc.webp', title: "Unicentric Adrenal Castleman Disease Mimicking an Adrenal Tumour - Figure 6", author: " Han et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13270904",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "pustular-psoriasis-pmc": {
+    src: '/specimens/pustular-psoriasis-pmc.webp', title: "Bimekizumab-induced paradoxical palmoplantar pustular psoriasis - Fig 5", author: " \u00d6zatak et al., JAAD Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12890863",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "pustular-psoriasis-2-pmc": {
+    src: '/specimens/pustular-psoriasis-2-pmc.webp', title: "Bimekizumab-induced paradoxical palmoplantar pustular psoriasis - Fig 7", author: " \u00d6zatak et al., JAAD Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12890863",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
 };
 
 // Photos of removed duplicate specimens: schemas that were drawn on them now use the identical kept photo.

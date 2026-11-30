@@ -6267,6 +6267,81 @@ export const specimenMedia: Record<string, SpecimenMedia> = {
     sourceUrl: "https://europepmc.org/article/PMC/13731838",
     adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
   },
+  "mucormycosis-pmc3": {
+    src: '/specimens/mucormycosis-pmc3.webp', title: "Frontal Sinus Endoscopy in Combined Approach Frontal Sinusotomy for Post-COVID-19 Mucormycosis - Figure 16", author: "Sangeetha T Sachithanandam, Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12659815",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "aspergillus-pmc3": {
+    src: '/specimens/aspergillus-pmc3.webp', title: "Primary Cutaneous Aspergillosis Due to Aspergillus flavus After Nasal Packing in a Neutropenic Patient With Acute Myeloid Leukemia: A Case R - Figure 4", author: "Nidae Mimouni et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13491122",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "leprosy-pmc3": {
+    src: '/specimens/leprosy-pmc3.webp', title: "Multibacillary Leprosy Presenting as Chronic Progressive Polyneuropathy Initially Diagnosed as Probable Chronic Inflammatory Demyelinating P - Figure 4", author: "Jhanvi Goyal et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13744612",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "glomus-tumor-pmc3": {
+    src: '/specimens/glomus-tumor-pmc3.webp', title: "Primary Intratesticular glomus tumor: a rare mesenchymal neoplasm and a diagnostic challenge - Figure 2", author: "Zahra Aminparast et al., Oxford Medical Case Reports (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/13677788",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "lipoma-pmc3": {
+    src: '/specimens/lipoma-pmc3.webp', title: "Laparoscopic Resection of a Gastric Lipoma Presenting With Gastrointestinal Bleeding: A Case Report - Figure 3", author: "Jos\u00e9 Pedro Fernandes et al., Cureus (2026)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12904687",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "pilomatricoma-pmc3": {
+    src: '/specimens/pilomatricoma-pmc3.webp', title: "Giant perforating pilomatricoma with osseous metaplasia \u2606 - Figure 2", author: "V\u00e2nia Ol\u00edvia Coelho de Almeida et al., Anais Brasileiros de Dermatologia (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11342978",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "pilomatricoma-2-pmc3": {
+    src: '/specimens/pilomatricoma-2-pmc3.webp', title: "Benign Pilomatricoma With Osseous Metaplasia: A Rare Case - Figure 2", author: "Natasha Bhatti et al., Cureus (2022)", license: "CC BY 3.0",
+    sourceUrl: "https://europepmc.org/article/PMC/9594686",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "histoplasmosis-pmc3": {
+    src: '/specimens/histoplasmosis-pmc3.webp', title: "Disseminated Histoplasmosis in an Immunocompetent Patient from Southern Arizona - Figure 6", author: "Monique Crawford et al., Journal of Fungi (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11595504",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "granuloma-annulare-pmc3": {
+    src: '/specimens/granuloma-annulare-pmc3.webp', title: "A Rare Association of Disseminated Granuloma Annulare With Recurrent Uveitis - Figure 4", author: "Anca Cojocaru et al., Cureus (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/10914307",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "elastosis-perforans-serpiginosa-pmc3": {
+    src: '/specimens/elastosis-perforans-serpiginosa-pmc3.webp', title: "Coexisting elastosis perforans serpiginosa and acquired cutis laxa following long-term penicillamine in Wilson disease - Figure 4", author: "Tu-An Ma et al., Skin Health and Disease (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12648526",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "actinomycosis-pmc3": {
+    src: '/specimens/actinomycosis-pmc3.webp', title: "Intra-Abdominal Actinomycosis: An Indolent Masquerader of Malignancy - Figure 4", author: "Catherine McKeever et al., Cureus (2023)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/10772936",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "candidiasis-pmc3": {
+    src: '/specimens/candidiasis-pmc3.webp', title: "Epigastric Distress Caused by Esophageal Candidiasis in 2 Patients Who Received Sorafenib Plus Radiotherapy for Hepatocellular Carcinoma: Ca - FIGURE 2", author: "Kuo-Hsin Chen et al., Medicine (2016)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/4839949",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "blastomycosis-pmc3": {
+    src: '/specimens/blastomycosis-pmc3.webp', title: "Blastomycosis Masquerading as Tuberculosis: A Diagnostic Challenge in a Patient With Diabetes - Figure 2", author: "Gajendra Acharya et al., Cureus (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12503000",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "nocardia-pmc3": {
+    src: '/specimens/nocardia-pmc3.webp', title: "Actinomycetoma by Nocardia asteroides: A Case Report of a Unique Neglected Tropical Disease From North India - Figure 7", author: "Sweta Singh et al., Cureus (2024)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/11075433",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "actinomadura-madurae-pmc3": {
+    src: '/specimens/actinomadura-madurae-pmc3.webp', title: "Orbital actinomadura madurae actinomycetoma: Case report and literature review - Fig 4", author: "Omayma Abdulazeem Abbass et al., PLOS Neglected Tropical Diseases (2025)", license: "CC BY 4.0",
+    sourceUrl: "https://europepmc.org/article/PMC/12040158",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
 };
 
 // Photos of removed duplicate specimens: schemas that were drawn on them now use the identical kept photo.

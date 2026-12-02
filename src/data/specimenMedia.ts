@@ -6567,6 +6567,241 @@ export const specimenMedia: Record<string, SpecimenMedia> = {
     sourceUrl: "https://europepmc.org/article/PMC/13209931",
     adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
   },
+  "adenomyosis-wc1": {
+    src: '/specimens/adenomyosis-wc1.webp', title: "Adenomyosis - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_adenomyosis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "adrenocortical-adenoma-wc1": {
+    src: '/specimens/adrenocortical-adenoma-wc1.webp', title: "Adrenocortical adenoma - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_adrenocortical_adenoma,_high_magnification.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "adrenocortical-carcinoma-wc1": {
+    src: '/specimens/adrenocortical-carcinoma-wc1.webp', title: "Adrenocortical carcinoma - histopathology", author: "Nicole Fawcett", license: "CC BY 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_adrenocortical_carcinoma.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "angiolipoma-wc1": {
+    src: '/specimens/angiolipoma-wc1.webp', title: "Angiolipoma - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_angiolipoma.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "bile-duct-hamartoma-wc1": {
+    src: '/specimens/bile-duct-hamartoma-wc1.webp', title: "Bile duct hamartoma - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_a_bile_duct_hamartoma,_high_magnification.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "chondrodermatitis-nodularis-chronica-helicis-wc1": {
+    src: '/specimens/chondrodermatitis-nodularis-chronica-helicis-wc1.webp', title: "Chondrodermatitis nodularis chronica helicis - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_chondrodermatitis_nodularis_chronica_helicis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "chondroid-syringoma-wc1": {
+    src: '/specimens/chondroid-syringoma-wc1.webp', title: "Chondroid syringoma - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_chondroid_syringoma.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "chorangiosis-wc1": {
+    src: '/specimens/chorangiosis-wc1.webp', title: "Chorangiosis - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_chorangiosis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "chorioamnionitis-wc1": {
+    src: '/specimens/chorioamnionitis-wc1.webp', title: "Chorioamnionitis - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_chorioamnionitis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "coagulative-necrosis-wc1": {
+    src: '/specimens/coagulative-necrosis-wc1.webp', title: "Coagulative necrosis - histopathology", author: "Katarzyna Michaud, Cristina Basso, Giulia d\u2019Amati, Carla Giordano, Ivana Kholov\u00e1, Stephen D. Preston, Stefan", license: "CC BY 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_coagulative_necrosis_of_cardiomyocytes.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "collagenous-colitis-wc1": {
+    src: '/specimens/collagenous-colitis-wc1.webp', title: "Collagenous colitis - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_collagenous_colitis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "cystic-neutrophilic-granulomatous-mastitis-wc1": {
+    src: '/specimens/cystic-neutrophilic-granulomatous-mastitis-wc1.webp', title: "Cystic neutrophilic granulomatous mastitis - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_cystic_neutrophilic_granulomatous_mastitis,_high_magnification.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "desmoplasia-wc1": {
+    src: '/specimens/desmoplasia-wc1.webp', title: "Desmoplasia - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_desmoplasia.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "diffuse-alveolar-damage-wc1": {
+    src: '/specimens/diffuse-alveolar-damage-wc1.webp', title: "Diffuse alveolar damage - histopathology", author: "Mohanty SK, Satapathy A, Naidu MM, Mukhopadhyay S, Sharma S, Barton LM; et al.", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_diffuse_alveolar_damage.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "emphysema-wc1": {
+    src: '/specimens/emphysema-wc1.webp', title: "Emphysema - histopathology", author: "Calicut Medical College", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Emphysema_Lung_10x.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "endometrial-intraepithelial-neoplasia-wc1": {
+    src: '/specimens/endometrial-intraepithelial-neoplasia-wc1.webp', title: "Endometrial intraepithelial neoplasia - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_endometrial_intraepithelial_neoplasia_(EIN).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "eosinophilic-esophagitis-wc1": {
+    src: '/specimens/eosinophilic-esophagitis-wc1.webp', title: "Eosinophilic esophagitis - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_eosinophilic_esophagitis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "esophageal-inlet-patch-wc1": {
+    src: '/specimens/esophageal-inlet-patch-wc1.webp', title: "Esophageal inlet patch - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_an_esophageal_inlet_patch.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "feathery-degeneration-wc1": {
+    src: '/specimens/feathery-degeneration-wc1.webp', title: "Feathery degeneration - histopathology", author: "Nephron", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Feathery_degeneration_high_mag.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "ganglion-cyst-wc1": {
+    src: '/specimens/ganglion-cyst-wc1.webp', title: "Ganglion cyst - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_ganglion_cyst.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "germinoma-wc1": {
+    src: '/specimens/germinoma-wc1.webp', title: "Germinoma - histopathology", author: "\u85e4\u6fa4\u5b5d\u5fd7", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Germinoma_15-869_386.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "giant-cell-arteritis-wc1": {
+    src: '/specimens/giant-cell-arteritis-wc1.webp', title: "Giant cell arteritis - histopathology", author: "Nephron", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Giant_cell_arteritis_--_low_mag.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "hemorrhoid-wc1": {
+    src: '/specimens/hemorrhoid-wc1.webp', title: "Hemorrhoid - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_hemorrhoid.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "hyperplastic-polyp-wc1": {
+    src: '/specimens/hyperplastic-polyp-wc1.webp', title: "Hyperplastic polyp - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_hyperplastic_polyp.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "intraductal-papilloma-wc1": {
+    src: '/specimens/intraductal-papilloma-wc1.webp', title: "Intraductal papilloma - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_intraductal_papilloma.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "invasive-lobular-carcinoma-wc1": {
+    src: '/specimens/invasive-lobular-carcinoma-wc1.webp', title: "Invasive lobular carcinoma - histopathology", author: "Endolysosome", license: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Invasive_lobular_carcinoma.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "keloid-wc1": {
+    src: '/specimens/keloid-wc1.webp', title: "Keloid - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_a_keloid.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "lentigo-maligna-wc1": {
+    src: '/specimens/lentigo-maligna-wc1.webp', title: "Lentigo maligna - histopathology", author: "Sheliza Halani, F. Stuart Foster, Maksym Breslavets and Neil H. Shear", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_lentigo_maligna.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "lymphocytic-colitis-wc1": {
+    src: '/specimens/lymphocytic-colitis-wc1.webp', title: "Lymphocytic colitis - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_lymphocytic_colitis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "lymphocytic-esophagitis-wc1": {
+    src: '/specimens/lymphocytic-esophagitis-wc1.webp', title: "Lymphocytic esophagitis - histopathology", author: "Daoud, Dane Christina; Bouin, Mickael", license: "CC BY-SA 3.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Lymphocytic_esophagitis_histology.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "meningioma-wc1": {
+    src: '/specimens/meningioma-wc1.webp', title: "Meningioma - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_meningioma.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "osteomyelitis-wc1": {
+    src: '/specimens/osteomyelitis-wc1.webp', title: "Osteomyelitis - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_osteomyelitis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "pheochromocytoma-wc1": {
+    src: '/specimens/pheochromocytoma-wc1.webp', title: "Pheochromocytoma - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_pheochromocytoma_(original).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "pseudoangiomatous-stromal-hyperplasia-wc1": {
+    src: '/specimens/pseudoangiomatous-stromal-hyperplasia-wc1.webp', title: "Pseudoangiomatous stromal hyperplasia - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_pseudoangiomatous_stromal_hyperplasia_(PASH).jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "pulmonary-alveolar-microlithiasis-wc1": {
+    src: '/specimens/pulmonary-alveolar-microlithiasis-wc1.webp', title: "Pulmonary alveolar microlithiasis - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_pulmonary_alveolar_microlithiasis.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "pyogenic-granuloma-wc1": {
+    src: '/specimens/pyogenic-granuloma-wc1.webp', title: "Pyogenic granuloma - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_pyogenic_granuloma_-_high_magnification.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "radial-scar-wc1": {
+    src: '/specimens/radial-scar-wc1.webp', title: "Radial scar - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_radial_scar,_low_magnification.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "reactive-gastropathy-wc1": {
+    src: '/specimens/reactive-gastropathy-wc1.webp', title: "Reactive gastropathy - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_reactive_gastropathy.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "rheumatoid-nodule-wc1": {
+    src: '/specimens/rheumatoid-nodule-wc1.webp', title: "Rheumatoid nodule - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_a_rheumatoid_nodule.png",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "schamberg-disease-wc1": {
+    src: '/specimens/schamberg-disease-wc1.webp', title: "Schamberg disease - histopathology", author: "Charles Joseph Haddad, Judella Haddad Lacle and Charles Michael Haddad", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_Schamberg_disease.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "seminoma-wc1": {
+    src: '/specimens/seminoma-wc1.webp', title: "Seminoma - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_seminoma,_high_magnification.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "serous-cystadenoma-wc1": {
+    src: '/specimens/serous-cystadenoma-wc1.webp', title: "Serous cystadenoma - histopathology", author: "Michiko Nagamine, and Yoshiki Mikami", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_serous_cystadenoma.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "solitary-fibrous-tumor-wc1": {
+    src: '/specimens/solitary-fibrous-tumor-wc1.webp', title: "Solitary fibrous tumor - histopathology", author: "Daigeler A, Lehnhardt M, Langer S, Steinstraesser L, Steinau HU, Mentzel T", license: "CC BY 2.5",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_solitary_fibrous_tumor.png",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "superficial-spreading-melanoma-wc1": {
+    src: '/specimens/superficial-spreading-melanoma-wc1.webp', title: "Superficial spreading melanoma - histopathology", author: "Juliana Casagrande Tavoloni Braga, Mariana Petaccia Macedo, Clovis Pinto, Jo\u00e3o Duprat, Maria Dirlei Begnami,", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_superficial_spreading_melanoma.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "trichilemmal-cyst-wc1": {
+    src: '/specimens/trichilemmal-cyst-wc1.webp', title: "Trichilemmal cyst - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_trichilemmal_cyst.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "tubular-carcinoma-wc1": {
+    src: '/specimens/tubular-carcinoma-wc1.webp', title: "Tubular carcinoma - histopathology", author: "Mikael H\u00e4ggstr\u00f6m, M.D.", license: "CC0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_tubular_carcinoma,_low_magnification.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
+  "usual-ductal-hyperplasia-wc1": {
+    src: '/specimens/usual-ductal-hyperplasia-wc1.webp', title: "Usual ductal hyperplasia - histopathology", author: "Dong F, Irshad H, Oh EY, Lerwill MF, Brachtel EF, Jones NC", license: "CC BY 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Histopathology_of_usual_ductal_hyperplasia.jpg",
+    adaptation: 'Downscaled to at most 1000 px wide and converted to WebP; not cropped.',
+  },
 };
 
 // Photos of removed duplicate specimens: schemas that were drawn on them now use the identical kept photo.

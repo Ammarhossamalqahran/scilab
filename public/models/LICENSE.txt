@@ -1,5 +1,17 @@
-bones.glb, muscles.glb, organs.glb, vessels.glb and thoracic.glb are derived from BodyParts3D (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html),
-(c) The Database Center for Life Science, released under CC BY 4.0 (some source files still carry a CC BY-SA 2.1 Japan header).
-Changes: selected parts only (skeleton bones, main skeletal muscles, digestive, urinary, airway and some brain organs, large blood vessels, heart, liver and lungs grouped into named parts (heart chambers, valves, coronary vessels; liver segments and vessels; lung lobes split into airways, arteries and veins; no lung tissue surface exists in the source); skin surface (simplified to about 40,000 triangles); no fat data exists in the source, so fat.glb is an illustrative copy of the skin surface moved 9 mm inward, not anatomical data), vertices welded, meshes simplified, axes and units changed, smooth normals added, saved as glTF binary.
-The converted files in this folder are shared under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) with the same credit.
-skin.glb and fat.glb: the groin area of the body surface was flattened in SciLab's conversion so the model shows no genitalia.
+skeletal_{h,m,l}.glb, muscular_{h,m,l}.glb, cardio_{h,m,l}.glb and visceral_{h,m,l}.glb are derived from
+Z-Anatomy (https://www.z-anatomy.com/, source: https://github.com/Z-Anatomy/Unity-app_Z-Anatomy),
+(c) Z-Anatomy, released under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+Changes: FBX converted to glTF binary, meshes simplified (three quality tiers: h = highest, m = medium, l = lite),
+vertices welded, Draco compression applied. The Z-Anatomy "Kidney" and "Anatomy of the Inner Ear" sections are
+NOT included because they are CC BY-NC / CC BY-NC-SA (non-commercial); the two kidneys inside visceral_*.glb come
+from BodyParts3D instead (see below). The converted files in this folder are shared under CC BY-SA 4.0 with the
+same credit.
+
+Kidney meshes inside visceral_{h,m,l}.glb are derived from BodyParts3D
+(https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html), (c) The Database Center for Life Science,
+released under CC BY 4.0 (some source files still carry a CC BY-SA 2.1 Japan header). Changes: vertices welded,
+meshes simplified, axes and units changed, saved as glTF binary; shared under CC BY-SA 4.0 with the same credit.
+
+bodyPartInfo.json: short descriptions are verbatim lead-paragraph extracts from the English and Arabic Wikipedia
+articles each part name links to (Wikipedia text is CC BY-SA 4.0; https://en.wikipedia.org/,
+https://ar.wikipedia.org/). The Arabic text is a Wikipedia translation status as-is and needs specialist review.

@@ -12,7 +12,7 @@ import { usePreferences } from '../app/PreferencesContext';
 type Tier = 'h' | 'm' | 'l';
 type LayerKind = 'bones' | 'muscles' | 'organs' | 'vessels';
 const LAYER_FILE: Record<LayerKind, string> = { bones: 'skeletal', muscles: 'muscular', organs: 'visceral', vessels: 'cardio' };
-const clean = (n: string) => n.replace(/\.[A-Za-z0-9_]+$/, '').replace(/ \d+$/, '').replace(/_/g, ' ').trim();
+const clean = (n: string) => n.replace(/\.[A-Za-z0-9_]+$/, '').replace(/[_ ]([oe]\d*)?[rjli]$/, '').replace(/[_ ]\d+$/, '').replace(/_/g, ' ').trim();
 const wikiUrl = (lang: string, title: string) => `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
 type Info = { t: string; en: string; at?: string; ar?: string };
 type Quiz = { qs: { type: 'find' | 'name'; target: string; options: string[] }[]; i: number; score: number; state: 'ask' | 'right' | 'wrong' | 'done'; note: string };
@@ -111,18 +111,27 @@ export function BodyPage() {
     const fades = new Map<THREE.Object3D, { cur: number; target: number }>();
     const fadeTo = (root: THREE.Object3D | null, on: boolean) => { if (!root) return; const f = fades.get(root) ?? { cur: root.visible ? 1 : 0, target: on ? 1 : 0 }; f.target = on ? 1 : 0; if (on) root.visible = true; fades.set(root, f); };
     const applyFade = (root: THREE.Object3D, o: number) => root.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material]; for (const mat of mats) { const t = o < 1; if (mat.transparent !== t) { mat.transparent = t; mat.needsUpdate = true; } mat.opacity = o; mat.depthWrite = !t || o > 0.5; } });
-    // Shared material polish per layer and colour: bone ivory, muscle slightly glossy, organ/vessel matte.
+    // The source glTF ships one flat grey material for every mesh (the app's colours live in Unity
+    // materials that do not convert), so colour per layer here. These colours are illustrative,
+    // not per-structure anatomy: bone ivory, muscle red, organ warm tone, vessel deep red.
     const matCache = new Map<string, THREE.MeshStandardMaterial>();
+    const LAYER_COLOR: Record<LayerKind, [number, number, number]> = {
+      bones: [0.93, 0.89, 0.8],
+      muscles: [0.55, 0.13, 0.11],
+      organs: [0.62, 0.3, 0.22],
+      vessels: [0.5, 0.07, 0.07],
+    };
     const polish = (kind: LayerKind, root: THREE.Object3D) => root.traverse((o) => {
-      const m = o as THREE.Mesh; if (!m.isMesh) return; const old = m.material as THREE.MeshStandardMaterial; if (!old.color) return;
-      const ck = `${kind}:${old.color.getHexString()}`; const hit = matCache.get(ck); if (hit) { m.material = hit; return; }
-      const base = { color: old.color.clone(), side: THREE.DoubleSide } as const;
-      const mat = kind === 'bones'
-        ? new THREE.MeshStandardMaterial({ ...base, color: new THREE.Color(0.93, 0.89, 0.8), roughness: 0.6, metalness: 0 })
-        : kind === 'muscles'
-          ? new THREE.MeshStandardMaterial({ ...base, roughness: 0.42, metalness: 0 })
-          : new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, metalness: 0 });
-      matCache.set(ck, mat); m.material = mat; old.dispose();
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      let h = 0; const nm = m.name || ''; for (let i = 0; i < nm.length; i++) h = (h * 31 + nm.charCodeAt(i)) >>> 0;
+      const bucket = h % 6;
+      const ck = `${kind}:${bucket}`; const hit = matCache.get(ck); if (hit) { m.material = hit; return; }
+      const c = LAYER_COLOR[kind]; const v = 0.88 + bucket * 0.05;
+      const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(Math.min(1, c[0] * v), Math.min(1, c[1] * v), Math.min(1, c[2] * v)),
+        roughness: kind === 'bones' ? 0.6 : 0.5, metalness: 0, side: THREE.DoubleSide,
+      });
+      matCache.set(ck, mat); m.material = mat;
     });
     const draco = new DRACOLoader().setDecoderPath('/draco/');
     const loader = new GLTFLoader().setDRACOLoader(draco);

@@ -12,7 +12,7 @@ import { usePreferences } from '../app/PreferencesContext';
 type Tier = 'h' | 'm' | 'l';
 type LayerKind = 'bones' | 'muscles' | 'organs' | 'vessels';
 const LAYER_FILE: Record<LayerKind, string> = { bones: 'skeletal', muscles: 'muscular', organs: 'visceral', vessels: 'cardio' };
-const clean = (n: string) => n.replace(/\.[A-Za-z0-9_]+$/, '').replace(/_/g, ' ').trim();
+const clean = (n: string) => n.replace(/\.[A-Za-z0-9_]+$/, '').replace(/ \d+$/, '').replace(/_/g, ' ').trim();
 const wikiUrl = (lang: string, title: string) => `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
 type Info = { t: string; en: string; at?: string; ar?: string };
 type Quiz = { qs: { type: 'find' | 'name'; target: string; options: string[] }[]; i: number; score: number; state: 'ask' | 'right' | 'wrong' | 'done'; note: string };

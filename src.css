@@ -1737,3 +1737,7 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .slide-labels-list { margin: 8px 0; padding-inline-start: 26px; list-style: decimal; }
 .slide-labels-defs { list-style: disc; }
 .slide-labels-defs { margin: 6px 0; padding-inline-start: 18px; display: grid; gap: 6px; font-size: 13px; }
+.body3d-search { width: 100%; max-width: 26rem; padding: 0.5rem 0.7rem; border-radius: 0.6rem; border: 1px solid var(--line, #cbd5e1); background: var(--card, #fff); color: inherit; font: inherit; }
+.body3d-suggest { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; max-width: 40rem; }
+.body3d-suggest .quiet-button { font-size: 0.85rem; }
+.body3d-pick a { color: inherit; }

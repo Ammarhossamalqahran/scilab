@@ -1742,6 +1742,33 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .body3d-suggest .quiet-button { font-size: 0.85rem; }
 .body3d-pick a { color: inherit; }
 
+/* Microscope page: the slide comes first. Compact header, no duplicate department row, notes under the viewer. */
+.microscope-page .module-page-head .eyebrow, .microscope-page .module-page-head .page-intro, .microscope-page .module-page-head .back-link { display: none; }
+.microscope-page .module-page-head { margin-bottom: 6px; }
+.microscope-page .page-title { font-size: clamp(22px, 4vw, 34px); margin: 0; }
+.microscope-page .department-duplicate { display: none; }
+.microscope-page .subject-bar { padding-bottom: 6px; margin-bottom: 4px; }
+@media (max-width: 720px) { .microscope-page.page { padding-top: 12px; } .microscope-page .module-head-actions .keys-trigger { display: none; } }
+
+/* Microscope v2: light viewer like the spot test, slim header, zoom buttons on the viewer. */
+.microscope-page .canvas-stage { border: 1px solid var(--line-strong) !important; border-radius: 6px !important; background: #e4e4df !important; box-shadow: none !important; }
+.microscope-page .canvas-stage::before { border: 1px solid rgba(0,0,0,.2) !important; box-shadow: none !important; }
+.microscope-page .module-page-head > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.microscope-page .module-page-head { justify-content: flex-end; }
+.zoom-controls { position: absolute; z-index: 3; inset-block-end: 10px; inset-inline-end: 10px; display: flex; align-items: center; gap: 2px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; padding: 3px; }
+.zoom-controls button { width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink); font: 600 24px/1 var(--mono, monospace); cursor: pointer; border-radius: 6px; }
+.zoom-controls button:disabled { opacity: .35; cursor: default; }
+.zoom-controls span { min-width: 44px; text-align: center; font: 600 13px var(--mono, monospace); color: var(--ink); }
+.app-shell.on-microscope .topbar { height: 52px; }
+.app-shell.on-microscope .brand-subtitle { display: none; }
+@media (max-width: 720px) {
+  .app-shell.on-microscope .topbar { height: 48px; }
+  .app-shell.on-microscope .topbar-tools > :not(.menu-button) { display: none; }
+  .microscope-page .module-page-head { margin-bottom: 2px; }
+  .microscope-page .module-head-actions { gap: 6px; }
+  .microscope-page .module-head-actions .button { min-height: 40px; }
+}
+
 /* Spot test on phones: no scrolling needed to answer. Header and promo hidden while a test runs. */
 .chal-answerbar { display: flex; flex-direction: column; gap: 8px; }
 .chal-answerbar .chal-options { margin-top: 12px; }

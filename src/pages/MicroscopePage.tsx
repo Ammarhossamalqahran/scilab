@@ -25,6 +25,7 @@ const departments: { id: DepartmentId; label: { en: string; ar: string } }[] = [
   { id: 'genetics', label: { en: 'Cell division & genetics', ar: 'الانقسام الخلوي والوراثة' } },
 ];
 const departmentCounts = departments.reduce<Record<string, number>>((acc, item) => { acc[item.id] = specimens.filter((sample) => sample.department === item.id).length; return acc; }, {});
+const zoomOrder: (4 | 10 | 40 | 100)[] = [4, 10, 40, 100];
 const objectives: { value: 4 | 10 | 40 | 100; en: string; ar: string }[] = [
   { value: 4, en: 'Scanning', ar: 'مسح' },
   { value: 10, en: 'Low power', ar: 'قوة منخفضة' },
@@ -300,6 +301,17 @@ export function MicroscopePage() {
               <button type="button" className="icon-button reset-button" onClick={resetView} aria-label={lang === 'ar' ? 'إعادة توسيط الشريحة' : 'Center slide'} title={lang === 'ar' ? 'إعادة توسيط الشريحة' : 'Center slide'}><ResetIcon /></button>
             </div>
           </div>
+          <div className="canvas-stage">
+            <MicroscopeCanvas imageSrc={activeMedia?.src} magnification={magnification} coarseFocus={coarseFocus} fineFocus={fineFocus} light={light} stainFilter={activeStain?.canvasFilter ?? 'none'} pan={pan} placeholders={{ empty: lang === 'ar' ? 'اختر شريحة مجهّزة' : 'Choose a prepared slide', loading: lang === 'ar' ? 'جارٍ تحميل صورة الشريحة…' : 'Loading slide photograph…', failed: lang === 'ar' ? 'تعذّر تحميل صورة الشريحة' : 'Slide photograph unavailable' }} onPan={setPan} onZoomReset={() => { setMagnification(4); setPan({ x: 0, y: 0 }); }} onZoom={(direction) => { const order = objectives.map((objective) => objective.value); const next = order[Math.max(0, Math.min(order.length - 1, order.indexOf(magnification) + direction))]; if (next !== undefined) setMagnification(next); }} ariaLabel={challengeHidden ? (lang === 'ar' ? 'عينة مجهرية مخفية للاختبار' : 'Hidden specimen for identification challenge') : specimen.title[lang]} />
+                      <div className="zoom-controls" role="group" aria-label={lang === 'ar' ? 'التكبير' : 'Zoom'}>
+              <button type="button" onClick={() => setMagnification((m) => zoomOrder[Math.max(0, zoomOrder.indexOf(m) - 1)])} disabled={magnification === 4} aria-label={lang === 'ar' ? 'تصغير' : 'Zoom out'}>−</button>
+              <span>{magnification}×</span>
+              <button type="button" onClick={() => setMagnification((m) => zoomOrder[Math.min(zoomOrder.length - 1, zoomOrder.indexOf(m) + 1)])} disabled={magnification === 100} aria-label={lang === 'ar' ? 'تكبير' : 'Zoom in'}>+</button>
+            </div>
+          </div>
+          <div className="view-status-line"><span>{lang === 'ar' ? 'اسحب الصورة للتنقّل داخل الشريحة.' : 'Drag the image to move across the slide.'}</span>{activeStain && <span className="active-stain-readout">{t('currentStainPreview')}: {activeStain.title[lang]}</span>}<span>{t('learningOnly')}</span></div>
+          {!challengeHidden && activeMedia && <p className="photo-credit">{lang === 'ar' ? 'الصورة داخل الصفحة · تصوير' : 'Image shown here · photographed by'} {activeMedia.author} · {activeMedia.license}</p>}
+          {!challengeHidden && <SlideLabels id={specimen.id} />}
           {!challengeHidden && clinicalNotes[specimen.id] && (
             <aside className="clinical-note" aria-label={lang === 'ar' ? 'ملاحظات للتعرف والنقطة الإكلينيكية' : 'Recognition and clinical point'}>
               {clinicalNotes[specimen.id].recognize && <p><b>{lang === 'ar' ? 'ازاي تتعرف عليها: ' : 'How to recognize it: '}</b>{clinicalNotes[specimen.id].recognize![lang]}</p>}
@@ -323,19 +335,13 @@ export function MicroscopePage() {
               <small>{lang === 'ar' ? 'المصدر: ' : 'Source: '}<a href={animalNotes[specimen.id].source.url} target="_blank" rel="noreferrer">{animalNotes[specimen.id].source.title}</a>{lang === 'ar' ? ' · وصف للمجموعة مش للعينة بالذات، للمذاكرة.' : ' · Describes the group, not this exact specimen. For study.'}</small>
             </aside>
           )}
-          <div className="canvas-stage">
-            <MicroscopeCanvas imageSrc={activeMedia?.src} magnification={magnification} coarseFocus={coarseFocus} fineFocus={fineFocus} light={light} stainFilter={activeStain?.canvasFilter ?? 'none'} pan={pan} placeholders={{ empty: lang === 'ar' ? 'اختر شريحة مجهّزة' : 'Choose a prepared slide', loading: lang === 'ar' ? 'جارٍ تحميل صورة الشريحة…' : 'Loading slide photograph…', failed: lang === 'ar' ? 'تعذّر تحميل صورة الشريحة' : 'Slide photograph unavailable' }} onPan={setPan} onZoomReset={() => { setMagnification(4); setPan({ x: 0, y: 0 }); }} onZoom={(direction) => { const order = objectives.map((objective) => objective.value); const next = order[Math.max(0, Math.min(order.length - 1, order.indexOf(magnification) + direction))]; if (next !== undefined) setMagnification(next); }} ariaLabel={challengeHidden ? (lang === 'ar' ? 'عينة مجهرية مخفية للاختبار' : 'Hidden specimen for identification challenge') : specimen.title[lang]} />
-          </div>
-          <div className="view-status-line"><span>{lang === 'ar' ? 'اسحب الصورة للتنقّل داخل الشريحة.' : 'Drag the image to move across the slide.'}</span>{activeStain && <span className="active-stain-readout">{t('currentStainPreview')}: {activeStain.title[lang]}</span>}<span>{t('learningOnly')}</span></div>
-          {!challengeHidden && activeMedia && <p className="photo-credit">{lang === 'ar' ? 'الصورة داخل الصفحة · تصوير' : 'Image shown here · photographed by'} {activeMedia.author} · {activeMedia.license}</p>}
-          {!challengeHidden && <SlideLabels id={specimen.id} />}
         </section>
 
         <aside className="scope-control-panel">
           {challengeHidden ? (
             <section className="challenge-note"><span className="eyebrow">{t('randomChallenge')}</span><p>{t('challengePrompt')}</p><small>{lang === 'ar' ? 'استخدم العدسات وضبط البؤرة والإضاءة لفحص الصورة.' : 'Use the objective, focus, and light controls to examine the image.'}</small></section>
           ) : <>
-            <section className="control-section">
+            <section className="control-section department-duplicate">
               <div className="control-section-title"><h3>{t('chooseDepartment')}</h3></div>
               <div className="department-list">
                 {departments.map((item) => (

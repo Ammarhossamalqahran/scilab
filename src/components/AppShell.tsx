@@ -91,7 +91,7 @@ export function AppShell() {
   }, [pathname, adminLink]);
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${pathname.startsWith('/microscope') ? ' on-microscope' : ''}`}>
       <header className="topbar">
         <Link to="/" className="brand-lockup" aria-label={t('brand')}>
           <LogoMark />

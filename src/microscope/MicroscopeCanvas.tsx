@@ -61,7 +61,7 @@ export function MicroscopeCanvas({ imageSrc, magnification, coarseFocus, fineFoc
       const current = propsRef.current;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, width, height);
-      context.fillStyle = '#30352f';
+      context.fillStyle = '#e4e4df';
       context.fillRect(0, 0, width, height);
 
       const fieldRadius = Math.min(width, height) * 0.46;

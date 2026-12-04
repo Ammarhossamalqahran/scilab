@@ -17,6 +17,7 @@ import { UpdateNotice } from './UpdateNotice';
 import { WinnerInbox } from './WinnerInbox';
 import { ReminderBanner } from './ReminderBanner';
 import { DueCards } from './DueCards';
+import { pullAndMerge } from '../data/progressSync';
 
 function ThemeGlyph({ theme }: { theme: 'dark' | 'light' }) {
   return theme === 'dark'
@@ -67,6 +68,7 @@ export function AppShell() {
   }, [menuOpen]);
   // The tab shows only after the server confirms the stored session is a live owner session (never just because a value is stored).
   useEffect(() => { recordVisit(); void reportVisit().then((d) => { if (d) { setServerStreak({ streak: d.streak, best: d.best }); setServerEarned(d.earned); } }); void adoptServerFrame(); const again = () => void adoptServerFrame(true); window.addEventListener('scilab-admin-session', again); window.addEventListener('scilab-profile-changed', again); return () => { window.removeEventListener('scilab-admin-session', again); window.removeEventListener('scilab-profile-changed', again); }; }, []); // visit streak for avatar frames
+  useEffect(() => { void pullAndMerge(); const again = () => void pullAndMerge(); window.addEventListener('scilab-profile-changed', again); return () => window.removeEventListener('scilab-profile-changed', again); }, []); // sync exam progress for students with a profile
   const [adminLink, setAdminLink] = useState(false);
   const [pending, setPending] = useState(0);
   useEffect(() => {

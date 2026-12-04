@@ -1,6 +1,6 @@
 # Faculty of Science Virtual Lab (معمل عمار التعليمي)
 
-A free bilingual (Arabic / English) virtual biology lab for Faculty of Science students: a virtual microscope with **996 licensed specimens**, practical-exam practice, and labelled study diagrams (schemas, **198 so far, more are being added**).
+A free bilingual (Arabic / English) virtual biology lab for Faculty of Science students: a virtual microscope with **1,364 licensed specimens**, practical-exam practice, and labelled study diagrams (schemas, **198 so far, more are being added**).
 
 **Live sites:** https://scilab-wheat.vercel.app/ and https://scilab.amarhossam0000.workers.dev
 
@@ -16,7 +16,7 @@ A free bilingual (Arabic / English) virtual biology lab for Faculty of Science s
 
 ## Features
 
-- **Virtual microscope** with 996 real photomicrographs: histology (249), botany (171), microbiology (205), zoology (160), hematology (58), aquatic life (128) and genetics (25). Search, favorites, objective, focus and light controls, drag to move (the specimen always stays covering the field), pinch-to-zoom on touch screens, a blood-stain bench (digital filters) and a blind identification challenge.
+- **Virtual microscope** with 1,364 real photomicrographs: histology (432), microbiology (244), botany (180), parasitology (156), aquatic life (152), zoology (117), hematology (58) and genetics (25). Search, favorites, objective, focus and light controls, drag to move (the specimen always stays covering the field), pinch-to-zoom on touch screens, a blood-stain bench (digital filters) and a blind identification challenge.
 - **Practical exam room:** identify specimens, compare slides, stain-selection questions, preparation workflow and a browser-local lab notebook.
 - **Schemas:** 198 labelled diagrams (slide drawings on specimen photos plus plates such as heart, animal cell, dicot leaf and lab apparatus) with study and exam modes. Pins are placed by eye and marked "needs review".
 - **Licence credits:** every photo has its author, free licence (CC0, CC BY, CC BY-SA or public domain) and source link in [`docs/specimen-photo-credits.md`](docs/specimen-photo-credits.md) and under the specimen in the app.
@@ -33,7 +33,7 @@ A free bilingual (Arabic / English) virtual biology lab for Faculty of Science s
 - **Offline use:** after a first visit the app shell opens offline. Photos you opened before are cached. The photos are not all preloaded.
 - **Backend:** a small Cloudflare Worker with a D1 database handles only the leaderboard, profiles, photos, codes and push subscriptions. The learning content itself (specimens, exams, schemas) is static and works without the backend.
 
-**Built with:** React 19, TypeScript, Vite 7, Tailwind CSS 4, React Router 7, Framer Motion. The microscope field is drawn with the 2D Canvas API (not WebGL). Cloudflare Workers (static assets plus the API in `worker/`) with D1, and Web Push. A static copy is also deployed on Vercel.
+**Built with:** React 19, TypeScript, Vite 7, Tailwind CSS 4, React Router 7, Framer Motion. The microscope field is drawn with the 2D Canvas API; the 3D body page uses three.js (WebGL). Cloudflare Workers (static assets plus the API in `worker/`) with D1, and Web Push. A static copy is also deployed on Vercel.
 
 ## Run locally
 
@@ -50,10 +50,13 @@ To preview the Cloudflare deployment locally after a build: `npx wrangler dev` (
 
 ## Learning modules
 
-- **Microscope** (`/microscope`): browse 996 photomicrographs across histology, botany, microbiology, zoology, blood cells, aquatic life and genetics. Search the collection, save favorites in this browser, or use a blind identification challenge. The blood collection includes sickle-cell, target-cell, eosinophil, reticulocyte, and malaria films. A blood-stain bench previews Wright-Giemsa, Giemsa, new methylene blue, and brilliant cresyl blue color treatments; these are digital filters, not simulated chemical binding or new scientific evidence. The photos load from the local site bundle and appear directly in the microscope field. Objective, focus, illumination, and drag-to-move controls adjust the view. Zoom is illustrative and is not calibrated; selecting 100× displays a note about immersion oil in real microscopy. Photo credits and licenses are listed in `docs/specimen-photo-credits.md` and the microscope's source dialog.
+- **Microscope** (`/microscope`): browse 1,364 photomicrographs across histology, botany, microbiology, parasitology, zoology, blood cells, aquatic life and genetics. Search the collection, save favorites in this browser, or use a blind identification challenge. The blood collection includes sickle-cell, target-cell, eosinophil, reticulocyte, and malaria films. A blood-stain bench previews Wright-Giemsa, Giemsa, new methylene blue, and brilliant cresyl blue color treatments; these are digital filters, not simulated chemical binding or new scientific evidence. The photos load from the local site bundle and appear directly in the microscope field. Objective, focus, illumination, and drag-to-move controls adjust the view. Zoom is illustrative and is not calibrated; selecting 100× displays a note about immersion oil in real microscopy. Photo credits and licenses are listed in `docs/specimen-photo-credits.md` and the microscope's source dialog.
 - **Practical exams** (`/exams`): identify randomized specimens from a microscope field, compare two slides and record observations, answer stain-selection questions, order the general thin-film preparation workflow, and keep/export a browser-local notebook. The schema section links directly to the interactive diagram exams.
 - **Scientific schemas** (`/schemas`): 198 labelled diagrams, including a heart/circulation plate, generalized leaf section, introductory lab-apparatus plate and typical animal-cell plate, with more being added. Pins are marked "needs review". Study mode connects interactive SVG pins and the structure index to bilingual names, functions, and exam notes. Exam mode hides labels and accepts either a structure click or a typed Arabic/English name, with immediate feedback.
-- **Study tools** (`/study`, `/daily`, `/compare`, `/challenge`): specimen flashcards, a daily specimen, side-by-side comparison and a timed challenge.
+- **Study tools** (`/study`, `/daily`, `/compare`, `/challenges`, `/challenge`): specimen flashcards, a daily specimen, side-by-side comparison and timed challenges.
+- **Spot test** (`/spot`): practical-style test, one slide at a time with a timer, practice or exam mode, and a mistakes review.
+- **Learn, viva and sentence quiz** (`/learn`, `/viva`, `/notes-quiz`): guided learning, viva questions and a quiz that matches a note sentence to its slide.
+- **3D body** (`/body`): rotatable skeletal, muscular, cardiovascular and visceral models built from Z-Anatomy (CC BY-SA 4.0; kidneys from BodyParts3D, CC BY 4.0). Illustrative and low-poly, not a clinical reference.
 - **Preferences**: Arabic/English locale and dark/light theme are switchable and stored locally in browser storage.
 
 ## Scientific use and limitations
@@ -70,7 +73,7 @@ The source code is released under the [MIT License](LICENSE) (c) 2026 Ammar Hoss
 
 **Design and code:** Ammar Hossam Alqahran.
 
-**Specimen photographs.** All 996 photomicrographs and the landing-page microscope photo are third-party images bundled locally. Each one is credited to its author with its license and source link in [`docs/specimen-photo-credits.md`](docs/specimen-photo-credits.md). They come mostly from [Wikimedia Commons](https://commons.wikimedia.org/) under CC0, CC BY, CC BY-SA 3.0 and CC BY-SA 4.0 licenses, including photographs by Microrao, Dr Graham Beards, Prof. Osaro Erhabor, Josef Reischig's archive (shared by his heirs), the Department of Pathology at Calicut Medical College, NOAA and others. The author and license are also shown under each specimen inside the app. Images are downscaled to 1000 px wide and stored as WebP; the credits file notes any other change.
+**Specimen photographs.** All 1,364 photomicrographs and the landing-page microscope photo are third-party images bundled locally. Each one is credited to its author with its license and source link in [`docs/specimen-photo-credits.md`](docs/specimen-photo-credits.md). They come mostly from [Wikimedia Commons](https://commons.wikimedia.org/) under CC0, CC BY, CC BY-SA 3.0 and CC BY-SA 4.0 licenses, including photographs by Microrao, Dr Graham Beards, Prof. Osaro Erhabor, Josef Reischig's archive (shared by his heirs), the Department of Pathology at Calicut Medical College, NOAA and others. The author and license are also shown under each specimen inside the app. Images are downscaled to 1000 px wide and stored as WebP; the credits file notes any other change.
 
 **Scientific content.** Specimen descriptions, diagram labels and exam answers cite academic references listed in [`docs/scientific-sources.md`](docs/scientific-sources.md) and in each Academic References dialog. Research notes are in [`docs/research-notes.md`](docs/research-notes.md).
 
@@ -100,5 +103,6 @@ wrangler.jsonc    Cloudflare Workers static-assets config (vercel.json for Verce
 - `/exams` practical exam room and lab notebook
 - `/schemas` schema atlas
 - `/schemas/:diagramId` schema study or exam view
-- `/study`, `/daily`, `/compare`, `/challenge` flashcards, daily specimen, comparison, challenge
+- `/study`, `/daily`, `/compare`, `/challenge`, `/challenges` flashcards, daily specimen, comparison, challenges
+- `/spot`, `/learn`, `/viva`, `/notes-quiz`, `/plan`, `/frames`, `/body` spot test, learn mode, viva, sentence quiz, study plan from your notes, avatar frame tiers, 3D body
 - `/admin` owner-only photo approval (needs the admin key)

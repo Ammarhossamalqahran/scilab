@@ -1,4 +1,6 @@
-// Exam progress kept only in this browser (localStorage). Nothing is sent anywhere.
+// Exam progress is kept in this browser (localStorage, works offline). If the student has a profile (name + code),
+// it is also synced to the server under that profile so wrong-answer review survives a new device (see progressSync.ts).
+import { schedulePush } from './progressSync';
 export type ProgressEntry = { right: number; wrong: number };
 export type Progress = Record<string, ProgressEntry>;
 const key = 'scilab-exam-progress';
@@ -20,6 +22,22 @@ export function readProgress(): Progress {
 
 export function saveProgress(progress: Progress) {
   try { window.localStorage.setItem(key, JSON.stringify(progress)); } catch { /* progress stays for this session only */ }
+  schedulePush();
+}
+
+// Writes without scheduling a push (used when the data just came from the server).
+export function saveProgressLocal(progress: Progress) {
+  try { window.localStorage.setItem(key, JSON.stringify(progress)); } catch { /* progress stays for this session only */ }
+}
+
+// Counters only grow, so the larger value per specimen is the safe merge across devices.
+export function mergeProgress(a: Progress, b: Progress): Progress {
+  const out: Progress = { ...a };
+  for (const [id, e] of Object.entries(b)) {
+    const cur = out[id];
+    out[id] = cur ? { right: Math.max(cur.right, e.right), wrong: Math.max(cur.wrong, e.wrong) } : e;
+  }
+  return out;
 }
 
 export function recordAnswer(progress: Progress, specimenId: string, correct: boolean): Progress {

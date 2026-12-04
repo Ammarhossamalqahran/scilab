@@ -1782,3 +1782,15 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
   .chal-answerbar .chal-option { min-height: 56px; padding: 6px 8px; font-size: 13px; line-height: 1.25; }
   .chal-answerbar .button { min-height: 48px; }
 }
+
+/* Phone tap targets: at least 44px for buttons and links. */
+.specimen-more { min-height: 44px; border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; border-radius: 6px; }
+@media (max-width: 720px) {
+  .button, .quiet-button, .icon-button, .language-button, .brand-lockup, .menu-button, .subject-chip, .look-chip, .favorites-filter, .objective-button, .department-button, .stain-option, .stain-apply-button, .stain-clear-button, .remind-banner a, .remind-banner button, .nav-item, .profile-btn, .specimen-favorite, .specimen-pick-button, .keys-trigger, .update-notice button, .update-notice a { min-height: 44px; min-width: 44px; }
+  .brand-lockup { display: inline-flex; align-items: center; }
+  .specimen-pick-row { grid-template-columns: minmax(0, 1fr) 44px; }
+  .icon-button { width: 44px; height: 44px; }
+  .microscope-page .module-head-actions .button, .spot-chips button, .speak-button, .keys-trigger, .feedback-fab, .subcategory-filter select { min-height: 44px; }
+  .spot-chips button { min-width: 44px; }
+}
+

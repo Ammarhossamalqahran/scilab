@@ -6,6 +6,7 @@ import { handleAsk } from './ask';
 import { handleOpinion } from './opinions';
 import { handleInbox } from './inbox';
 import { handleProfile } from './profile';
+import { handleProgress } from './progress';
 import { handlePhoto } from './photo';
 import { handleGoogle } from './google';
 import { handleCode, nickForCode } from './code';
@@ -34,6 +35,7 @@ export default {
       if (url.pathname === '/api/opinions' || url.pathname.startsWith('/api/opinion/') || url.pathname === '/api/opinion' || url.pathname === '/api/feedback') return await handleOpinion(request, env.DB, url);
       if (url.pathname.startsWith('/api/google/')) return await handleGoogle(request, env.DB, url, env.GOOGLE_CLIENT_ID);
       if (url.pathname === '/api/profile') return await handleProfile(request, env.DB);
+      if (url.pathname === '/api/progress') return await handleProgress(request, env.DB, url);
       if (url.pathname.startsWith('/api/code/')) return await handleCode(request, env.DB, url);
       if (url.pathname.startsWith('/api/inbox')) return await handleInbox(request, env.DB, url);
       if (url.pathname === '/api/ask') return await handleAsk(request, env);

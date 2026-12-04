@@ -1767,4 +1767,17 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
   .microscope-page .module-page-head { margin-bottom: 2px; }
   .microscope-page .module-head-actions { gap: 6px; }
   .microscope-page .module-head-actions .button { min-height: 40px; }
+
+/* Spot test on phones: no scrolling needed to answer. Header and promo hidden while a test runs. */
+.chal-answerbar { display: flex; flex-direction: column; gap: 8px; }
+.chal-answerbar .chal-options { margin-top: 12px; }
+body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .page-challenge > .eyebrow, body.spot-live .page-challenge > .chal-title, body.spot-live .page-challenge > .chal-lead { display: none; }
+@media (max-width: 720px) {
+  body.spot-live .topbar, body.spot-live .feedback-fab { display: none; }
+  body.spot-live .page-challenge { padding-top: 8px; padding-bottom: 0; }
+  body.spot-live .chal-photo { aspect-ratio: auto; height: min(46dvh, 300px); max-height: none; }
+  .chal-answerbar { position: sticky; bottom: 0; z-index: 5; background: var(--bg); padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); margin-top: 8px; }
+  .chal-answerbar .chal-options { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 0; }
+  .chal-answerbar .chal-option { min-height: 56px; padding: 6px 8px; font-size: 13px; line-height: 1.25; }
+  .chal-answerbar .button { min-height: 48px; }
 }

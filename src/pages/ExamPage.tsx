@@ -11,7 +11,8 @@ import { specimens } from '../data/scientificData';
 import { PrintNotes } from '../components/PrintNotes';
 import { specimenMedia } from '../data/specimenMedia';
 import { recordResult } from '../data/flashcards';
-import { readProgress, recordAnswer, saveProgress, totals, weakPoints, type Progress } from '../data/examProgress';
+import { resetSyncedProgress } from '../data/progressSync';
+import { readProgress, recordAnswer, saveProgress, saveProgressLocal, totals, weakPoints, type Progress } from '../data/examProgress';
 import { MicroscopeCanvas } from '../microscope/MicroscopeCanvas';
 import { DiagramArtwork } from '../schemas/DiagramArtwork';
 
@@ -92,6 +93,7 @@ export function ExamPage() {
   const [answered, setAnswered] = useState(0);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [progress, setProgress] = useState<Progress>(readProgress);
+  useEffect(() => { const again = () => setProgress(readProgress()); window.addEventListener('scilab-progress-changed', again); return () => window.removeEventListener('scilab-progress-changed', again); }, []);
 
   const [compareAId, setCompareAId] = useState('blood-smear');
   const [compareBId, setCompareBId] = useState('sickle-cell-smear');
@@ -194,7 +196,7 @@ export function ExamPage() {
     recordResult(question.specimenId, specimenId === question.specimenId);
     setProgress((current) => { const next = recordAnswer(current, question.specimenId, specimenId === question.specimenId); saveProgress(next); return next; });
   }
-  function resetProgress() { setProgress({}); saveProgress({}); }
+  function resetProgress() { setProgress({}); saveProgressLocal({}); void resetSyncedProgress(); }
 
   function nextQuestion() {
     setQuestion(makeQuestion(question?.specimenId));

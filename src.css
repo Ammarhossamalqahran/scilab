@@ -1767,6 +1767,7 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
   .microscope-page .module-page-head { margin-bottom: 2px; }
   .microscope-page .module-head-actions { gap: 6px; }
   .microscope-page .module-head-actions .button { min-height: 40px; }
+}
 
 /* Spot test on phones: no scrolling needed to answer. Header and promo hidden while a test runs. */
 .chal-answerbar { display: flex; flex-direction: column; gap: 8px; }

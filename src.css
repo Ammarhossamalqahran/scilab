@@ -1794,3 +1794,10 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
   .spot-chips button { min-width: 44px; }
 }
 
+
+/* Viewer v3: slide fills the whole viewer, one finger scrolls the page (pan only when zoomed in), zoom buttons on the right. */
+.microscope-page .canvas-stage { border: 0 !important; border-radius: 8px !important; background: #e4e4df !important; touch-action: pan-y !important; }
+.microscope-page .canvas-stage::before { display: none !important; }
+.microscope-canvas { touch-action: pan-y !important; }
+.microscope-canvas.is-zoomed { touch-action: none !important; }
+.zoom-controls { inset-inline-end: auto; inset-inline-start: auto; right: 10px; left: auto; inset-block-end: auto; top: 50%; transform: translateY(-50%); flex-direction: column-reverse; }

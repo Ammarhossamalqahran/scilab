@@ -138,6 +138,13 @@ export function SpotPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, index, feedback]);
 
+  // While a test is running, a body class lets the stylesheet hide the header and promo banner on phones.
+  useEffect(() => {
+    if (phase !== 'play') return;
+    document.body.classList.add('spot-live');
+    return () => document.body.classList.remove('spot-live');
+  }, [phase]);
+
   const q = qs[index];
   const nameOf = (id: string) => specimens.find((s) => s.id === id)!.title[lang];
 
@@ -174,6 +181,7 @@ export function SpotPage() {
           <div className="chal-bar"><span>{left}{ar ? ' ث' : 's'}</span><span>{index + 1} / {qs.length}</span>{examMode ? <span>{ar ? 'نمط الامتحان' : 'Exam mode'}</span> : <span>{ar ? 'صح' : 'Right'} {score}</span>}</div>
           <div className="chal-time"><i style={{ width: `${(left / seconds) * 100}%` }} /></div>
           <div className="chal-photo"><img src={specimenMedia[q.id].src} alt="" /></div>
+          <div className="chal-answerbar">
           <div className="chal-options">
             {q.options.map((o) => {
               const state = feedback ? (o === feedback.right ? ' is-right' : o === feedback.chosen ? ' is-wrong' : '') : '';
@@ -181,10 +189,11 @@ export function SpotPage() {
             })}
           </div>
           {examMode && <button className="button button-primary" disabled={!picked} onClick={() => settle(picked)}>{index + 1 >= qs.length ? (ar ? 'سلّم الإجابة وأنهي' : 'Lock answer and finish') : (ar ? 'سلّم الإجابة والتالية' : 'Lock answer, next slide')}</button>}
+          {feedback && <button className="button button-primary" autoFocus onClick={next}>{index + 1 >= qs.length ? (ar ? 'شوف النتيجة' : 'See result') : (ar ? 'التالية' : 'Next')}</button>}
+          </div>
           {examMode && <p className="chal-hint">{ar ? 'تقدر تغيّر اختيارك قبل ما الوقت يخلص. مفيش رجوع للشريحة اللي فاتت.' : 'You can change your choice until time runs out. You cannot go back to a previous slide.'}</p>}
           {feedback && feedback.chosen === null && <p className="chal-hint">{ar ? 'الوقت خلص.' : 'Time is up.'}</p>}
           {feedback && <ExplainCard id={q.id} lang={lang} />}
-          {feedback && <button className="button button-primary" autoFocus onClick={next}>{index + 1 >= qs.length ? (ar ? 'شوف النتيجة' : 'See result') : (ar ? 'التالية' : 'Next')}</button>}
         </>
       )}
 

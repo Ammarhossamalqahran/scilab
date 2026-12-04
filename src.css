@@ -1741,3 +1741,11 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .body3d-suggest { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; max-width: 40rem; }
 .body3d-suggest .quiet-button { font-size: 0.85rem; }
 .body3d-pick a { color: inherit; }
+
+/* Microscope page: the slide comes first. Compact header, no duplicate department row, notes under the viewer. */
+.microscope-page .module-page-head .eyebrow, .microscope-page .module-page-head .page-intro, .microscope-page .module-page-head .back-link { display: none; }
+.microscope-page .module-page-head { margin-bottom: 6px; }
+.microscope-page .page-title { font-size: clamp(22px, 4vw, 34px); margin: 0; }
+.microscope-page .department-duplicate { display: none; }
+.microscope-page .subject-bar { padding-bottom: 6px; margin-bottom: 4px; }
+@media (max-width: 720px) { .microscope-page.page { padding-top: 12px; } .microscope-page .module-head-actions .keys-trigger { display: none; } }

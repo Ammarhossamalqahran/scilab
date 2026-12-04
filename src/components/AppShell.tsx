@@ -163,7 +163,7 @@ export function AppShell() {
             )}
           </nav>
         </aside>
-        <main className="main-content"><ReminderBanner />{pathname === '/' && <DueCards />}<div key={pathname} className="page-enter"><Outlet /></div></main>
+        <main className="main-content">{!pathname.startsWith('/microscope') && <ReminderBanner />}{pathname === '/' && <DueCards />}<div key={pathname} className="page-enter"><Outlet /></div></main>
         <FeedbackButton />
         <WelcomeName />
         <GoogleResultDialog />

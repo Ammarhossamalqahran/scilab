@@ -101,7 +101,7 @@ export function MicroscopePage() {
   const lang = locale;
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedSpecimen = specimens.find((sample) => sample.id === searchParams.get('slide'));
-  const [department, setDepartment] = useState<DepartmentId>(requestedSpecimen?.department ?? 'hematology');
+  const [department, setDepartment] = useState<DepartmentId>(requestedSpecimen?.department ?? 'histology');
   const availableSpecimens = useMemo(() => specimens.filter((sample) => sample.department === department).sort((a, b) => a.title[lang].localeCompare(b.title[lang], lang)), [department, lang]);
   const [selectedByDepartment, setSelectedByDepartment] = useState<Record<DepartmentId, string>>({
     hematology: requestedSpecimen?.department === 'hematology' ? requestedSpecimen.id : 'blood-smear',

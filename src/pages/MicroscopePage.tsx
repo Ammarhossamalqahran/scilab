@@ -192,6 +192,15 @@ export function MicroscopePage() {
     const best = Math.max(0, ...scored.map((row) => row.score));
     return scored.filter((row) => best > 0 && row.score === best).map((row) => row.sample);
   }, [allSpecimensSorted, availableSpecimens, department, favoriteIds, favoritesOnly, searching, searchWords, subcategory, lookWord, lang]);
+  // Only a window of rows is rendered (60 around the selected slide); "show earlier / more" widens it. The selected slide is always included.
+  const PAGE = 60;
+  const selectedIndex = filteredSpecimens.findIndex((sample) => sample.id === specimen.id);
+  const [win, setWin] = useState({ start: 0, count: PAGE });
+  useEffect(() => { setWin({ start: Math.max(0, selectedIndex - 5), count: PAGE }); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredSpecimens]);
+  const rangeStart = selectedIndex >= 0 ? Math.min(win.start, selectedIndex) : win.start;
+  const rangeEnd = Math.min(filteredSpecimens.length, Math.max(win.start + win.count, selectedIndex + 1));
+  const visibleSpecimens = filteredSpecimens.slice(rangeStart, rangeEnd);
 
   useEffect(() => {
     try {
@@ -381,7 +390,8 @@ export function MicroscopePage() {
               )}
               {filteredSpecimens.length === 0 ? <p className="specimen-empty">{t('noSamplesFound')}</p> : (
                 <div className="specimen-pick">
-                  {filteredSpecimens.map((sample) => {
+                  {rangeStart > 0 && <button type="button" className="specimen-more" onClick={() => setWin({ start: Math.max(0, rangeStart - PAGE), count: rangeEnd - Math.max(0, rangeStart - PAGE) })}>{lang === 'ar' ? `اعرض اللي قبل (${rangeStart})` : `Show earlier (${rangeStart})`}</button>}
+                  {visibleSpecimens.map((sample) => {
                     const isFavorite = favoriteIds.includes(sample.id);
                     const isSelected = specimen.id === sample.id;
                     return (
@@ -394,6 +404,7 @@ export function MicroscopePage() {
                       </div>
                     );
                   })}
+                  {rangeEnd < filteredSpecimens.length && <button type="button" className="specimen-more" onClick={() => setWin({ start: rangeStart, count: rangeEnd - rangeStart + PAGE })}>{lang === 'ar' ? `اعرض المزيد (${filteredSpecimens.length - rangeEnd} باقي)` : `Show more (${filteredSpecimens.length - rangeEnd} left)`}</button>}
                 </div>
               )}
             </section>

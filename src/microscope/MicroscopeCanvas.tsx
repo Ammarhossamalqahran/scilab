@@ -64,45 +64,28 @@ export function MicroscopeCanvas({ imageSrc, magnification, coarseFocus, fineFoc
       context.fillStyle = '#e4e4df';
       context.fillRect(0, 0, width, height);
 
-      const fieldRadius = Math.min(width, height) * 0.46;
+      // The slide fills the whole viewer (no round lens, no box around it).
       context.save();
       context.beginPath();
-      context.arc(width / 2, height / 2, fieldRadius, 0, Math.PI * 2);
+      context.rect(0, 0, width, height);
       context.clip();
-      context.fillStyle = '#10120f';
+      context.fillStyle = '#e4e4df';
       context.fillRect(0, 0, width, height);
 
       const image = imageRef.current;
       if (image?.complete && image.naturalWidth > 0) {
-        const fieldSize = fieldRadius * 2;
-        const scale = Math.max(fieldSize / image.naturalWidth, fieldSize / image.naturalHeight) * (current.magnification / 4);
+        const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight) * (current.magnification / 4);
         const imageWidth = image.naturalWidth * scale;
         const imageHeight = image.naturalHeight * scale;
-        const limitX = Math.max(0, (imageWidth - fieldSize) / 2);
-        const limitY = Math.max(0, (imageHeight - fieldSize) / 2);
+        const limitX = Math.max(0, (imageWidth - width) / 2);
+        const limitY = Math.max(0, (imageHeight - height) / 2);
         const left = (width - imageWidth) / 2 + Math.max(-limitX, Math.min(limitX, current.pan.x));
         const top = (height - imageHeight) / 2 + Math.max(-limitY, Math.min(limitY, current.pan.y));
         const blur = Math.min(7, Math.abs(50 - current.coarseFocus) * 0.06 + Math.abs(50 - current.fineFocus) * 0.08);
         const brightness = 0.48 + (current.light / 100) * 0.72;
         context.filter = `blur(${blur}px) brightness(${brightness})${current.stainFilter === 'none' ? '' : ` ${current.stainFilter}`}`;
-        const visibleLeft = Math.max(width / 2 - fieldRadius, left);
-        const visibleTop = Math.max(height / 2 - fieldRadius, top);
-        const visibleRight = Math.min(width / 2 + fieldRadius, left + imageWidth);
-        const visibleBottom = Math.min(height / 2 + fieldRadius, top + imageHeight);
-        if (visibleRight > visibleLeft && visibleBottom > visibleTop) {
-          const sourceX = (visibleLeft - left) / scale;
-          const sourceY = (visibleTop - top) / scale;
-          const sourceWidth = (visibleRight - visibleLeft) / scale;
-          const sourceHeight = (visibleBottom - visibleTop) / scale;
-          context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, visibleLeft, visibleTop, visibleRight - visibleLeft, visibleBottom - visibleTop);
-        }
+        context.drawImage(image, left, top, imageWidth, imageHeight);
         context.filter = 'none';
-
-        const vignette = context.createRadialGradient(width / 2, height / 2, fieldRadius * 0.57, width / 2, height / 2, fieldRadius);
-        vignette.addColorStop(0, 'rgba(0,0,0,0)');
-        vignette.addColorStop(1, 'rgba(0,0,0,.18)');
-        context.fillStyle = vignette;
-        context.fillRect(width / 2 - fieldRadius, height / 2 - fieldRadius, fieldSize, fieldSize);
       } else {
         context.fillStyle = 'rgba(255,255,255,.78)';
         context.font = '15px sans-serif';
@@ -140,11 +123,9 @@ export function MicroscopeCanvas({ imageSrc, magnification, coarseFocus, fineFoc
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     // Mouse wheel and trackpad: one objective step per gesture, not per tick.
-    // Only inside the round lens; outside it the page scrolls as usual.
+    // At the lowest power a scroll down still scrolls the page.
     const onWheel = (event: WheelEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      const inLens = Math.hypot(event.clientX - (rect.left + rect.width / 2), event.clientY - (rect.top + rect.height / 2)) <= Math.min(rect.width, rect.height) * 0.46;
-      if (!inLens) return;
+      if (!event.ctrlKey && gestureRef.current.magnification === 4 && event.deltaY > 0) return; // at the lowest power the page scrolls as usual
       event.preventDefault();
       const now = performance.now();
       if (now - lastWheelRef.current < 280 || Math.abs(event.deltaY) < 4) return;
@@ -159,10 +140,9 @@ export function MicroscopeCanvas({ imageSrc, magnification, coarseFocus, fineFoc
     const image = imageRef.current;
     const parent = canvasRef.current?.parentElement;
     if (!image || !parent || !image.naturalWidth) return next;
-    const fieldSize = Math.min(parent.clientWidth, parent.clientHeight) * 0.46 * 2;
-    const scale = Math.max(fieldSize / image.naturalWidth, fieldSize / image.naturalHeight) * (propsRef.current.magnification / 4);
-    const limitX = Math.max(0, (image.naturalWidth * scale - fieldSize) / 2);
-    const limitY = Math.max(0, (image.naturalHeight * scale - fieldSize) / 2);
+    const scale = Math.max(parent.clientWidth / image.naturalWidth, parent.clientHeight / image.naturalHeight) * (propsRef.current.magnification / 4);
+    const limitX = Math.max(0, (image.naturalWidth * scale - parent.clientWidth) / 2);
+    const limitY = Math.max(0, (image.naturalHeight * scale - parent.clientHeight) / 2);
     return { x: Math.max(-limitX, Math.min(limitX, next.x)), y: Math.max(-limitY, Math.min(limitY, next.y)) };
   }
   function onKeyDown(event: KeyboardEvent<HTMLCanvasElement>) {
@@ -191,8 +171,8 @@ export function MicroscopeCanvas({ imageSrc, magnification, coarseFocus, fineFoc
       const distance = pinchDistance();
       if (distance && pinchRef.current && onZoom) {
         const ratio = distance / pinchRef.current;
-        if (ratio > 1.35) { onZoom(1); pinchRef.current = distance; }
-        else if (ratio < 0.74) { onZoom(-1); pinchRef.current = distance; }
+        if (ratio > 1.2) { onZoom(1); pinchRef.current = distance; }
+        else if (ratio < 0.83) { onZoom(-1); pinchRef.current = distance; }
       }
       return;
     }
@@ -224,5 +204,5 @@ export function MicroscopeCanvas({ imageSrc, magnification, coarseFocus, fineFoc
   }
 
   if (unsupported) return <p className="canvas-fallback" role="alert">This browser cannot draw the microscope view. Please update your browser or try another one. / متصفحك لا يستطيع عرض المجهر. حدّث المتصفح أو جرّب متصفحاً آخر.</p>;
-  return <canvas ref={canvasRef} className={`microscope-canvas${dragging ? ' is-dragging' : ''}${imageStatus === 'loading' ? ' is-loading' : ''}`} onPointerDown={startDrag} onPointerMove={drag} onPointerUp={endDrag} onPointerCancel={endDrag} onKeyDown={onKeyDown} tabIndex={0} role="img" aria-label={ariaLabel} />;
+  return <canvas ref={canvasRef} className={`microscope-canvas${magnification > 4 ? ' is-zoomed' : ''}${dragging ? ' is-dragging' : ''}${imageStatus === 'loading' ? ' is-loading' : ''}`} onPointerDown={startDrag} onPointerMove={drag} onPointerUp={endDrag} onPointerCancel={endDrag} onKeyDown={onKeyDown} tabIndex={0} role="img" aria-label={ariaLabel} />;
 }

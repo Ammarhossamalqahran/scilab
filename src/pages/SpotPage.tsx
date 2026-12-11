@@ -9,6 +9,8 @@ import { specimenMedia } from '../data/specimenMedia';
 import { recordResult } from '../data/flashcards';
 import { ExplainCard } from '../components/ExplainCard';
 import { readProgress, recordAnswer, saveProgress } from '../data/examProgress';
+import { PROD_URL } from '../lib/dailySpecimen';
+import { renderResultCard } from '../lib/resultCard';
 
 // Spot test, like the real practical: one slide at a time, a timer per slide, then a score and the mistakes.
 const pool = specimens.filter((s) => specimenMedia[s.id]);
@@ -56,7 +58,7 @@ function build(subject: DepartmentId | 'all', count: number, lang: 'en' | 'ar'):
 }
 
 export function SpotPage() {
-  const { locale: lang } = usePreferences();
+  const { locale: lang, theme } = usePreferences();
   const ar = lang === 'ar';
   const [phase, setPhase] = useState<'setup' | 'play' | 'done'>('setup');
   const [params] = useSearchParams();
@@ -79,6 +81,10 @@ export function SpotPage() {
   const scoreRef = useRef(0);
   const missRef = useRef<Miss[]>([]);
   const lockRef = useRef(false);
+  // The result card is the sharing loop: a student posts the card, a friend taps the link and takes a test.
+  const [cardBusy, setCardBusy] = useState(false);
+  const [cardError, setCardError] = useState(false);
+  const [cardSaved, setCardSaved] = useState(false);
 
   const available = useMemo(() => {
     const src = subject === 'all' ? pool : pool.filter((s) => s.department === subject);
@@ -148,6 +154,30 @@ export function SpotPage() {
   const q = qs[index];
   const nameOf = (id: string) => specimens.find((s) => s.id === id)!.title[lang];
 
+  const subjectLabel = subjects.find((s) => s.id === subject)?.[lang] ?? '';
+  const modeLabel = examMode ? (ar ? 'امتحان' : 'Exam') : (ar ? 'تدريب' : 'Practice');
+  const shareText = ar
+    ? `جبت ${score} من ${qs.length} في سبوت تيست ${subjectLabel} على SciLab. جرّب انت: ${PROD_URL}/spot`
+    : `I scored ${score} of ${qs.length} in the ${subjectLabel} spot test on SciLab. Try it: ${PROD_URL}/spot`;
+
+  async function shareResult() {
+    setCardBusy(true); setCardError(false);
+    try {
+      const blob = await renderResultCard({
+        score, total: qs.length, subject: subjectLabel, mode: modeLabel,
+        lang, url: `${PROD_URL}/spot`, dark: theme === 'dark',
+      });
+      const file = new File([blob], 'scilab-spot-result.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file], text: shareText, url: `${PROD_URL}/spot` }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      setCardSaved(true);
+      try { await navigator.clipboard.writeText(shareText); } catch { /* the card alone still works */ }
+    } catch { setCardError(true); } finally { setCardBusy(false); }
+  }
+
   return (
     <div className="page page-challenge">
       <div className="eyebrow">{ar ? 'سبوت تيست' : 'SPOT TEST'}</div>
@@ -204,7 +234,10 @@ export function SpotPage() {
             <h2>{ar ? `نتيجتك: ${score} من ${qs.length}` : `Your score: ${score} of ${qs.length}`}</h2>
             <p className="chal-hint">{guard.leaves === 0 && guard.keys === 0 ? (ar ? 'ماخرجتش من الصفحة أثناء الاختبار.' : 'You did not leave the page during the test.') : (ar ? `خرجت من الصفحة ${guard.leaves} مرة أثناء الاختبار${guard.keys ? ` وضغطت زرار طباعة الشاشة ${guard.keys} مرة` : ''}.` : `You left the page ${guard.leaves} time${guard.leaves === 1 ? '' : 's'} during the test${guard.keys ? ` and pressed PrintScreen ${guard.keys} time${guard.keys === 1 ? '' : 's'}` : ''}.`)}</p>
             <p className="chal-taunt">{score === qs.length ? (ar ? 'ممتاز، من غير غلطة.' : 'Perfect, no mistakes.') : (ar ? `${qs.length - score} غلطة. راجعها تحت.` : `${qs.length - score} mistakes. Review them below.`)}</p>
-            <button className="button button-primary" onClick={() => start()}>{ar ? 'اختبار جديد' : 'New test'}</button>{' '}
+            <button className="button button-primary" onClick={shareResult} disabled={cardBusy}>{cardBusy ? (ar ? 'بجهز الكارت…' : 'Preparing card…') : (ar ? 'شارك نتيجتك' : 'Share your score')}</button>
+            {cardSaved && <p className="chal-hint">{ar ? 'الكارت اتحمّل والنص اتنسخ. ابعته على واتساب مع الصورة.' : 'Card downloaded and the text copied. Send them together on WhatsApp.'} <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer">{ar ? 'افتح واتساب' : 'Open WhatsApp'}</a></p>}
+            {cardError && <p className="chal-hint">{ar ? 'مش قادر أجهز الكارت. جرب تاني.' : 'Could not prepare the card. Try again.'}</p>}
+            <button className="button" onClick={() => start()}>{ar ? 'اختبار جديد' : 'New test'}</button>{' '}
             <button className="button" onClick={() => setPhase('setup')}>{ar ? 'غيّر الإعدادات' : 'Change settings'}</button>{' '}
             {misses.length > 0 && <Link className="button" to="/study?scope=weak">{ar ? 'راجعها دلوقتي' : 'Review them now'}</Link>}
           </div>

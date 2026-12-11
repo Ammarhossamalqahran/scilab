@@ -1,0 +1,2 @@
+# Google Search Console verification file: serve it at its exact .html path (the asset router would otherwise 307 it to the extensionless URL).
+/googlede35746bfe2ff242.html /googlede35746bfe2ff242 200

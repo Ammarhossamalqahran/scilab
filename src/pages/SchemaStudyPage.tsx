@@ -31,6 +31,11 @@ export function SchemaStudyPage() {
 
   useEffect(() => {
     if (!diagram) return;
+    document.title = `${diagram.title[lang]} | SciLab`;
+  }, [diagram, lang]);
+
+  useEffect(() => {
+    if (!diagram) return;
     setMode(requestedMode);
     setSelectedId(diagram.structures[0]?.id ?? '');
     setTargetIndex(0); setAnswer(''); setGrade(null); setScore(0); setAnswered(0);

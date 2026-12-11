@@ -27,6 +27,7 @@ const VivaPage = lazy(() => import('../pages/VivaPage').then((m) => ({ default: 
 const LearnPage = lazy(() => import('../pages/LearnPage').then((m) => ({ default: m.LearnPage })));
 const NoteQuizPage = lazy(() => import('../pages/NoteQuizPage').then((m) => ({ default: m.NoteQuizPage })));
 const BodyPage = lazy(() => import('../pages/BodyPage').then((m) => ({ default: m.BodyPage })));
+const SyllabusPathPage = lazy(() => import('../pages/SyllabusPathPage').then((m) => ({ default: m.SyllabusPathPage })));
 
 export function App() {
   return (
@@ -41,6 +42,7 @@ export function App() {
         <Route path="exams" element={<ExamPage />} />
         <Route path="study" element={<StudyPage />} />
         <Route path="plan" element={<Suspense fallback={null}><PlanPage /></Suspense>} />
+        <Route path="path" element={<Suspense fallback={null}><SyllabusPathPage /></Suspense>} />
         <Route path="daily" element={<DailyPage />} />
         <Route path="compare" element={<Suspense fallback={null}><ComparePage /></Suspense>} />
         <Route path="frames" element={<Suspense fallback={null}><FramesPage /></Suspense>} />

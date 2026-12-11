@@ -1801,3 +1801,12 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
 .microscope-canvas { touch-action: pan-y !important; }
 .microscope-canvas.is-zoomed { touch-action: none !important; }
 .zoom-controls { inset-inline-end: auto; inset-inline-start: auto; right: 10px; left: auto; inset-block-end: auto; top: 50%; transform: translateY(-50%); flex-direction: column-reverse; }
+
+/* Study path: one card per day, with a done mark. */
+.path-day-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.path-day-check { border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; padding: 6px 14px; cursor: pointer; }
+.path-day-check.is-done { background: #1f6b4a; border-color: #1f6b4a; color: #fff; }
+.path-day.is-done { opacity: .72; }
+.path-day-slides { margin: 6px 0 0; padding-inline-start: 20px; line-height: 1.9; }
+.path-day-more { color: #6b736d; list-style: none; margin-inline-start: -14px; }
+.path-summary .button { margin-top: 8px; }

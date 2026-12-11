@@ -5,12 +5,18 @@ export type Entry = { nick: string; score: number; owner?: number | null; avatar
 const playerKey = 'scilab-player-id';
 const nickKey = 'scilab-nickname';
 
+// One id for the whole page load when the browser will not store it (private mode, storage blocked).
+// Without this every call made a fresh id, so a signup, a score and a restore each landed on a
+// different player and nothing the student did stayed together.
+let sessionId: string | null = null;
 export function playerId(): string {
   try {
-    let id = window.localStorage.getItem(playerKey);
-    if (!id || !/^[0-9a-f-]{36}$/.test(id)) { id = crypto.randomUUID(); window.localStorage.setItem(playerKey, id); }
-    return id;
-  } catch { return crypto.randomUUID(); }
+    const stored = window.localStorage.getItem(playerKey);
+    if (stored && /^[0-9a-f-]{36}$/.test(stored)) return stored;
+  } catch { /* storage refused: the session id below keeps this page load on one player */ }
+  sessionId ??= crypto.randomUUID();
+  try { window.localStorage.setItem(playerKey, sessionId); } catch { /* the session id still holds */ }
+  return sessionId;
 }
 export function savedNick(): string { try { return window.localStorage.getItem(nickKey) ?? ''; } catch { return ''; } }
 export function saveNick(nick: string) { try { window.localStorage.setItem(nickKey, nick); } catch { /* session only */ } changed(); }

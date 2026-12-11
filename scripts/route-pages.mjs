@@ -130,6 +130,7 @@ const pages = {
   challenge: ['60-second challenge | SciLab / تحدي الـ 60 ثانية', 'Name as many specimens as you can in one minute. / اعرف أكبر عدد من العينات في دقيقة.'],
   spot: ['Spot test | SciLab / سبوت تيست', 'Practical-style spot test: one slide at a time with a timer, then your score and mistakes. / سبوت تيست زي العملي: شريحة كل مرة بوقت محدد، وبعدها نتيجتك وغلطاتك.'],
   schemas: ['Labelled diagrams (schemas) | SciLab / الرسومات المسمّاة', 'Study labelled biology diagrams and slide drawings for practical exams. / ادرس الرسومات المسمّاة وشرائح الرسم لامتحان العملي.'],
+  path: ['Study path in 7 days | SciLab / مسار المادة في ٧ أيام', 'Pick your subject and unit and get its slides split over seven days before the practical. / اختار مادتك والوحدة وخد شرائحها مقسومة على ٧ أيام قبل العملي.'],
 };
 for (const [route, [title, desc]] of Object.entries(pages)) {
   const out = html
@@ -143,6 +144,30 @@ for (const [route, [title, desc]] of Object.entries(pages)) {
     .replace(/(<link rel="canonical" href=")[^"]*/, `$1${base}/${route}`);
   writePage(`/${route}`, out);
 }
+
+// ---- the study path page: its own title and real content, not just the app shell ----
+const pathTitle = 'مسار المادة في ٧ أيام | SciLab';
+const pathDescription = clip('اختار مادتك والوحدة اللي هتمتحن فيها، وخد شرائحها مقسومة على ٧ أيام قبل العملي مع علامة لكل يوم خلصته.', 155);
+const pathSubjects = departments
+  .map((dept) => ({ ...dept, count: specimens.filter((specimen) => specimen.department === dept.id).length }))
+  .filter((dept) => dept.count > 0);
+const pathBody = `<main class="seo-item" dir="rtl" lang="ar">
+<nav class="seo-crumbs"><a href="/">SciLab</a> › مسار المادة</nav>
+<h1>مسار المادة في ٧ أيام</h1>
+<p>اختار المادة والوحدة اللي هتمتحن فيها، والموقع يقسم شرائح الوحدة على ٧ أيام قبل العملي: كل يوم فيه شرائحه، وعلم على اليوم اللي خلصته، ولينك لكل شريحة في المجهر.</p>
+<h2>المواد</h2>
+<ul>${pathSubjects.map((dept) => `<li>${esc(dept.ar)} — ${dept.count} شريحة</li>`).join('')}</ul>
+<h2>الوحدات</h2>
+<p>الوحدات جوه كل مادة تجميعات حسب عنوان الشريحة (مثال: الأنسجة فيها العضلات، العظم والغضروف، الغدد، الجلد والشعر، الجهاز الهضمي، الجهاز العصبي، الجهاز التناسلي، الأوعية الدموية، الكلى، الرئة، النسيج الضام، النسيج الطلائي). الترتيب جوه الوحدة هو ترتيب الموقع، مش ترتيب منهج رسمي، والترم بيتحفظ مع خطتك زي ما انت مختارها.</p>
+${siteLinks(`<a href="/path">افتح مسار المادة</a>`)}
+</main>`;
+writePage('/path', buildPage({
+  route: '/path',
+  title: pathTitle,
+  description: pathDescription,
+  jsonLd: jsonLdFor({ route: '/path', title: pathTitle, description: pathDescription, about: 'Study plan' }),
+  body: pathBody,
+}));
 
 // ---- every specimen gets its own page ----
 const byDepartment = new Map(departments.map((dept) => [dept.id, []]));

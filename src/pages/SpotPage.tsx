@@ -187,6 +187,7 @@ export function SpotPage() {
       {phase === 'setup' && (
         <div className="chal-panel spot-setup">
           <p className="chal-hint"><Link to="/notes-quiz">{ar ? 'جرّب اختبار الجمل: أنهي شريحة بتوصفها الجملة؟' : 'Try the sentence quiz: which slide does this sentence describe?'}</Link></p>
+          <p className="chal-hint"><Link to="/path">{ar ? 'قبل ما تبدأ: مسار ٧ أيام على مادتك كلها' : 'Before you start: a 7-day path over your whole subject'}</Link></p>
           <button className="button button-primary" onClick={quick}>{ar ? 'سبوت سريع: 10 شرائح، 45 ثانية، كل المواد' : 'Quick spotter: 10 slides, 45 s, all subjects'}</button>
           <button className="button button-primary" onClick={mock}>{ar ? 'امتحان عملي تجريبي: 20 شريحة، 45 ثانية، من غير إجابات لحد الآخر' : 'Mock practical: 20 slides, 45 s each, answers only at the end'}</button>
           <h2 className="spot-label">{ar ? 'النمط' : 'Mode'}</h2>

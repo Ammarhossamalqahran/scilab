@@ -1,4 +1,4 @@
-export type RouteKey = 'home' | 'microscope' | 'exams' | 'schemas' | 'study' | 'daily' | 'compare' | 'challenge' | 'plan';
+export type RouteKey = 'home' | 'microscope' | 'exams' | 'schemas' | 'study' | 'daily' | 'compare' | 'challenge' | 'plan' | 'path';
 type Meta = { title: string; description: string };
 export const routeMeta: Record<RouteKey, { en: Meta; ar: Meta }> = {
   home: {
@@ -20,6 +20,10 @@ export const routeMeta: Record<RouteKey, { en: Meta; ar: Meta }> = {
   study: {
     en: { title: 'Specimen flashcards | SciLab', description: 'Study microscope specimens with flashcards. Cards you miss come back, in Arabic and English.' },
     ar: { title: 'فلاش كاردز العينات | SciLab', description: 'ذاكر عينات المجهر بالفلاش كاردز. الكروت اللي بتغلط فيها بترجعلك، بالعربية والإنجليزية.' },
+  },
+  path: {
+    en: { title: 'Study path in 7 days | SciLab', description: 'Pick your subject and unit and get its slides split over seven days before the practical, with a done mark for each day.' },
+    ar: { title: 'مسار المادة في ٧ أيام | SciLab', description: 'اختار مادتك والوحدة، وخد شرائحها مقسمة على ٧ أيام قبل العملي، مع علامة لكل يوم خلصته.' },
   },
   plan: {
     en: { title: 'Study plan from your notes | SciLab', description: 'Paste your notes and get a day-by-day list of matching slides. Nothing is saved.' },

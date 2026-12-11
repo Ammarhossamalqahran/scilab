@@ -9,6 +9,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const base = 'https://scilab.amarhossam0000.workers.dev';
+// Cloudflare serves every prerendered page from <route>/index.html and answers <route> with a
+// 307 to <route>/, so the canonical, og:url and sitemap entries all use the served (slash) form.
+const pageUrl = (route) => (route === '' || route === '/' ? `${base}/` : `${base}${route}/`);
 const html = readFileSync('dist/index.html', 'utf8');
 
 // The page list comes from the app's own data files, so the pages can never drift from the app.
@@ -75,7 +78,7 @@ const shareImage = (src) => (src && src.startsWith('/') ? `${base}${src}` : src 
 
 // One page: the built index.html with its head swapped for this page's own.
 function buildPage({ route, title, description, image, imageAlt, jsonLd, body }) {
-  const url = `${base}${route}`;
+  const url = pageUrl(route);
   return html
     .replace('<html lang="en">', '<html lang="ar" dir="rtl">')
     .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
@@ -110,7 +113,7 @@ const jsonLdFor = ({ route, title, description, image, about }) => ({
   '@type': 'LearningResource',
   name: title,
   description,
-  url: `${base}${route}`,
+  url: pageUrl(route),
   inLanguage: 'ar',
   learningResourceType: about,
   isPartOf: { '@type': 'WebSite', name: 'SciLab', url: `${base}/` },
@@ -242,7 +245,7 @@ ${siteLinks()}
 const today = new Date().toISOString().slice(0, 10);
 const routes = ['', ...Object.keys(pages).map((route) => `/${route}`), ...specimenRoutes, ...diagramRoutes];
 const uniqueRoutes = [...new Set(routes)];
-const urls = uniqueRoutes.map((route) => `  <url><loc>${base}${route}</loc><lastmod>${today}</lastmod></url>`).join('\n');
+const urls = uniqueRoutes.map((route) => `  <url><loc>${pageUrl(route)}</loc><lastmod>${today}</lastmod></url>`).join('\n');
 writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 
 console.log(`route pages: ${Object.keys(pages).join(', ')}`);

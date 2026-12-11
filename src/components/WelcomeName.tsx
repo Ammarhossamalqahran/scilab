@@ -4,6 +4,7 @@ import { checkNick, createCode, restoreCode, updateProfile, saveAvatar, NICK_OK,
 import { AVATARS, Avatar } from '../data/avatars';
 import { PhotoPicker } from './PhotoPicker';
 import { GoogleButton } from './GoogleButton';
+import { signOutDevice } from '../lib/google';
 import { LogoMark } from './LogoMark';
 
 const KEY = 'scilab-welcome';
@@ -18,7 +19,8 @@ export function WelcomeName() {
   const [name, setName] = useState('');
   const [msg, setMsg] = useState<'' | 'bad' | 'taken'>('');
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<'name' | 'code' | 'photo' | 'avatar' | 'restore'>('name');
+  const [step, setStep] = useState<'name' | 'code' | 'photo' | 'avatar' | 'restore' | 'existing'>('name');
+  const [existing, setExisting] = useState(''); // the name this device's player already holds
   const [pick, setPick] = useState('');
   const [code, setCode] = useState('');
   const [copied, setCopied] = useState(false);
@@ -52,10 +54,19 @@ export function WelcomeName() {
     const made = await createCode(clean);
     setBusy(false);
     if (!made.ok && (made.reason === 'nick_taken' || made.reason === 'bad_nick')) { setMsg(made.reason === 'nick_taken' ? 'taken' : 'bad'); return; }
+    // This browser already holds a player under another name. The row keeps its own name, so say so
+    // instead of showing the typed name here while the code hands back the other one.
+    if (made.ok && made.kept && made.nick.trim().toLowerCase() !== clean.toLowerCase()) { setExisting(made.nick); setStep('existing'); return; }
     saveNick(clean);
     try { window.localStorage.setItem(KEY, 'named'); } catch { /* ignored */ }
     // An existing player keeps the code they already have, so there is nothing new to show them.
     if (made.ok && made.code) { setCode(made.code); setStep('code'); } else if (made.ok) setStep('photo'); else setOpen(false); // server unreachable: name still saved, no code
+  }
+  // Carry on as the player this device already has: the name shown is the name the code belongs to.
+  function keepExisting() {
+    saveNick(existing);
+    try { window.localStorage.setItem(KEY, 'named'); } catch { /* ignored */ }
+    setStep('photo');
   }
   async function restore(e: React.FormEvent) {
     e.preventDefault();
@@ -112,6 +123,14 @@ export function WelcomeName() {
             
             <button type="submit" className="button button-primary welcome-go" disabled={busy || name.replace(/[^A-Za-z0-9]/g, '').length < 10}>{ar ? 'استرجع' : 'Restore'}</button>
             <button type="button" className="welcome-skip" onClick={() => { setStep('name'); setName(''); setRestoreErr(''); }}>{ar ? 'رجوع' : 'Back'}</button>
+          </div>
+        ) : step === 'existing' ? (
+          <div className="welcome-body">
+            <h2 id="welcome-title">{ar ? 'الجهاز ده عليه اسم تاني' : 'This device holds another name'}</h2>
+            <p>{ar ? `الجهاز ده معمول باسم «${existing}». لو ده انت، كمّل بيه. لو انت حد تاني، سجّل خروج وابدأ باسمك، أو ارجع بكودك.` : `This device is already set up as «${existing}». If that is you, carry on with it. If it is someone else, sign out and start with your own name, or come back with your code.`}</p>
+            <button type="button" className="button button-primary welcome-go" onClick={keepExisting}>{ar ? `كمّل باسم ${existing}` : `Continue as ${existing}`}</button>
+            <button type="button" className="button welcome-go" onClick={() => { setStep('restore'); setName(''); setRestoreErr(''); }}>{ar ? 'عندي كود' : 'I have a code'}</button>
+            <button type="button" className="welcome-skip" onClick={() => void signOutDevice()}>{ar ? 'سجّل خروج وابدأ باسمي' : 'Sign out and start with my name'}</button>
           </div>
         ) : (
         <div className="welcome-body">

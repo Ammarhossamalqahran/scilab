@@ -1810,3 +1810,13 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
 .path-day-slides { margin: 6px 0 0; padding-inline-start: 20px; line-height: 1.9; }
 .path-day-more { color: #6b736d; list-style: none; margin-inline-start: -14px; }
 .path-summary .button { margin-top: 8px; }
+
+/* The owner view is rendered without the .page wrapper, so it had no margins at all and its text sat
+   on both screen edges, which reads as a cut-off screen on a phone. Same padding as every other page,
+   and wide tables scroll inside their own box instead of widening the page. */
+.admin-page { max-width: 760px; margin: 0 auto; padding: 34px clamp(16px, 5vw, 76px) 40px; }
+.admin-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.admin-table-wrap .admin-table { min-width: 470px; }
+/* The frame artwork is drawn wider than the avatar on purpose (wings). In the top bar there is no room
+   for that: it painted over the theme button and off the screen edge, so the bar clips it to a circle. */
+.topbar .profile-btn { flex: 0 0 auto; overflow: hidden; border-radius: 50%; }

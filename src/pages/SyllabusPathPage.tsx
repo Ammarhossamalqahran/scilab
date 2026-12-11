@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
 import { specimens, type DepartmentId } from '../data/scientificData';
@@ -46,7 +46,16 @@ export function SyllabusPathPage() {
   const subjectSlides = useMemo(() => specimens.filter((s) => s.department === subject && specimenMedia[s.id]), [subject]);
   const units = useMemo(() => subcategoryOptions(subject, subjectSlides), [subject, subjectSlides]);
 
-  useEffect(() => { setDone([]); }, [subject, unit]);
+  // A different subject or unit has a different set of days, so the ticks start again. Only a real
+  // change clears them: clearing on mount wiped the plan that had just been read back, and the save
+  // effect then wrote the empty list over it.
+  const lastScope = useRef(`${saved.subject ?? 'histology'}|${saved.unit ?? 'all'}`);
+  useEffect(() => {
+    const scope = `${subject}|${unit}`;
+    if (scope === lastScope.current) return;
+    lastScope.current = scope;
+    setDone([]);
+  }, [subject, unit]);
 
   const ordered = useMemo(() => {
     const list = subjectSlides.filter((s) => inSubcategory(subject, s, unit));

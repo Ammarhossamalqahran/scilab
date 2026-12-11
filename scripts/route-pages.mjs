@@ -143,8 +143,8 @@ for (const [route, [title, desc]] of Object.entries(pages)) {
     .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(desc)}`)
     .replace(/(<meta property="og:description" content=")[^"]*/, `$1${esc(desc)}`)
     .replace(/(<meta name="twitter:description" content=")[^"]*/, `$1${esc(desc)}`)
-    .replace(/(<meta property="og:url" content=")[^"]*/, `$1${base}/${route}`)
-    .replace(/(<link rel="canonical" href=")[^"]*/, `$1${base}/${route}`);
+    .replace(/(<meta property="og:url" content=")[^"]*/, `$1${pageUrl(`/${route}`)}`)
+    .replace(/(<link rel="canonical" href=")[^"]*/, `$1${pageUrl(`/${route}`)}`);
   writePage(`/${route}`, out);
 }
 

@@ -1820,3 +1820,8 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
 /* The frame artwork is drawn wider than the avatar on purpose (wings). In the top bar there is no room
    for that: it painted over the theme button and off the screen edge, so the bar clips it to a circle. */
 .topbar .profile-btn { flex: 0 0 auto; overflow: hidden; border-radius: 50%; }
+
+/* A player's photo was cropped from the dead centre of the frame, so on a portrait photo the face sat
+   half out of the circle and the body filled it. Cover fills the circle, the focal point sits a
+   little above centre where a face normally is, and the image is round on its own as well. */
+.framed-avatar-img { object-fit: cover; object-position: 50% 30%; border-radius: 50%; }

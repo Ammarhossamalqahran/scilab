@@ -11,7 +11,7 @@ export function SpecimenPage() {
   const { locale } = usePreferences();
   const specimen = specimens.find((item) => item.id === specimenId);
   useEffect(() => {
-    if (specimen) document.title = `${specimen.title[locale]} | SciLab`;
+    if (specimen) document.title = `${specimen.title[locale]} | ${locale === 'ar' ? 'مجهرك' : 'Mijharak'}`;
   }, [specimen, locale]);
   return <MicroscopePage specimenId={specimenId} />;
 }

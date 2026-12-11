@@ -29,7 +29,7 @@ export function FeedbackButton() {
       const mail = fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: ACCESS_KEY, subject: 'SciLab feedback', kind: 'feedback', page: pathname + search, message: text.trim(), contact: contact.trim() || 'not given' }),
+        body: JSON.stringify({ access_key: ACCESS_KEY, subject: 'Mijharak feedback', kind: 'feedback', page: pathname + search, message: text.trim(), contact: contact.trim() || 'not given' }),
       }).then((r) => r.json()).then((d: { success?: boolean }) => d.success === true).catch(() => false);
       const [a, b] = await Promise.all([own, mail]);
       setState(a || b ? 'sent' : 'error');

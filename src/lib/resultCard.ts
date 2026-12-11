@@ -37,7 +37,7 @@ export async function renderResultCard(input: CardInput): Promise<Blob> {
 
   // Header: the site name on one side, what the card is on the other.
   ctx.fillStyle = accent; ctx.font = '700 46px "El Messiri", system-ui, sans-serif';
-  ctx.fillText('SciLab', startX, 128);
+  ctx.fillText(input.lang === 'ar' ? 'مجهرك' : 'Mijharak', startX, 128);
   ctx.fillStyle = soft; ctx.font = '600 34px "IBM Plex Sans Arabic", system-ui, sans-serif';
   ctx.textAlign = rtl ? 'left' : 'right';
   ctx.fillText(input.lang === 'ar' ? 'سبوت تيست' : 'Spot test', endX, 126);
@@ -89,7 +89,7 @@ export async function renderResultCard(input: CardInput): Promise<Blob> {
   ctx.textAlign = 'center'; ctx.direction = 'ltr';
   ctx.fillText(input.url.replace(/^https?:\/\//, ''), W / 2, 1220);
   ctx.fillStyle = soft; ctx.font = '400 32px "IBM Plex Sans Arabic", system-ui, sans-serif';
-  ctx.fillText('معمل المهندس عمار · Faculty of Science', W / 2, 1278);
+  ctx.fillText(input.lang === 'ar' ? 'مجهرك · كلية العلوم' : 'Mijharak · Faculty of Science', W / 2, 1278);
 
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('png'))), 'image/png'));
 }

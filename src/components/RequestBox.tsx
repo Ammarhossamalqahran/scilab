@@ -65,7 +65,7 @@ export function RequestBox() {
       const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: ACCESS_KEY, subject: `SciLab request (${kind})`, kind, request: text.trim() }),
+        body: JSON.stringify({ access_key: ACCESS_KEY, subject: `Mijharak request (${kind})`, kind, request: text.trim() }),
       });
       const data = await res.json();
       setState(data.success ? 'sent' : 'error');

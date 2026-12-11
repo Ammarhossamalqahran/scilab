@@ -114,7 +114,7 @@ export function WelcomeName() {
           </div>
         ) : (
         <div className="welcome-body">
-          <h2 id="welcome-title">{ar ? 'أهلاً بيك في SciLab' : 'Welcome to SciLab'}</h2>
+          <h2 id="welcome-title">{ar ? 'أهلاً بيك في مجهرك' : 'Welcome to Mijharak'}</h2>
           <p>{ar ? 'اكتب اسمك وادخل المنافسة. هتلاقي اسمك في لوحة الشرف مع أحسن نتايجك.' : 'Enter your name and join the race. You will see it on the leaderboard next to your best scores.'}</p>
           <input ref={input} value={name} maxLength={16} onChange={(e) => { setName(e.target.value); setMsg(''); }} placeholder={ar ? 'اسمك' : 'Your name'} aria-label={ar ? 'اسمك' : 'Your name'} autoComplete="nickname" />
           {msg === 'bad' && <small>{ar ? 'الاسم لازم 2 لـ 16 حرف أو رقم.' : 'Use 2 to 16 letters or numbers.'}</small>}

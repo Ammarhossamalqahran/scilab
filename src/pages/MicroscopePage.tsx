@@ -262,7 +262,7 @@ export function MicroscopePage({ specimenId }: { specimenId?: string } = {}) {
         </div>
         <div className="module-head-actions">
           <button type="button" className="button button-outline keys-trigger" onClick={() => setShowKeys((v) => !v)} aria-expanded={showKeys}>⌨ {lang === 'ar' ? 'اختصارات' : 'Shortcuts'}</button>
-          {!challengeHidden && <ShareButton path={`/microscope?slide=${specimen.id}`} title={`${specimen.title[locale]} | SciLab`} />}
+          {!challengeHidden && <ShareButton path={`/microscope?slide=${specimen.id}`} title={`${specimen.title[locale]} | ${locale === 'ar' ? 'مجهرك' : 'Mijharak'}`} />}
           {!challengeHidden && <button type="button" className="button button-outline source-trigger" onClick={() => setShowReferences(true)}><ReferenceIcon />{t('sourcesLabel')}</button>}
           {!challengeSpecimenId && <button type="button" className="button button-outline challenge-trigger" onClick={startChallenge}>{t('randomChallenge')}</button>}
           {challengeHidden && <button type="button" className="button button-primary challenge-trigger" onClick={() => setChallengeRevealed(true)}>{t('revealSlide')}</button>}

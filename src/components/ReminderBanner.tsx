@@ -76,7 +76,7 @@ export function ReminderBanner() {
         {testMode && state === 'on' && <button type="button" className="quiet-button" onClick={test} disabled={busy}>{ar ? 'ابعت إشعار تجريبي' : 'Send test notification'}</button>}
         <button type="button" className="quiet-button" onClick={close}>{ar ? 'اخفي' : 'Hide'}</button>
       </div>
-      {state === 'needs-install' && <small>{ar ? 'عشان التذكير يشتغل على الآيفون: من زر المشاركة اختار "إضافة إلى الشاشة الرئيسية"، افتح التطبيق من هناك وفعّله.' : 'For reminders on iPhone: tap Share, "Add to Home Screen", open SciLab from there, then enable.'}</small>}
+      {state === 'needs-install' && <small>{ar ? 'عشان التذكير يشتغل على الآيفون: من زر المشاركة اختار "إضافة إلى الشاشة الرئيسية"، افتح التطبيق من هناك وفعّله.' : 'For reminders on iPhone: tap Share, "Add to Home Screen", open Mijharak from there, then enable.'}</small>}
       {state === 'denied' && <small>{ar ? 'الإشعارات مقفولة من إعدادات المتصفح.' : 'Notifications are blocked in your browser settings.'}</small>}
       {note && <small>{note}</small>}
     </aside>

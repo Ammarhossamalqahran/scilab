@@ -8,7 +8,7 @@ export function PrintNotes({ notes, lang, comparisonKey, comparisonTitle, title 
   return createPortal(
     <div className="print-notes" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
       <h1>{title}</h1>
-      <p className="print-notes-meta">SciLab · {new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}</p>
+      <p className="print-notes-meta">مجهرك · {new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}</p>
       {entries.length === 0 && <p>{lang === 'ar' ? 'لسه مفيش ملاحظات.' : 'No notes yet.'}</p>}
       {entries.map(([id, note]) => {
         const sample = specimens.find((s) => s.id === id);

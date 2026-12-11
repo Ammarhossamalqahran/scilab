@@ -3,8 +3,8 @@ export type MessageKey = keyof typeof messages.en;
 
 export const messages = {
   en: {
-    brand: 'Engineer Ammar’s Workshop',
-    brandShort: 'BIOLOGY Ammar LAB',
+    brand: 'Mijharak',
+    brandShort: 'virtual biology lab',
     navHome: 'Home',
     navMicroscope: 'Microscope',
     navExams: 'Practical exams',
@@ -77,8 +77,8 @@ export const messages = {
     referenceNote: 'References support the slide notes. Image enlargement is for study and is not calibrated.',
   },
   ar: {
-    brand: 'معمل المهندس عمار',
-    brandShort: 'معمل عمار التعليمي',
+    brand: 'مجهرك',
+    brandShort: 'مختبر أحياء افتراضي',
     navHome: 'الرئيسية',
     navMicroscope: 'الميكروسكوب الافتراضي',
     navExams: 'تعالي امتحنك ',

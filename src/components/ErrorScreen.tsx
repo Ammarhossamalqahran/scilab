@@ -26,7 +26,7 @@ export function ErrorScreen({ kind }: { kind: Kind }) {
   const { locale } = usePreferences();
   const c = copy[kind];
   const text = c[locale];
-  useEffect(() => { document.title = `${c.code} | SciLab`; }, [c.code]);
+  useEffect(() => { document.title = `${c.code} | مجهرك`; }, [c.code]);
   return (
     <div className="page error-screen" role="alert">
       <div className="error-code" aria-hidden="true">{c.code}</div>
@@ -48,6 +48,6 @@ export function ErrorScreen({ kind }: { kind: Kind }) {
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error: Error, info: ErrorInfo) { console.error('SciLab error', error, info.componentStack); }
+  componentDidCatch(error: Error, info: ErrorInfo) { console.error('Mijharak error', error, info.componentStack); }
   render() { return this.state.failed ? <ErrorScreen kind="crash" /> : this.props.children; }
 }

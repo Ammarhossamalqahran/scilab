@@ -116,7 +116,7 @@ const jsonLdFor = ({ route, title, description, image, about }) => ({
   url: pageUrl(route),
   inLanguage: 'ar',
   learningResourceType: about,
-  isPartOf: { '@type': 'WebSite', name: 'SciLab', url: `${base}/` },
+  isPartOf: { '@type': 'WebSite', name: 'مجهرك', url: `${base}/` },
   publisher: { '@type': 'Person', name: 'Ammar Hossam Alqahran' },
   ...(image ? { image: shareImage(image) } : {}),
 });
@@ -125,15 +125,15 @@ const siteLinks = (extra = '') => `<nav class="seo-links"><a href="/microscope">
 
 // ---- the fixed pages ----
 const pages = {
-  microscope: ['Virtual microscope | SciLab / المجهر الافتراضي', 'Examine hundreds of real prepared slides with adjustable magnification, focus and light. / افحص مئات الشرائح المجهرية الحقيقية مع التحكم في التكبير والبؤرة والإضاءة.'],
-  exams: ['Practical exam practice | SciLab / تدريب الامتحان العملي', 'Practise identifying slides and structures with practical-exam style questions. / تدرّب على التعرف على الشرائح والتراكيب بأسئلة بنمط الامتحان العملي.'],
-  study: ['Specimen flashcards | SciLab / فلاش كاردز العينات', 'Study microscope specimens with flashcards. / ذاكر عينات المجهر بالفلاش كاردز.'],
-  daily: ['Specimen of the day | SciLab / عينة اليوم', 'A new microscope specimen every day. / عينة مجهرية جديدة كل يوم.'],
-  compare: ['Compare slides | SciLab / مقارنة العينات', 'Put two microscope specimens side by side. / حط عينتين مجهريتين جنب بعض.'],
-  challenge: ['60-second challenge | SciLab / تحدي الـ 60 ثانية', 'Name as many specimens as you can in one minute. / اعرف أكبر عدد من العينات في دقيقة.'],
-  spot: ['Spot test | SciLab / سبوت تيست', 'Practical-style spot test: one slide at a time with a timer, then your score and mistakes. / سبوت تيست زي العملي: شريحة كل مرة بوقت محدد، وبعدها نتيجتك وغلطاتك.'],
-  schemas: ['Labelled diagrams (schemas) | SciLab / الرسومات المسمّاة', 'Study labelled biology diagrams and slide drawings for practical exams. / ادرس الرسومات المسمّاة وشرائح الرسم لامتحان العملي.'],
-  path: ['Study path in 7 days | SciLab / مسار المادة في ٧ أيام', 'Pick your subject and unit and get its slides split over seven days before the practical. / اختار مادتك والوحدة وخد شرائحها مقسومة على ٧ أيام قبل العملي.'],
+  microscope: ['Virtual microscope | مجهرك / المجهر الافتراضي', 'Examine hundreds of real prepared slides with adjustable magnification, focus and light. / افحص مئات الشرائح المجهرية الحقيقية مع التحكم في التكبير والبؤرة والإضاءة.'],
+  exams: ['Practical exam practice | مجهرك / تدريب الامتحان العملي', 'Practise identifying slides and structures with practical-exam style questions. / تدرّب على التعرف على الشرائح والتراكيب بأسئلة بنمط الامتحان العملي.'],
+  study: ['Specimen flashcards | مجهرك / فلاش كاردز العينات', 'Study microscope specimens with flashcards. / ذاكر عينات المجهر بالفلاش كاردز.'],
+  daily: ['Specimen of the day | مجهرك / عينة اليوم', 'A new microscope specimen every day. / عينة مجهرية جديدة كل يوم.'],
+  compare: ['Compare slides | مجهرك / مقارنة العينات', 'Put two microscope specimens side by side. / حط عينتين مجهريتين جنب بعض.'],
+  challenge: ['60-second challenge | مجهرك / تحدي الـ 60 ثانية', 'Name as many specimens as you can in one minute. / اعرف أكبر عدد من العينات في دقيقة.'],
+  spot: ['Spot test | مجهرك / سبوت تيست', 'Practical-style spot test: one slide at a time with a timer, then your score and mistakes. / سبوت تيست زي العملي: شريحة كل مرة بوقت محدد، وبعدها نتيجتك وغلطاتك.'],
+  schemas: ['Labelled diagrams (schemas) | مجهرك / الرسومات المسمّاة', 'Study labelled biology diagrams and slide drawings for practical exams. / ادرس الرسومات المسمّاة وشرائح الرسم لامتحان العملي.'],
+  path: ['Study path in 7 days | مجهرك / مسار المادة في ٧ أيام', 'Pick your subject and unit and get its slides split over seven days before the practical. / اختار مادتك والوحدة وخد شرائحها مقسومة على ٧ أيام قبل العملي.'],
 };
 for (const [route, [title, desc]] of Object.entries(pages)) {
   const out = html
@@ -149,13 +149,13 @@ for (const [route, [title, desc]] of Object.entries(pages)) {
 }
 
 // ---- the study path page: its own title and real content, not just the app shell ----
-const pathTitle = 'مسار المادة في ٧ أيام | SciLab';
+const pathTitle = 'مسار المادة في ٧ أيام | مجهرك';
 const pathDescription = clip('اختار مادتك والوحدة اللي هتمتحن فيها، وخد شرائحها مقسومة على ٧ أيام قبل العملي مع علامة لكل يوم خلصته.', 155);
 const pathSubjects = departments
   .map((dept) => ({ ...dept, count: specimens.filter((specimen) => specimen.department === dept.id).length }))
   .filter((dept) => dept.count > 0);
 const pathBody = `<main class="seo-item" dir="rtl" lang="ar">
-<nav class="seo-crumbs"><a href="/">SciLab</a> › مسار المادة</nav>
+<nav class="seo-crumbs"><a href="/">مجهرك</a> › مسار المادة</nav>
 <h1>مسار المادة في ٧ أيام</h1>
 <p>اختار المادة والوحدة اللي هتمتحن فيها، والموقع يقسم شرائح الوحدة على ٧ أيام قبل العملي: كل يوم فيه شرائحه، وعلم على اليوم اللي خلصته، ولينك لكل شريحة في المجهر.</p>
 <h2>المواد</h2>
@@ -182,13 +182,13 @@ for (const specimen of specimens) {
   const route = `/specimen/${specimen.id}`;
   const media = specimenMedia[specimen.id];
   const dept = deptLabel(specimen.department);
-  const title = `${specimen.title.ar} | SciLab`;
+  const title = `${specimen.title.ar} | مجهرك`;
   const description = clip(`شريحة مجهرية من قسم ${dept.ar}: ${specimen.description.ar}`, 155);
   const siblings = (byDepartment.get(specimen.department) ?? [])
     .filter((item) => item.id !== specimen.id)
     .slice(0, 8);
   const body = `<main class="seo-item" dir="rtl" lang="ar">
-<nav class="seo-crumbs"><a href="/">SciLab</a> › <a href="/microscope">المجهر الافتراضي</a> › ${esc(dept.ar)}</nav>
+<nav class="seo-crumbs"><a href="/">مجهرك</a> › <a href="/microscope">المجهر الافتراضي</a> › ${esc(dept.ar)}</nav>
 <h1>${esc(specimen.title.ar)}</h1>
 <p class="seo-en" lang="en" dir="ltr">${esc(specimen.title.en)}</p>
 <p class="seo-sub">${esc(specimen.subtitle.ar)}</p>
@@ -215,11 +215,11 @@ const diagramRoutes = [];
 for (const diagram of diagrams) {
   const route = `/schemas/${diagram.id}`;
   const category = diagramCategories.find((item) => item.id === diagram.category);
-  const title = `${diagram.title.ar} | SciLab`;
+  const title = `${diagram.title.ar} | مجهرك`;
   const description = clip(`رسم مسمّى تفاعلي (${category?.title.ar ?? 'أحياء'}): ${diagram.summary.ar}`, 155);
   const structures = diagram.structures.slice(0, 20);
   const body = `<main class="seo-item" dir="rtl" lang="ar">
-<nav class="seo-crumbs"><a href="/">SciLab</a> › <a href="/schemas">الرسومات المسمّاة</a> › ${esc(category?.title.ar ?? '')}</nav>
+<nav class="seo-crumbs"><a href="/">مجهرك</a> › <a href="/schemas">الرسومات المسمّاة</a> › ${esc(category?.title.ar ?? '')}</nav>
 <h1>${esc(diagram.title.ar)}</h1>
 <p class="seo-en" lang="en" dir="ltr">${esc(diagram.title.en)}</p>
 <p class="seo-sub">${esc(diagram.summary.ar)}</p>

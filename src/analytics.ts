@@ -1,12 +1,12 @@
 // Cloudflare Web Analytics: cookie-free page-view counts, no personal data, no ad tracking.
 // Token from Cloudflare dashboard > Web Analytics > scilab.amarhossam0000.workers.dev (public value, it sits in the page HTML).
 const CF_BEACON_TOKEN = '018633a6d16541fabbf1fd94ef57c5ba';
-// The token is tied to one hostname, so the beacon only loads on the Cloudflare Workers site.
-const HOST_SUFFIX = '.workers.dev';
+// The beacon only runs on the deployed site, never on a local dev server.
+const isLocal = () => /^(localhost|127\.)/.test(window.location.hostname);
 
 export function startAnalytics() {
   if (!CF_BEACON_TOKEN || !import.meta.env.PROD) return;
-  if (!window.location.hostname.endsWith(HOST_SUFFIX)) return;
+  if (isLocal()) return;
   const script = document.createElement('script');
   script.defer = true;
   script.src = 'https://static.cloudflareinsights.com/beacon.min.js';

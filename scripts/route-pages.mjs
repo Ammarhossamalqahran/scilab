@@ -8,7 +8,9 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const base = 'https://scilab.amarhossam0000.workers.dev';
+// site.config.json is the single place the host lives; everything below derives from it.
+const site = JSON.parse(readFileSync('site.config.json', 'utf8'));
+const base = site.url;
 // Cloudflare serves every prerendered page from <route>/index.html and answers <route> with a
 // 307 to <route>/, so the canonical, og:url and sitemap entries all use the served (slash) form.
 const pageUrl = (route) => (route === '' || route === '/' ? `${base}/` : `${base}${route}/`);
@@ -248,5 +250,6 @@ const uniqueRoutes = [...new Set(routes)];
 const urls = uniqueRoutes.map((route) => `  <url><loc>${pageUrl(route)}</loc><lastmod>${today}</lastmod></url>`).join('\n');
 writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 
+writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\n\nSitemap: ${base}/sitemap.xml\n`);
 console.log(`route pages: ${Object.keys(pages).join(', ')}`);
 console.log(`specimen pages: ${specimenRoutes.length}, diagram pages: ${diagramRoutes.length}, sitemap urls: ${uniqueRoutes.length}`);

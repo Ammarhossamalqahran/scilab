@@ -1401,6 +1401,7 @@ img[loading="lazy"], .specimen-thumbnail, .module-card-photo { background: color
 .chal-lead { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
 .chal-panel { padding: 24px; border: 1px solid var(--line-strong); background: var(--surface-raised); text-align: center; }
 .chal-panel h2 { margin: 0 0 6px; }
+.chal-panel > .button { margin-block: 12px; }
 .chal-taunt { color: var(--coral); font-weight: 600; }
 .chal-bar { display: flex; justify-content: space-between; font: 13px var(--mono); margin-bottom: 6px; }
 .chal-time { height: 4px; background: var(--line); margin-bottom: 10px; }

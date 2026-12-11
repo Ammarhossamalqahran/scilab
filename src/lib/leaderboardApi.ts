@@ -57,12 +57,15 @@ export async function checkNick(nick: string): Promise<'free' | 'taken' | 'unkno
   } catch { return 'unknown'; }
 }
 
-export type CodeResult = { ok: true; code: string } | { ok: false; reason: 'nick_taken' | 'bad_nick' | 'rate_limited' | 'other' };
+// code is null when the player already had one: the server keeps the first code, so there is nothing
+// new to show and the code they saved stays valid. rotate asks for a new code on purpose.
+export type CodeResult = { ok: true; code: string | null; kept: boolean } | { ok: false; reason: 'nick_taken' | 'bad_nick' | 'rate_limited' | 'other' };
 // Registers the name on the server (if new) and returns a personal recovery code, shown once.
-export async function createCode(nick: string, avatar?: string): Promise<CodeResult> {
+export async function createCode(nick: string, avatar?: string, opts?: { rotate?: boolean }): Promise<CodeResult> {
   try {
-    const r = await call('/api/code/create', { method: 'POST', body: JSON.stringify({ player: playerId(), nick, avatar: avatar || undefined }) });
-    if (r.ok && typeof r.data.code === 'string') { saveCode(r.data.code); return { ok: true, code: r.data.code }; }
+    const r = await call('/api/code/create', { method: 'POST', body: JSON.stringify({ player: playerId(), nick, avatar: avatar || undefined, rotate: opts?.rotate || undefined }) });
+    if (r.ok && typeof r.data.code === 'string') { saveCode(r.data.code); return { ok: true, code: r.data.code, kept: false }; }
+    if (r.ok && r.data.kept === true) return { ok: true, code: null, kept: true };
     const e = r.data.error;
     return { ok: false, reason: e === 'nick_taken' || e === 'bad_nick' || e === 'rate_limited' ? e : 'other' };
   } catch { return { ok: false, reason: 'other' }; }

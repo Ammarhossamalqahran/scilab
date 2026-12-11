@@ -82,7 +82,7 @@ export function ProfileButton() {
   }
   async function newCode() {
     setBusy(true); setMsg('');
-    const r = await createCode(nick, avatar);
+    const r = await createCode(nick, avatar, { rotate: true });
     setBusy(false);
     if (!r.ok) setMsg(ar ? 'ماقدرناش نعمل كود جديد.' : 'Could not make a new code.');
   }

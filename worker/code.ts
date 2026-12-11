@@ -63,18 +63,25 @@ export async function handleCode(request: Request, db: D1Database, url: URL, now
 
   // POST /api/code/create {player, nick}: registers the name (if new) and makes a fresh code. A new code replaces the old one.
   if (url.pathname === '/api/code/create' && request.method === 'POST') {
-    const body = await request.json().catch(() => null) as { player?: unknown; nick?: unknown; avatar?: unknown } | null;
+    const body = await request.json().catch(() => null) as { player?: unknown; nick?: unknown; avatar?: unknown; rotate?: unknown } | null;
     const player = typeof body?.player === 'string' && /^[0-9a-f-]{36}$/.test(body.player) ? body.player : '';
     if (!player) return json({ error: 'bad_request' }, 400);
     if (await count(db, 'create', ip, now - 3600_000) >= CREATES_PER_HOUR) return json({ error: 'rate_limited' }, 429);
     await note(db, 'create', ip, now);
-    const existing = await db.prepare('SELECT nick FROM players WHERE id = ?').bind(player).first<{ nick: string }>();
+    const existing = await db.prepare('SELECT nick, code_hash FROM players WHERE id = ?').bind(player).first<{ nick: string; code_hash: string | null }>();
     let nick = existing?.nick ?? '';
     if (!existing) {
       nick = typeof body?.nick === 'string' ? body.nick.trim().replace(/\s+/g, ' ') : '';
       if (!NICK_RE.test(nick)) return json({ error: 'bad_nick' }, 400);
       const taken = await db.prepare('SELECT id FROM players WHERE nick_lc = ?').bind(nick.toLowerCase()).first();
       if (taken) return json({ error: 'nick_taken' }, 409);
+    }
+    // A player who already has a code keeps it. Minting a new one on every sign-up (a second visit, a
+    // second device) quietly invalidated the code they had saved, and the restore step then said the
+    // code was wrong. A new code is only made when the request asks for one (the profile's "New code").
+    if (existing?.code_hash && body?.rotate !== true) {
+      if (typeof body?.avatar === 'string' && /^[a-z0-9-]{1,20}$/.test(body.avatar)) await db.prepare('UPDATE players SET avatar = ? WHERE id = ?').bind(body.avatar, player).run();
+      return json({ nick, kept: true });
     }
     const code = makeCode();
     const h = await hashCode(db, code);

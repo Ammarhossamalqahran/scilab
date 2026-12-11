@@ -1,6 +1,8 @@
 {
+  // Workers Builds deploys to the worker it was created for (scilab), whatever name is here, so the
+  // name stays scilab until a mijharak worker exists in the dashboard.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "mijharak",
+  "name": "scilab",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {

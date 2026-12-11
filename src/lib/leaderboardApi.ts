@@ -1,4 +1,5 @@
 import { getAdminSession } from './adminSession';
+import { readStored, writeStored } from './sessionStore';
 // Talks to the /api leaderboard Worker. Every call fails soft: if the API or database is not there
 // (local preview, offline, not set up yet) the game still works and the leaderboard is just hidden.
 export type Entry = { nick: string; score: number; owner?: number | null; avatar?: string | null; frame?: string | null; photo?: string | null };
@@ -8,27 +9,24 @@ const nickKey = 'scilab-nickname';
 // One id for the whole page load when the browser will not store it (private mode, storage blocked).
 // Without this every call made a fresh id, so a signup, a score and a restore each landed on a
 // different player and nothing the student did stayed together.
-let sessionId: string | null = null;
 export function playerId(): string {
-  try {
-    const stored = window.localStorage.getItem(playerKey);
-    if (stored && /^[0-9a-f-]{36}$/.test(stored)) return stored;
-  } catch { /* storage refused: the session id below keeps this page load on one player */ }
-  sessionId ??= crypto.randomUUID();
-  try { window.localStorage.setItem(playerKey, sessionId); } catch { /* the session id still holds */ }
-  return sessionId;
+  const stored = readStored(playerKey);
+  if (/^[0-9a-f-]{36}$/.test(stored)) return stored;
+  const id = crypto.randomUUID();
+  writeStored(playerKey, id);
+  return id;
 }
-export function savedNick(): string { try { return window.localStorage.getItem(nickKey) ?? ''; } catch { return ''; } }
-export function saveNick(nick: string) { try { window.localStorage.setItem(nickKey, nick); } catch { /* session only */ } changed(); }
+export function savedNick(): string { return readStored(nickKey); }
+export function saveNick(nick: string) { writeStored(nickKey, nick); changed(); }
 const avatarKey = 'scilab-avatar';
 const codeKey = 'scilab-code';
 // Tells the profile button and dialog to re-read the saved profile.
 export const changed = () => { try { window.dispatchEvent(new Event('scilab-profile-changed')); } catch { /* ignored */ } };
-export function savedAvatar(): string { try { return window.localStorage.getItem(avatarKey) ?? ''; } catch { return ''; } }
-export function saveAvatar(id: string) { try { window.localStorage.setItem(avatarKey, id); } catch { /* session only */ } changed(); }
+export function savedAvatar(): string { return readStored(avatarKey); }
+export function saveAvatar(id: string) { writeStored(avatarKey, id); changed(); }
 // The personal code is kept on this device so the profile can show it again (the server only keeps a hash).
-export function savedCode(): string { try { return window.localStorage.getItem(codeKey) ?? ''; } catch { return ''; } }
-export function saveCode(code: string) { try { window.localStorage.setItem(codeKey, code); } catch { /* session only */ } changed(); }
+export function savedCode(): string { return readStored(codeKey); }
+export function saveCode(code: string) { writeStored(codeKey, code); changed(); }
 
 async function call(path: string, init?: RequestInit, extra?: Record<string, string>) {
   const res = await fetch(path, { ...init, headers: { 'content-type': 'application/json', ...extra } });
@@ -78,17 +76,19 @@ export async function createCode(nick: string, avatar?: string, opts?: { rotate?
     return { ok: false, reason: e === 'nick_taken' || e === 'bad_nick' || e === 'rate_limited' ? e : 'other' };
   } catch { return { ok: false, reason: 'other' }; }
 }
-export type RestoreResult = { ok: true; nick: string } | { ok: false; reason: 'bad_code' | 'rate_limited' | 'other' };
+// persisted is false when the browser refused storage: the player is signed in for this page load only,
+// so the caller must not reload the page (a reload would drop the identity it just restored).
+export type RestoreResult = { ok: true; nick: string; persisted: boolean } | { ok: false; reason: 'bad_code' | 'rate_limited' | 'other' };
 // Puts this device on the player the code belongs to (name, scores, pending winner message).
 export async function restoreCode(code: string): Promise<RestoreResult> {
   try {
     const r = await call('/api/code/restore', { method: 'POST', body: JSON.stringify({ code }) });
     if (r.ok && typeof r.data.player === 'string' && typeof r.data.nick === 'string') {
-      try { window.localStorage.setItem(playerKey, r.data.player); } catch { /* ignored */ }
+      const persisted = writeStored(playerKey, r.data.player);
       saveNick(r.data.nick);
       saveCode(code.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{5})(.{5})$/, '$1-$2'));
       if (typeof r.data.avatar === 'string') saveAvatar(r.data.avatar);
-      return { ok: true, nick: r.data.nick };
+      return { ok: true, nick: r.data.nick, persisted };
     }
     return { ok: false, reason: r.data.error === 'bad_code' ? 'bad_code' : r.data.error === 'rate_limited' ? 'rate_limited' : 'other' };
   } catch { return { ok: false, reason: 'other' }; }

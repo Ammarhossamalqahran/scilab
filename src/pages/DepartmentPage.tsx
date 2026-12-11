@@ -32,7 +32,14 @@ export function DepartmentPage() {
   const { locale: lang } = usePreferences();
   const ar = lang === 'ar';
   const [stats, setStats] = useState<Stats>(readStats);
-  useEffect(() => { void syncServerBest().then((c) => { if (c) setStats(readStats()); }); }, []); // same personal best on every device
+  // Same personal best on every device, and refreshed when the profile changes (a restore on a device
+  // where the browser refuses storage signs in without a page reload).
+  useEffect(() => {
+    const refresh = () => { void syncServerBest().then((c) => { if (c) setStats(readStats()); }); };
+    refresh();
+    window.addEventListener('scilab-profile-changed', refresh);
+    return () => window.removeEventListener('scilab-profile-changed', refresh);
+  }, []);
   const [phase, setPhase] = useState<'idle' | 'play' | 'over'>('idle');
   const [left, setLeft] = useState(SECONDS);
   const [q, setQ] = useState<Q | null>(null);
@@ -125,6 +132,7 @@ export function DepartmentPage() {
             <div className="chal-submit">
               <input value={nick} maxLength={16} onChange={(e) => { setNick(e.target.value); if (sub !== 'sending') setSub('idle'); }} placeholder={ar ? 'اسمك (بيظهر في لوحة الشرف)' : 'Your name (shown on the leaderboard)'} />
               <button className="button" onClick={submit} disabled={nick.trim().length < 2 || sub === 'sending'}>{ar ? 'سجّل في لوحة الشرف' : 'Post to leaderboard'}</button>
+              {nick.trim().length < 2 && <small className="chal-submit-hint">{ar ? 'اكتب اسمك فوق الأول، وبعدها الزر بيشتغل.' : 'Type your name above first, then this button works.'}</small>}
               {sub === 'taken' && <small>{ar ? 'الاسم ده مأخوذ. جرب اسم تاني.' : 'That nickname is taken. Try another.'}</small>}
               {sub === 'badnick' && <small>{ar ? 'الاسم لازم 2 لـ 16 حرف أو رقم.' : 'Use 2 to 16 letters or numbers.'}</small>}
               {sub === 'limited' && <small>{ar ? 'حاولت كتير. جرب بعد شوية.' : 'Too many tries. Try again later.'}</small>}

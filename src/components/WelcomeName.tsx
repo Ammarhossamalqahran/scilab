@@ -73,7 +73,14 @@ export function WelcomeName() {
     setBusy(true); setRestoreErr('');
     const r = await restoreCode(name);
     setBusy(false);
-    if (r.ok) { try { window.localStorage.setItem(KEY, 'named'); } catch { /* ignored */ } window.location.reload(); return; }
+    if (r.ok) {
+      try { window.localStorage.setItem(KEY, 'named'); } catch { /* ignored */ }
+      // A reload would drop the identity the browser could not store, so with no storage the app is
+      // refreshed in place instead and the restored name and code stay for this page load.
+      if (r.persisted) window.location.reload();
+      else { window.dispatchEvent(new Event('scilab-profile-changed')); window.dispatchEvent(new Event('scilab-frame')); setOpen(false); }
+      return;
+    }
     setRestoreErr(r.reason === 'bad_code' ? (ar ? 'الكود غلط.' : 'That code is not right.') : r.reason === 'rate_limited' ? (ar ? 'محاولات كتير. جرب بعد شوية.' : 'Too many tries. Try again later.') : (ar ? 'ماقدرناش نوصل للسيرفر.' : 'Could not reach the server.'));
   }
   async function copy() { try { await navigator.clipboard.writeText(code); setCopied(true); } catch { /* select by hand */ } }

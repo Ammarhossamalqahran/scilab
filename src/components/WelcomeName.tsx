@@ -54,7 +54,8 @@ export function WelcomeName() {
     if (!made.ok && (made.reason === 'nick_taken' || made.reason === 'bad_nick')) { setMsg(made.reason === 'nick_taken' ? 'taken' : 'bad'); return; }
     saveNick(clean);
     try { window.localStorage.setItem(KEY, 'named'); } catch { /* ignored */ }
-    if (made.ok) { setCode(made.code); setStep('code'); } else setOpen(false); // server unreachable: name still saved, no code
+    // An existing player keeps the code they already have, so there is nothing new to show them.
+    if (made.ok && made.code) { setCode(made.code); setStep('code'); } else if (made.ok) setStep('photo'); else setOpen(false); // server unreachable: name still saved, no code
   }
   async function restore(e: React.FormEvent) {
     e.preventDefault();

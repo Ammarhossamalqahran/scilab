@@ -1,7 +1,7 @@
 import { specimens } from '../data/scientificData';
 import { specimenMedia } from '../data/specimenMedia';
 
-export const PROD_URL = 'https://scilab.amarhossam0000.workers.dev';
+export const PROD_URL = __SITE_URL__;
 // Most newer specimens only carry a generic template fact ("This is a single microscope field...").
 // The daily pick uses specimens with specific facts when there are enough of them.
 const isTemplate = (s: (typeof specimens)[number]) => s.facts.some((f) => /single microscope field/i.test(f.en));

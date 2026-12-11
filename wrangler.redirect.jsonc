@@ -1,0 +1,8 @@
+{
+  // The previous worker name. It only redirects to the new host; the site itself is deployed from
+  // wrangler.jsonc under the name mijharak.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "scilab",
+  "main": "worker/redirect.ts",
+  "compatibility_date": "2026-11-01"
+}

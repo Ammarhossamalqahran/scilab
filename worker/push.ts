@@ -4,7 +4,8 @@ import { takeAdminEvents } from './adminPush';
 // Web push reminders. No secrets are handled by hand: the Worker creates its own VAPID signing key
 // the first time it is needed and keeps it in D1. Pushes carry no payload, so the service worker
 // (public/sw.js) picks the teasing line itself. That also means no payload encryption is needed.
-const SUBJECT = 'https://scilab.amarhossam0000.workers.dev';
+import site from '../site.config.json';
+const SUBJECT = site.url;
 const MAX_SUBS = 20000;
 
 const json = (data: unknown, status = 200) =>

@@ -1445,6 +1445,7 @@ img[loading="lazy"], .specimen-thumbnail, .module-card-photo { background: color
 .chal-submit { display: grid; gap: 8px; max-width: 360px; margin: 12px auto; }
 .chal-submit input { min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; text-align: center; }
 .chal-submit small { color: var(--coral); }
+.chal-submit small.chal-submit-hint { color: var(--muted); }
 .chal-board { margin-top: 26px; }
 .chal-board-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .chal-board-head .chal-sub { margin: 0; }

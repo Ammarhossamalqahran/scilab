@@ -1,4 +1,5 @@
 // Challenge scores and badges kept only in this browser (localStorage). Nothing is sent anywhere.
+import { readStored, writeStored } from '../lib/sessionStore';
 export type Stats = { games: number; best: number; bestStreak: number; totalCorrect: number; recent: { score: number; at: number }[] };
 const key = 'scilab-challenge-stats';
 export const DOCTOR_SCORE = 120; // the target score on the site: "beat the Doctor"
@@ -6,7 +7,7 @@ const empty: Stats = { games: 0, best: 0, bestStreak: 0, totalCorrect: 0, recent
 
 export function readStats(): Stats {
   try {
-    const v = JSON.parse(window.localStorage.getItem(key) ?? 'null') as Partial<Stats> | null;
+    const v = JSON.parse(readStored(key) || 'null') as Partial<Stats> | null;
     if (!v || typeof v !== 'object') return { ...empty };
     const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
     return { games: n(v.games), best: n(v.best), bestStreak: n(v.bestStreak), totalCorrect: n(v.totalCorrect),
@@ -16,7 +17,7 @@ export function readStats(): Stats {
 export function recordGame(stats: Stats, score: number, streak: number, correct: number): Stats {
   const next: Stats = { games: stats.games + 1, best: Math.max(stats.best, score), bestStreak: Math.max(stats.bestStreak, streak), totalCorrect: stats.totalCorrect + correct,
     recent: [{ score, at: Date.now() }, ...stats.recent].slice(0, 5) };
-  try { window.localStorage.setItem(key, JSON.stringify(next)); } catch { /* kept for this session only */ }
+  writeStored(key, JSON.stringify(next)); // memory when the browser refuses storage, so the session still counts
   return next;
 }
 function readJson(k: string): Record<string, { right?: number; wrong?: number; streak?: number }> {

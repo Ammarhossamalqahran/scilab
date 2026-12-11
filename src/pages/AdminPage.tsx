@@ -172,18 +172,18 @@ export function AdminPage() {
             ))}
           </div>
           <h2>{ar ? `الشهر الحالي (${data.month})` : `This month (${data.month})`} <button className="quiet-button" onClick={() => copy(data.thisMonth)}>{ar ? 'نسخ' : 'Copy'}</button> <button className="quiet-button" onClick={() => void load()}>{ar ? 'تحديث' : 'Refresh'}</button></h2>
-          <table className="admin-table"><thead><tr><th>#</th><th>{ar ? 'الاسم' : 'Name'}</th><th>{ar ? 'أحسن نتيجة' : 'Best'}</th><th>{ar ? 'ألعاب' : 'Games'}</th><th>{ar ? 'آخر لعب' : 'Last played'}</th><th /></tr></thead>
-            <tbody>{data.thisMonth.map((r, i) => <tr key={`${r.nick}-${i}`}><td>{i + 1}</td><td>{r.nick}</td><td>{r.score}</td><td>{r.games}</td><td>{fmt(r.last_at)}</td><td>{msgBtn(r.nick)}</td></tr>)}</tbody></table>
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>#</th><th>{ar ? 'الاسم' : 'Name'}</th><th>{ar ? 'أحسن نتيجة' : 'Best'}</th><th>{ar ? 'ألعاب' : 'Games'}</th><th>{ar ? 'آخر لعب' : 'Last played'}</th><th /></tr></thead>
+            <tbody>{data.thisMonth.map((r, i) => <tr key={`${r.nick}-${i}`}><td>{i + 1}</td><td>{r.nick}</td><td>{r.score}</td><td>{r.games}</td><td>{fmt(r.last_at)}</td><td>{msgBtn(r.nick)}</td></tr>)}</tbody></table></div>
           {data.thisMonth.length === 0 && <p>{ar ? 'مفيش نتايج لسه.' : 'No scores yet.'}</p>}
           <h2>{ar ? 'أرشيف الشهور اللي فاتت (أعلى 50)' : 'Past months (top 50)'}</h2>
-          <table className="admin-table"><thead><tr><th>{ar ? 'الشهر' : 'Month'}</th><th>{ar ? 'الاسم' : 'Name'}</th><th>{ar ? 'النتيجة' : 'Score'}</th><th /></tr></thead>
-            <tbody>{data.archive.map((r, i) => <tr key={i}><td>{r.month}</td><td>{r.nick}</td><td>{r.score}</td><td>{msgBtn(r.nick)}</td></tr>)}</tbody></table>
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{ar ? 'الشهر' : 'Month'}</th><th>{ar ? 'الاسم' : 'Name'}</th><th>{ar ? 'النتيجة' : 'Score'}</th><th /></tr></thead>
+            <tbody>{data.archive.map((r, i) => <tr key={i}><td>{r.month}</td><td>{r.nick}</td><td>{r.score}</td><td>{msgBtn(r.nick)}</td></tr>)}</tbody></table></div>
           {data.archive.length === 0 && <p>{ar ? 'الأرشيف فاضي لحد أول مسح شهري.' : 'Empty until the first monthly wipe.'}</p>}
           {(data.messages?.length ?? 0) > 0 && (
             <>
               <h2>{ar ? 'الرسائل اللي اتبعتت' : 'Sent messages'}</h2>
-              <table className="admin-table"><thead><tr><th>{ar ? 'الاسم' : 'Name'}</th><th>{ar ? 'اتبعتت' : 'Sent'}</th><th>{ar ? 'اتشافت' : 'Seen'}</th></tr></thead>
-                <tbody>{data.messages!.map((m, i) => <tr key={i}><td>{m.nick}</td><td>{fmt(m.created)}</td><td>{m.seen_at ? fmt(m.seen_at) : (ar ? 'لسه' : 'not yet')}</td></tr>)}</tbody></table>
+              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{ar ? 'الاسم' : 'Name'}</th><th>{ar ? 'اتبعتت' : 'Sent'}</th><th>{ar ? 'اتشافت' : 'Seen'}</th></tr></thead>
+                <tbody>{data.messages!.map((m, i) => <tr key={i}><td>{m.nick}</td><td>{fmt(m.created)}</td><td>{m.seen_at ? fmt(m.seen_at) : (ar ? 'لسه' : 'not yet')}</td></tr>)}</tbody></table></div>
             </>
           )}
         </>

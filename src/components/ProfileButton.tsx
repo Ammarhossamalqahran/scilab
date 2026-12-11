@@ -91,7 +91,9 @@ export function ProfileButton() {
   return (
     <>
       <button type="button" className="profile-btn" onClick={show} aria-label={ar ? 'البروفايل' : 'Profile'} title={ar ? 'البروفايل' : 'Profile'}>
-        <FramedAvatar frame={frameId} id={avatar} photo={shown} size={44} full />
+        {/* The top bar is one row on a phone: a 44px frame with wings covered the theme button and
+            pushed the header into extra rows, so the bar keeps a plain 30px avatar. */}
+        <FramedAvatar frame={frameId} id={avatar} photo={shown} size={30} />
       </button>
       {open && (
         <div className="welcome-backdrop" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>

@@ -1,4 +1,4 @@
-// SciLab service worker: lets the site open offline after a first visit.
+// Mijharak service worker: lets the site open offline after a first visit.
 // App shell is cached on install; pages, scripts, fonts and photos are cached as they are used.
 // The 500 specimen photos (about 58 MB) are NOT preloaded, only the ones a student opens.
 const CACHE = 'scilab-v10';
@@ -113,23 +113,23 @@ self.addEventListener('push', (event) => {
         if (c.record) parts.push(ar ? 'رقم قياسي جديد: ' + c.record : 'New record: ' + c.record);
         if (c.user) parts.push(ar ? 'مستخدم جديد: ' + c.user : 'New user: ' + c.user);
         if (c.review) parts.push(ar ? 'محتاج موافقتك: ' + c.review : 'Needs approval: ' + c.review);
-        await show(ar ? 'SciLab · المالك' : 'SciLab · owner', parts.join(ar ? '، ' : ', ') || 'SciLab', 'scilab-admin', lang, '/admin');
+        await show(ar ? 'مجهرك · المالك' : 'مجهرك · owner', parts.join(ar ? '، ' : ', ') || 'مجهرك', 'scilab-admin', lang, '/admin');
       } else if (kind === 'winner') {
         // Private message: the notification never shows its text, only that one is waiting.
-        await show('SciLab', lang === 'ar' ? 'عندك رسالة خاصة من SciLab. افتح الموقع عشان تشوفها.' : 'You have a private message from SciLab. Open the site to read it.', 'scilab-winner', lang, '/');
+        await show('مجهرك', lang === 'ar' ? 'عندك رسالة خاصة من مجهرك. افتح الموقع عشان تشوفها.' : 'You have a private message from مجهرك. Open the site to read it.', 'scilab-winner', lang, '/');
       } else if (kind === 'unknown') {
-        await show('SciLab', lang === 'ar' ? 'فيه جديد في SciLab. افتح الموقع.' : 'There is something new in SciLab. Open the site.', 'scilab-news', lang, '/challenge');
+        await show('مجهرك', lang === 'ar' ? 'فيه جديد في مجهرك. افتح الموقع.' : 'There is something new in مجهرك. Open the site.', 'scilab-news', lang, '/challenge');
       } else if (kind === 'daily' && (await dueCount()) > 0) {
         // Missed slides are due for review: say so. The count comes from a list of times kept on this device only.
         const n = await dueCount();
-        await show(lang === 'ar' ? 'SciLab · مراجعة' : 'SciLab · review', lang === 'ar' ? `عندك ${n} شريحة غلطت فيها ووقت مراجعتها جه.` : `${n} slide${n === 1 ? '' : 's'} you missed ${n === 1 ? 'is' : 'are'} due for review.`, 'scilab-due', lang, '/study?scope=weak');
+        await show(lang === 'ar' ? 'مجهرك · مراجعة' : 'مجهرك · review', lang === 'ar' ? `عندك ${n} شريحة غلطت فيها ووقت مراجعتها جه.` : `${n} slide${n === 1 ? '' : 's'} you missed ${n === 1 ? 'is' : 'are'} due for review.`, 'scilab-due', lang, '/study?scope=weak');
       } else {
         const lines = (kind === 'monthly' ? MONTH_END : TEASE)[lang];
-        await show(kind === 'monthly' ? (lang === 'ar' ? 'SciLab · آخر يوم في الشهر' : 'SciLab · last day of the month') : (lang === 'ar' ? 'SciLab · تحدي اليوم' : 'SciLab · daily challenge'), lines[Math.floor(Math.random() * lines.length)], kind === 'monthly' ? 'scilab-month-end' : 'scilab-daily', lang, '/challenge');
+        await show(kind === 'monthly' ? (lang === 'ar' ? 'مجهرك · آخر يوم في الشهر' : 'مجهرك · last day of the month') : (lang === 'ar' ? 'مجهرك · تحدي اليوم' : 'مجهرك · daily challenge'), lines[Math.floor(Math.random() * lines.length)], kind === 'monthly' ? 'scilab-month-end' : 'scilab-daily', lang, '/challenge');
       }
     } catch (e) {
       // Last resort: plain text without options, so a notification is always shown.
-      await self.registration.showNotification('SciLab', { body: 'SciLab' });
+      await self.registration.showNotification('Mijharak', { body: 'Mijharak' });
     }
   })());
 });

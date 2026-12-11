@@ -1,7 +1,7 @@
 {
-  "name": "SciLab: virtual biology lab",
-  "short_name": "SciLab",
-  "description": "Virtual microscope, practical exams and labelled diagrams for biology students.",
+  "name": "مجهرك: مختبر أحياء افتراضي",
+  "short_name": "مجهرك",
+  "description": "مجهر افتراضي، امتحانات عملي ورسومات مسمّاة لطلبة الأحياء. Mijharak: virtual microscope, practical exams and labelled diagrams.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

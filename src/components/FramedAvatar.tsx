@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type ReactElement } from 'react';
 import { Avatar } from '../data/avatars';
 import { frameSpec, hueOf, type Metal } from '../data/frames';
 
-// Original frame artwork "Celestial Sigil" (SVG, drawn for SciLab, not based on any game's assets).
+// Original frame artwork "Celestial Sigil" (SVG, drawn for Mijharak, not based on any game's assets).
 // Tier (1..6) follows the frame's metal and decoration: a turning star, rune ring, comets, halo and shards are added as the tier rises.
 type Pal = { l: string; m: string; d: string; g: string; h: string };
 const PAL: Record<Metal, Pal> = {

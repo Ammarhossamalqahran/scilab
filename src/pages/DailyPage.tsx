@@ -22,7 +22,7 @@ export function DailyPage() {
     try {
       const blob = await renderShareCard({
         imageSrc: media.src, title: specimen.title, subtitle: specimen.subtitle, fact: specimen.facts[0], lang,
-        heading: ar ? 'عينة اليوم من SciLab' : 'SciLab specimen of the day', url: PROD_URL, dark: theme === 'dark',
+        heading: ar ? 'عينة اليوم من مجهرك' : 'Mijharak specimen of the day', url: PROD_URL, dark: theme === 'dark',
       });
       const file = new File([blob], `scilab-${specimen.id}.png`, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {

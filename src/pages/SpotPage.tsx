@@ -157,8 +157,8 @@ export function SpotPage() {
   const subjectLabel = subjects.find((s) => s.id === subject)?.[lang] ?? '';
   const modeLabel = examMode ? (ar ? 'امتحان' : 'Exam') : (ar ? 'تدريب' : 'Practice');
   const shareText = ar
-    ? `جبت ${score} من ${qs.length} في سبوت تيست ${subjectLabel} على SciLab. جرّب انت: ${PROD_URL}/spot`
-    : `I scored ${score} of ${qs.length} in the ${subjectLabel} spot test on SciLab. Try it: ${PROD_URL}/spot`;
+    ? `جبت ${score} من ${qs.length} في سبوت تيست ${subjectLabel} على مجهرك. جرّب انت: ${PROD_URL}/spot`
+    : `I scored ${score} of ${qs.length} in the ${subjectLabel} spot test on Mijharak. Try it: ${PROD_URL}/spot`;
 
   async function shareResult() {
     setCardBusy(true); setCardError(false);

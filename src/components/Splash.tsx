@@ -17,7 +17,7 @@ export function Splash() {
 
   if (phase === 'gone') return null;
   return (
-    <div className={phase === 'fade' ? 'splash splash--fade' : 'splash'} role="status" aria-label="Loading SciLab">
+    <div className={phase === 'fade' ? 'splash splash--fade' : 'splash'} role="status" aria-label="Loading Mijharak">
       <div className="splash-orbit">
         <svg className="splash-ring" viewBox="0 0 200 200" aria-hidden="true">
           <circle cx="100" cy="100" r="92" fill="none" stroke="#d9d6c8" strokeWidth="3" />

@@ -31,7 +31,7 @@ export function SchemaStudyPage() {
 
   useEffect(() => {
     if (!diagram) return;
-    document.title = `${diagram.title[lang]} | SciLab`;
+    document.title = `${diagram.title[lang]} | ${lang === 'ar' ? 'مجهرك' : 'Mijharak'}`;
   }, [diagram, lang]);
 
   useEffect(() => {
@@ -87,7 +87,7 @@ export function SchemaStudyPage() {
           <p className="page-intro">{diagram.summary[lang]}</p>
         </div>
         <div className="module-head-actions">
-          <ShareButton path={`/schemas/${diagram.id}`} title={`${diagram.title[lang]} | SciLab`} />
+          <ShareButton path={`/schemas/${diagram.id}`} title={`${diagram.title[lang]} | ${lang === 'ar' ? 'مجهرك' : 'Mijharak'}`} />
           <button type="button" className="button button-outline source-trigger" onClick={() => setShowReferences(true)}><span>◈</span>{t('sourcesLabel')}</button>
         </div>
       </div>

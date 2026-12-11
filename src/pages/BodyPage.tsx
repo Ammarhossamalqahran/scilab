@@ -341,7 +341,7 @@ export function BodyPage() {
       <p className="body3d-credit">
         {ar ? 'النماذج: ' : 'Models: '}<a href="https://www.z-anatomy.com/" target="_blank" rel="noreferrer">Z-Anatomy</a>, CC BY-SA 4.0
         {ar ? ' (الكليتان من ' : ' (the two kidneys from '}<a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noreferrer">BodyParts3D</a>, © The Database Center for Life Science, CC BY 4.0)
-        {ar ? '. اتبسّطت للويب في SciLab، والملفات المحوّلة بترخيص CC BY-SA 4.0. الأوصاف من ويكيبيديا (CC BY-SA 4.0)، والعربي محتاج مراجعة متخصص. للمذاكرة بس، شكل تقريبي مش بديل للأطلس التشريحي.' : '. Simplified for the web by SciLab; the converted files are shared under CC BY-SA 4.0. Descriptions are Wikipedia lead extracts (CC BY-SA 4.0); the Arabic needs specialist review. Study aid only: an approximate model, not a replacement for an anatomy atlas.'}
+        {ar ? '. اتبسّطت للويب في مجهرك، والملفات المحوّلة بترخيص CC BY-SA 4.0. الأوصاف من ويكيبيديا (CC BY-SA 4.0)، والعربي محتاج مراجعة متخصص. للمذاكرة بس، شكل تقريبي مش بديل للأطلس التشريحي.' : '. Simplified for the web by Mijharak; the converted files are shared under CC BY-SA 4.0. Descriptions are Wikipedia lead extracts (CC BY-SA 4.0); the Arabic needs specialist review. Study aid only: an approximate model, not a replacement for an anatomy atlas.'}
       </p>
     </section>
   );

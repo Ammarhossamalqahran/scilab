@@ -97,11 +97,11 @@ const lookChips: { en: string; ar: string }[] = [
 // A chip word must match as a whole word (English) or at the start of a word (Arabic), so "red" does not match "stored" or "ground" matches "round".
 function lookTest(hay: string, word: string, lang: string) { const w = normalizeSearch(word); return (lang === 'ar' ? new RegExp(`(^|[^\\p{L}])${w}`, 'u') : new RegExp(`(^|[^\\p{L}])${w}(s|es|ed)?($|[^\\p{L}])`, 'u')).test(hay); }
 
-export function MicroscopePage() {
+export function MicroscopePage({ specimenId }: { specimenId?: string } = {}) {
   const { locale, t } = usePreferences();
   const lang = locale;
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedSpecimen = specimens.find((sample) => sample.id === searchParams.get('slide'));
+  const requestedSpecimen = specimens.find((sample) => sample.id === (specimenId ?? searchParams.get('slide')));
   const [department, setDepartment] = useState<DepartmentId>(requestedSpecimen?.department ?? 'histology');
   const availableSpecimens = useMemo(() => specimens.filter((sample) => sample.department === department).sort((a, b) => a.title[lang].localeCompare(b.title[lang], lang)), [department, lang]);
   const [selectedByDepartment, setSelectedByDepartment] = useState<Record<DepartmentId, string>>({

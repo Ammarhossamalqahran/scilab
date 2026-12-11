@@ -6,6 +6,7 @@ import { Splash } from '../components/Splash';
 import { AppShell } from '../components/AppShell';
 import { HomePage } from '../pages/HomePage';
 import { MicroscopePage } from '../pages/MicroscopePage';
+import { SpecimenPage } from '../pages/SpecimenPage';
 import { ExamPage } from '../pages/ExamPage';
 import { StudyPage } from '../pages/StudyPage';
 import { DailyPage } from '../pages/DailyPage';
@@ -38,6 +39,7 @@ export function App() {
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
         <Route path="microscope" element={<MicroscopePage />} />
+        <Route path="specimen/:specimenId" element={<SpecimenPage />} />
         <Route path="exams" element={<ExamPage />} />
         <Route path="study" element={<StudyPage />} />
         <Route path="plan" element={<Suspense fallback={null}><PlanPage /></Suspense>} />

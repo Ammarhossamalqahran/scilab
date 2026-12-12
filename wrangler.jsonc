@@ -15,6 +15,7 @@
   // failure (code 10072, Workers Free caps cron triggers at 5 per account) came from the retired scilab
   // worker still holding these same three schedules; those duplicates were removed on 2026-12-12, so
   // this worker owns all three and the account sits at 3 of 5.
+  // Verified 2026-12-12: a push to main deploys through Workers Builds and the three crons stay applied.
   //   0 16 * * *     daily push reminder at 16:00 UTC (6 pm Cairo in winter, 7 pm in summer)
   //   0 3 1 * *      leaderboard wiped on the 1st of each month at 03:00 UTC
   //   0 18 28-31 * * month-end teaser push at 18:00 UTC on the last day

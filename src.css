@@ -7,7 +7,7 @@
   text-rendering: optimizeLegibility;
   --bg: #eef0e9;
   /* Auto-deploy check: an unused custom property, so the CSS bundle hash changes without any visual effect. */
-  --build-check: 2026-12-12;
+  --build-check: 2026-12-12-b;
   --surface: #f8f9f4;
   --surface-raised: #fff;
   --surface-hover: #e6ece5;

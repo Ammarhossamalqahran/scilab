@@ -1935,3 +1935,16 @@ body:has(.welcome-backdrop) .feedback-fab,
 body:has(.modal-backdrop) .feedback-fab,
 body:has(.feedback-backdrop) .feedback-fab,
 body:has(.slide-picker-backdrop) .feedback-fab { display: none; }
+
+/* The specimen list itself: slide titles were 10px bold and their subtitles 9px,
+   which is the text a student actually reads when choosing a slide. */
+.microscope-page .specimen-pick-button b { font-size: 14px; }
+.microscope-page .specimen-pick-button small { margin-top: 2px; font-size: 12px; }
+.microscope-page .specimen-pick-button { min-height: 56px; grid-template-columns: 46px minmax(0, 1fr) 7px; }
+.microscope-page .view-status-line span { font-size: 12px; }
+.microscope-page .canvas-overlay, .microscope-page .canvas-overlay span { font-size: 11px; }
+.microscope-page .clinical-note small,
+.microscope-page .stain-option small,
+.microscope-page .look-chips small,
+.microscope-page .objective-button span,
+.microscope-page .digital-stain-tag { font-size: 12px; }

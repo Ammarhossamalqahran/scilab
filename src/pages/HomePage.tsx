@@ -19,7 +19,8 @@ function ArrowMark() {
 export function HomePage() {
   const { t, locale } = usePreferences();
   const isArabic = locale === 'ar';
-  const slideCount = new Intl.NumberFormat(isArabic ? 'ar-EG' : 'en-US').format(specimens.length);
+  // One numeral system across the site: Latin digits, the same as the timers, scores and counts.
+  const slideCount = new Intl.NumberFormat('en-US').format(specimens.length);
 
   return (
     <div className="page page-home">

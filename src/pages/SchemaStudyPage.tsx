@@ -103,6 +103,15 @@ export function SchemaStudyPage() {
       <div className="schema-study-grid">
         <section className="diagram-stage-panel">
           <div className="diagram-stage-top"><span><i className="live-indicator" />{mode === 'exam' ? t('examMode') : t('studyMode')}</span><span>{diagram.photo ? `PHOTO: ${diagram.photo.author} · ${diagram.photo.license}` : t('vectorSchemaScale')}</span></div>
+          {mode === 'exam' && (
+            <div className={`plate-feedback${grade ? ` is-${grade}` : ''}`} role="status" aria-live="polite">
+              {grade === 'correct'
+                ? <><b aria-hidden="true">✓</b><span>{t('correct')}</span></>
+                : grade === 'wrong'
+                  ? <><b aria-hidden="true">×</b><span>{t('tryAgain')}</span></>
+                  : <span>{lang === 'ar' ? 'دوس على الجزء الصح في الرسم، أو اكتب اسمه تحت.' : 'Tap the right part on the plate, or type its name below.'}</span>}
+            </div>
+          )}
           <DiagramArtwork diagram={diagram} activeId={mode === 'study' ? selectedId : undefined} examMode={mode === 'exam'} onSelect={handleTargetSelect} />
           <div className="diagram-stage-bottom"><span>{diagram.photo ? <a href={diagram.photo.sourceUrl} target="_blank" rel="noreferrer">{diagram.photo.title} ↗</a> : 'FACULTY OF SCIENCE · LEARNING ATLAS'}</span><span>{diagram.disclaimer[lang]}</span></div>
         </section>

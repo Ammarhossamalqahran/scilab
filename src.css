@@ -1831,3 +1831,107 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
    half out of the circle and the body filled it. Cover fills the circle, the focal point sits a
    little above centre where a face normally is, and the image is round on its own as well. */
 .framed-avatar-img { object-fit: cover; object-position: 50% 30%; border-radius: 50%; }
+
+/* =========================================================================
+   QA pass, 14 Dec 2026
+   ========================================================================= */
+
+/* --- Phone header: one row ------------------------------------------------
+   The bar used to wrap: brand on one row, then the profile, install, offline,
+   language, theme and menu controls over three more rows, 171px in all, sticky
+   on every page. It is now a single 56px row. Install and Offline keep their
+   icons (no words) so every control is still one tap away. */
+@media (max-width: 620px) {
+  .topbar { height: 56px; min-height: 0; flex-wrap: nowrap; row-gap: 0; padding: 0 12px; gap: 8px; }
+  .brand-lockup { min-width: 0; gap: 8px; }
+  .brand-subtitle { display: none; }
+  .topbar-tools { flex-wrap: nowrap; gap: 2px; margin-inline-start: auto; min-width: 0; }
+  .topbar-tools .install-button { min-width: 44px; justify-content: center; padding: 0; border: 0; }
+  .topbar-tools .install-label { display: none; }
+  .topbar-tools .language-button { min-width: 44px; padding: 0 6px; font-size: 12px; }
+  .topbar .profile-btn { margin-inline: 0; }
+  .app-shell.on-microscope .topbar { height: 52px; }
+  .remind-banner { padding: 10px 12px; }
+  .remind-banner p { margin-bottom: 6px; font-size: 13px; line-height: 1.55; }
+  .remind-actions { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .remind-actions .quiet-button { flex: 0 0 auto; min-height: 40px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+}
+@media (max-width: 400px) {
+  .topbar .brand-copy { display: none; }
+}
+
+/* --- Slide picker: searchable, and it opens on the department you are in --- */
+.slide-picker-field { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+.slide-picker-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.slide-picker-value { display: grid; min-width: 0; }
+.slide-picker-value b { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.slide-picker-value small { color: var(--muted); font-size: 12px; }
+.slide-picker-trigger svg { flex: 0 0 18px; width: 18px; height: 18px; margin-inline-start: auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.slide-picker-backdrop { position: fixed; inset: 0; z-index: 220; display: flex; padding: 12px; background: rgba(4, 8, 6, .6); backdrop-filter: blur(4px); }
+.slide-picker-card { display: flex; flex-direction: column; gap: 10px; width: min(560px, 100%); max-height: 100%; margin: auto; padding: 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface-raised); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .4); }
+.slide-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
+.slide-picker-close { width: 44px; height: 44px; font-size: 22px; line-height: 1; }
+.slide-picker-card input[type="search"] { min-height: 46px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 16px; }
+.slide-picker-scope { display: flex; gap: 8px; }
+.slide-picker-scope button { flex: 1 1 0; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--ink-soft); font: inherit; font-size: 13px; cursor: pointer; }
+.slide-picker-scope button.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink); font-weight: 600; }
+.slide-picker-scope b { font-weight: 600; opacity: .75; }
+.slide-picker-count { margin: 0; color: var(--muted); font-size: 12px; }
+.slide-picker-list { display: grid; gap: 6px; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.slide-picker-list button { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.slide-picker-list button.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.slide-picker-list img { width: 46px; height: 40px; border-radius: 4px; background: #000; object-fit: cover; }
+.slide-picker-list span { display: grid; min-width: 0; }
+.slide-picker-list b { font-size: 14px; font-weight: 600; }
+.slide-picker-list small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; }
+.slide-picker-list i { color: var(--accent); font-style: normal; font-weight: 700; }
+.slide-picker-empty { margin: 8px 0; color: var(--muted); font-size: 14px; }
+.slide-picker-more { min-height: 44px; border: 1px solid var(--line-strong); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+
+/* --- Schema exam: feedback next to the plate ------------------------------ */
+.diagram-pin { touch-action: manipulation; }
+.plate-feedback { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink-soft); font-size: 14px; font-weight: 600; line-height: 1.45; }
+.plate-feedback b { font-size: 17px; line-height: 1; }
+.plate-feedback.is-correct { border-color: #2f7d59; background: color-mix(in srgb, #2f7d59 14%, transparent); color: #1f6b4a; }
+.plate-feedback.is-wrong { border-color: #b3492f; background: color-mix(in srgb, #b3492f 14%, transparent); color: #9c3a22; }
+:root[data-theme="dark"] .plate-feedback.is-correct { color: #8fe3b6; }
+:root[data-theme="dark"] .plate-feedback.is-wrong { color: #f0a48d; }
+
+/* --- Readable minimums ---------------------------------------------------
+   Labels sat at 9-10px and the microscope's slider track was 4px. Nothing a
+   student has to read or drag stays under 12px, and the search box is 16px so
+   iOS stops zooming the page when it takes focus. */
+.microscope-page small,
+.microscope-page .specimen-count,
+.microscope-page .photo-credit,
+.microscope-page .view-status-line,
+.microscope-page .range-label,
+.microscope-page .canvas-overlay,
+.microscope-page .stain-preview-disclaimer { font-size: 12px; line-height: 1.5; }
+.microscope-page .specimen-search-wrap { min-height: 44px; }
+.microscope-page .specimen-search-wrap input { font-size: 16px; }
+.microscope-page .subcategory-filter { font-size: 13px; }
+.microscope-page .subcategory-filter select { min-height: 44px; font-size: 14px; }
+.microscope-page .range-label { font-size: 13px; }
+.microscope-page .range-control input[type="range"] { height: 8px; }
+.microscope-page .range-control input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; }
+.microscope-page .range-control input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+.exam-page small,
+.exam-page .compare-selectors label,
+.exam-page .exam-field-label,
+.exam-page .exam-panel-label,
+.exam-page .notebook-save-note { font-size: 12px; line-height: 1.5; }
+.exam-page .exam-field-label select { min-height: 44px; font-size: 14px; }
+
+/* --- Timed rounds: the floating note chip must not sit on the answers ----- */
+.chal-options { padding-bottom: 6px; }
+@media (max-width: 720px) {
+  body.timed-round .feedback-fab { display: none; }
+}
+
+/* The note chip also painted over open dialogs, because it sat in a different
+   stacking context. No chip while any dialog is open. */
+body:has(.welcome-backdrop) .feedback-fab,
+body:has(.modal-backdrop) .feedback-fab,
+body:has(.feedback-backdrop) .feedback-fab,
+body:has(.slide-picker-backdrop) .feedback-fab { display: none; }

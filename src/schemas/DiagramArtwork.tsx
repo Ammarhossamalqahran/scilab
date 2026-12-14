@@ -1,4 +1,4 @@
-import type { PointerEvent } from 'react';
+import { useRef, type MouseEvent as ReactMouseEvent, type PointerEvent } from 'react';
 import type { DiagramStructure, ScientificDiagram } from '../data/diagramData';
 import { usePreferences } from '../app/PreferencesContext';
 
@@ -111,10 +111,34 @@ export function DiagramArtwork({ diagram, activeId, examMode = false, compact = 
   const { locale } = usePreferences();
   const lang = locale;
   const gridId = `${diagram.id}-grid`;
+  const svgRef = useRef<SVGSVGElement>(null);
   function select(id: string) { onSelect?.(id); }
+
+  // A pin is a few pixels across on a phone. Tapping anywhere near a pin picks the nearest one, so the
+  // whole area around a structure answers instead of a 11px dot.
+  function pinPoint(structure: { x: number; y: number }) {
+    return { x: structure.x * 9, y: diagram.photo ? structure.y * 5.76 - 8 : structure.y * 5.6 };
+  }
+  function handlePlateClick(event: ReactMouseEvent<SVGSVGElement>) {
+    if (!onSelect || compact) return;
+    const svg = svgRef.current;
+    if (!svg) return;
+    const box = svg.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const px = ((event.clientX - box.left) / box.width) * 900;
+    const py = ((event.clientY - box.top) / box.height) * 560;
+    let nearest: { id: string; distance: number } | null = null;
+    for (const structure of diagram.structures) {
+      const point = pinPoint(structure);
+      const distance = Math.hypot(px - point.x, py - point.y);
+      if (!nearest || distance < nearest.distance) nearest = { id: structure.id, distance };
+    }
+    if (nearest && nearest.distance <= 110) select(nearest.id);
+  }
+
   return (
     <div className={`diagram-artwork${compact ? ' diagram-artwork--compact' : ''}${examMode ? ' is-exam' : ''}`}>
-      <svg className="scientific-svg" viewBox="0 0 900 560" role="group" aria-label={diagram.title[lang]}>
+      <svg ref={svgRef} className="scientific-svg" viewBox="0 0 900 560" role="group" aria-label={diagram.title[lang]} onClick={handlePlateClick}>
         <defs>
           <pattern id={gridId} width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0v28" fill="none" stroke="rgba(168,197,178,.075)" strokeWidth="1" /></pattern>
           <radialGradient id={`${diagram.id}-wash`}><stop offset="0" stopColor="#294038" stopOpacity=".52" /><stop offset="1" stopColor="#111915" stopOpacity="0" /></radialGradient>
@@ -124,15 +148,17 @@ export function DiagramArtwork({ diagram, activeId, examMode = false, compact = 
         <ellipse cx="450" cy="280" rx="390" ry="250" fill={`url(#${diagram.id}-wash)`} />
         {diagram.photo ? <image href={diagram.photo.src} x="0" y="-8" width="900" height="576" preserveAspectRatio="none" /> : <PlateBase diagram={diagram} />}
         {diagram.structures.map((structure, index) => {
-          const x = structure.x * 9; const y = diagram.photo ? structure.y * 5.76 - 8 : structure.y * 5.6;
+          const { x, y } = pinPoint(structure);
           const active = activeId === structure.id;
           const accent = active ? '#7bdec3' : '#b7c5bb';
           const label = examMode ? (lang === 'ar' ? 'تركيب مخفي' : 'Hidden structure') : structure.name[lang];
           const handlePointerDown = (event: PointerEvent<SVGGElement>) => event.stopPropagation();
+          // The pin's own click stops here so the plate's nearest-pin handler does not answer the same tap twice.
+          const handleClick = (event: ReactMouseEvent<SVGGElement>) => { event.stopPropagation(); select(structure.id); };
           return (
-            <g key={structure.id} className={`diagram-pin${active ? ' is-active' : ''}`} onPointerDown={handlePointerDown} onPointerEnter={() => { if (!examMode) select(structure.id); }} onFocus={() => { if (!examMode) select(structure.id); }} onClick={() => select(structure.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(structure.id); } }} role="button" tabIndex={0} aria-label={label} aria-pressed={active}>
-              <circle cx={x} cy={y} r={active ? 18 : 14} fill={active ? 'rgba(123,222,195,.22)' : 'rgba(14,23,18,.72)'} stroke={accent} strokeWidth={active ? 2.2 : 1.2} />
-              <circle cx={x} cy={y} r="3" fill={accent} />
+            <g key={structure.id} className={`diagram-pin${active ? ' is-active' : ''}`} onPointerDown={handlePointerDown} onPointerEnter={() => { if (!examMode) select(structure.id); }} onFocus={() => { if (!examMode) select(structure.id); }} onClick={handleClick} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(structure.id); } }} role="button" tabIndex={0} aria-label={label} aria-pressed={active}>
+              <circle cx={x} cy={y} r={active ? 21 : 17} fill={active ? 'rgba(123,222,195,.22)' : 'rgba(14,23,18,.72)'} stroke={accent} strokeWidth={active ? 2.4 : 1.4} />
+              <circle cx={x} cy={y} r="3.5" fill={accent} />
               {!compact && !examMode && <text x={x + 16} y={y - 12} className="diagram-index-text">{String(index + 1).padStart(2, '0')}</text>}
             </g>
           );

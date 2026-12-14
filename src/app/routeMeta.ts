@@ -23,7 +23,7 @@ export const routeMeta: Record<RouteKey, { en: Meta; ar: Meta }> = {
   },
   path: {
     en: { title: 'Study path in 7 days | Mijharak', description: 'Pick your subject and unit and get its slides split over seven days before the practical, with a done mark for each day.' },
-    ar: { title: 'مسار المادة في ٧ أيام | مجهرك', description: 'اختار مادتك والوحدة، وخد شرائحها مقسمة على ٧ أيام قبل العملي، مع علامة لكل يوم خلصته.' },
+    ar: { title: 'مسار المادة في 7 أيام | مجهرك', description: 'اختار مادتك والوحدة، وخد شرائحها مقسمة على 7 أيام قبل العملي، مع علامة لكل يوم خلصته.' },
   },
   plan: {
     en: { title: 'Study plan from your notes | Mijharak', description: 'Paste your notes and get a day-by-day list of matching slides. Nothing is saved.' },

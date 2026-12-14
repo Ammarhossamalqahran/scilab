@@ -16,6 +16,7 @@ import { resetSyncedProgress } from '../data/progressSync';
 import { readProgress, recordAnswer, saveProgress, saveProgressLocal, totals, weakPoints, type Progress } from '../data/examProgress';
 import { MicroscopeCanvas } from '../microscope/MicroscopeCanvas';
 import { DiagramArtwork } from '../schemas/DiagramArtwork';
+import { SlidePicker } from '../components/SlidePicker';
 
 type Station = 'identify' | 'compare' | 'prepare' | 'notebook' | 'schemas';
 type ExamQuestion = { specimenId: string; choices: string[] };
@@ -130,7 +131,7 @@ export function ExamPage() {
 
   const copy = lang === 'ar' ? {
     eyebrow: 'تدريب وامتحانات عملي الأحياء',
-    stations: { identify: 'تعرّف على عينة', compare: 'قارن الشرائح', prepare: 'تجهيز الشريحة', notebook: 'دفتر المعمل', schemas: 'رسومات الاسكيما' },
+    stations: { identify: 'اتعرّف على عينة', compare: 'قارن الشرائح', prepare: 'تجهيز الشريحة', notebook: 'دفتر المعمل', schemas: 'رسومات الاسكيما' },
     identifyTitle: 'امتحان التعرف على العينات',
     identifyDescription: 'افحص الصورة في مجال المجهر واختار اسم العينة من غير ما يظهر الحل قبل إجابتك.',
     startQuestion: 'ابدأ سؤال عشوائي',
@@ -319,7 +320,7 @@ export function ExamPage() {
 
       {station === 'compare' && <section className="exam-station-content">
         <div className="exam-section-heading"><div><div className="eyebrow">{copy.stations.compare}</div><h2>{copy.compareTitle}</h2><p>{copy.comparePrompt}</p></div><div className="exam-heading-actions"><button type="button" className="button button-outline" onClick={randomizePair}>{copy.randomPair}</button><button type="button" className="button button-outline" onClick={() => setCompareBlind((current) => !current)}>{compareBlind ? copy.showNames : copy.hideNames}</button></div></div>
-        <div className="compare-selectors">{compareBlind ? (<><label><span>{copy.slideA}</span><b>{lang === 'ar' ? 'الاسم مخفي' : 'Name hidden'}</b></label><label><span>{copy.slideB}</span><b>{lang === 'ar' ? 'الاسم مخفي' : 'Name hidden'}</b></label></>) : (<><label><span>{copy.slideA}</span><select value={compareAId} onChange={(event) => changeCompareA(event.target.value)}>{specimens.map((sample) => <option key={sample.id} value={sample.id}>{sample.title[lang]}</option>)}</select></label><label><span>{copy.slideB}</span><select value={compareBId} onChange={(event) => changeCompareB(event.target.value)}>{specimens.map((sample) => <option key={sample.id} value={sample.id}>{sample.title[lang]}</option>)}</select></label></>)}</div>
+        <div className="compare-selectors">{compareBlind ? (<><label><span>{copy.slideA}</span><b>{lang === 'ar' ? 'الاسم مخفي' : 'Name hidden'}</b></label><label><span>{copy.slideB}</span><b>{lang === 'ar' ? 'الاسم مخفي' : 'Name hidden'}</b></label></>) : (<><div className="slide-picker-field"><span>{copy.slideA}</span><SlidePicker label={copy.slideA} value={compareAId} onChange={changeCompareA} scope={compareA.department} /></div><div className="slide-picker-field"><span>{copy.slideB}</span><SlidePicker label={copy.slideB} value={compareBId} onChange={changeCompareB} scope={compareA.department} /></div></>)}</div>
         <div className="exam-compare-grid">{[{ sample: compareA, label: copy.slideA }, { sample: compareB, label: copy.slideB }].map(({ sample, label }) => <figure className="exam-compare-card" key={sample.id}><div className="exam-compare-label"><span>{label}</span><b>{compareBlind ? (lang === 'ar' ? 'الاسم مخفي' : 'Identity hidden') : sample.title[lang]}</b></div><div className="exam-image-field"><img src={specimenMedia[sample.id]?.src} alt={compareBlind ? label : sample.title[lang]} loading="lazy" /></div><figcaption>{compareBlind ? (lang === 'ar' ? 'ركز على شكل الخلايا وتوزيعها.' : 'Focus on cell shape and distribution.') : sample.subtitle[lang]}</figcaption></figure>)}</div>
         <label className="exam-note-field"><span>{copy.comparisonNote}</span><textarea value={notebook[compareNoteKey] ?? ''} onChange={(event) => setNotebookText(compareNoteKey, event.target.value)} placeholder={copy.comparePlaceholder} /></label>
       </section>}
@@ -338,7 +339,7 @@ export function ExamPage() {
 
       {station === 'notebook' && <section className="exam-station-content">
         <div className="exam-section-heading"><div><div className="eyebrow">{copy.stations.notebook}</div><h2>{copy.notebookTitle}</h2><p>{copy.notebookDescription}</p></div><div className="notebook-actions"><button type="button" className="button button-outline" onClick={exportNotebook}>{copy.exportNotes}</button><button type="button" className="button button-outline" onClick={() => window.print()}>{copy.printNotes}</button></div></div><PrintNotes notes={notebook} lang={lang} comparisonKey={compareNoteKey} comparisonTitle={copy.comparisonNote} title={copy.notebookTitle} />
-        <div className="notebook-paper"><label className="exam-field-label"><span>{copy.chooseNoteSlide}</span><select value={notebookSpecimenId} onChange={(event) => setNotebookSpecimenId(event.target.value)}>{specimens.map((sample) => <option key={sample.id} value={sample.id}>{sample.title[lang]}</option>)}</select></label><div className="notebook-entry-head"><img src={specimenMedia[notebookSpecimenId]?.src} alt="" /><div><span>{lang === 'ar' ? 'شريحة عملية' : 'PRACTICAL SLIDE'}</span><h3>{notebookSpecimen.title[lang]}</h3><small>{notebookSpecimen.subtitle[lang]}</small></div></div><label className="exam-note-field"><span>{lang === 'ar' ? 'ملاحظات الشريحة' : 'SLIDE OBSERVATIONS'}</span><textarea value={notebook[notebookSpecimenId] ?? ''} onChange={(event) => setNotebookText(notebookSpecimenId, event.target.value)} placeholder={copy.notePlaceholder} /></label><p className="notebook-save-note">✓ {copy.noteSaved}</p></div>
+        <div className="notebook-paper"><div className="exam-field-label"><span>{copy.chooseNoteSlide}</span><SlidePicker label={copy.chooseNoteSlide} value={notebookSpecimenId} onChange={setNotebookSpecimenId} scope={notebookSpecimen.department} /></div><div className="notebook-entry-head"><img src={specimenMedia[notebookSpecimenId]?.src} alt="" /><div><span>{lang === 'ar' ? 'شريحة عملية' : 'PRACTICAL SLIDE'}</span><h3>{notebookSpecimen.title[lang]}</h3><small>{notebookSpecimen.subtitle[lang]}</small></div></div><label className="exam-note-field"><span>{lang === 'ar' ? 'ملاحظات الشريحة' : 'SLIDE OBSERVATIONS'}</span><textarea value={notebook[notebookSpecimenId] ?? ''} onChange={(event) => setNotebookText(notebookSpecimenId, event.target.value)} placeholder={copy.notePlaceholder} /></label><p className="notebook-save-note">✓ {copy.noteSaved}</p></div>
       </section>}
 
       {station === 'schemas' && <section className="exam-station-content">

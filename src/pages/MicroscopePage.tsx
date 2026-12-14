@@ -13,18 +13,8 @@ import { clinicalNotes } from '../data/clinicalNotes';
 import { plantNotes } from '../data/plantNotes';
 import { animalNotes } from '../data/animalNotes';
 import { inSubcategory, subcategoryOptions } from '../data/subcategories';
+import { departmentCounts, departmentLabel, departments, totalSlides } from '../data/departments';
 
-const departments: { id: DepartmentId; label: { en: string; ar: string } }[] = [
-  { id: 'hematology', label: { en: 'Blood cells', ar: 'خلايا الدم' } },
-  { id: 'histology', label: { en: 'Tissues', ar: 'الأنسجة' } },
-  { id: 'microbiology', label: { en: 'Microorganisms', ar: 'كائنات دقيقة' } },
-  { id: 'parasitology', label: { en: 'Parasitology', ar: 'طفيليات' } },
-  { id: 'botany', label: { en: 'Plant slides', ar: 'شرائح نباتية' } },
-  { id: 'aquatic-life', label: { en: 'Freshwater life', ar: 'كائنات المياه العذبة' } },
-  { id: 'zoology', label: { en: 'Zoology', ar: 'علم الحيوان' } },
-  { id: 'genetics', label: { en: 'Cell division & genetics', ar: 'الانقسام الخلوي والوراثة' } },
-];
-const departmentCounts = departments.reduce<Record<string, number>>((acc, item) => { acc[item.id] = specimens.filter((sample) => sample.department === item.id).length; return acc; }, {});
 const zoomOrder: (4 | 10 | 40 | 100)[] = [4, 10, 40, 100];
 const objectives: { value: 4 | 10 | 40 | 100; en: string; ar: string }[] = [
   { value: 4, en: 'Scanning', ar: 'مسح' },
@@ -362,7 +352,7 @@ export function MicroscopePage({ specimenId }: { specimenId?: string } = {}) {
             </section>
 
             <section className="control-section specimen-control-section">
-              <div className="control-section-title control-section-title--split"><h3>{t('selectSpecimen')}</h3><small className="specimen-count">{filteredSpecimens.length} / {searching ? specimens.length : availableSpecimens.length} {t('samplesCount')}{searching ? (lang === 'ar' ? ' (كل الأقسام)' : ' (all departments)') : ''}</small></div>
+              <div className="control-section-title control-section-title--split"><h3>{t('selectSpecimen')}</h3><small className="specimen-count">{searching ? (lang === 'ar' ? `${filteredSpecimens.length} من ${totalSlides.toLocaleString('en-US')} شريحة (كل الأقسام)` : `${filteredSpecimens.length} of ${totalSlides.toLocaleString('en-US')} slides (all departments)`) : (lang === 'ar' ? `${departmentLabel(department, lang)}: ${filteredSpecimens.length} من ${totalSlides.toLocaleString('en-US')} شريحة` : `${departmentLabel(department, lang)}: ${filteredSpecimens.length} of ${totalSlides.toLocaleString('en-US')} slides`)}</small></div>
               <div className="specimen-tools">
                 <label className="specimen-search-wrap">
                   <span className="sr-only">{t('searchSamples')}</span>
@@ -383,7 +373,7 @@ export function MicroscopePage({ specimenId }: { specimenId?: string } = {}) {
                 <label className="subcategory-filter">
                   <span>{lang === 'ar' ? 'التصنيف' : 'Category'}</span>
                   <select value={subcategory} onChange={(event) => setSubcategory(event.target.value)}>
-                    <option value="all">{lang === 'ar' ? `كل الشرائح (${availableSpecimens.length})` : `All slides (${availableSpecimens.length})`}</option>
+                    <option value="all">{lang === 'ar' ? `كل شرائح القسم (${availableSpecimens.length})` : `All slides in this department (${availableSpecimens.length})`}</option>
                     {subcategoryChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.label[lang]} ({choice.count})</option>)}
                   </select>
                 </label>

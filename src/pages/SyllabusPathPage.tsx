@@ -93,10 +93,10 @@ export function SyllabusPathPage() {
   return (
     <div className="page page-challenge">
       <div className="eyebrow">{ar ? 'مسار المادة' : 'SUBJECT PATH'}</div>
-      <h1 className="chal-title">{ar ? 'من المنهج للعملي في ٧ أيام' : 'From the syllabus to the practical in 7 days'}</h1>
+      <h1 className="chal-title">{ar ? 'من المنهج للعملي في 7 أيام' : 'From the syllabus to the practical in 7 days'}</h1>
       <p className="chal-lead">
         {ar
-          ? 'اختار مادتك والوحدة اللي هتمتحن فيها، والموقع يقسم شرائحها على ٧ أيام قبل العملي.'
+          ? 'اختار مادتك والوحدة اللي هتمتحن فيها، والموقع يقسم شرائحها على 7 أيام قبل العملي.'
           : 'Pick your subject and the unit you are being examined on, and the site splits its slides over seven days before the practical.'}
       </p>
 

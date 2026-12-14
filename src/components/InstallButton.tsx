@@ -41,7 +41,7 @@ export function InstallButton() {
     <span className="install-wrap">
       <button type="button" className="quiet-button install-button" onClick={install}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14" /></svg>
-        {ar ? 'ثبّت التطبيق' : 'Install app'}
+        <span className="install-label">{ar ? 'ثبّت التطبيق' : 'Install app'}</span>
       </button>
       {hint && <span className="install-hint" role="status">{ar ? 'من زر المشاركة اختار "إضافة إلى الشاشة الرئيسية".' : 'Tap Share, then "Add to Home Screen".'}</span>}
     </span>

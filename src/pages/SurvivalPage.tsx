@@ -43,6 +43,12 @@ export function SurvivalPage() {
     return () => window.removeEventListener('scilab-profile-changed', refresh);
   }, []);
   const [phase, setPhase] = useState<'idle' | 'play' | 'over'>('idle');
+  // A timed round keeps the page's floating feedback chip off the answer rows.
+  useEffect(() => {
+    if (phase !== 'play') return;
+    document.body.classList.add('timed-round');
+    return () => document.body.classList.remove('timed-round');
+  }, [phase]);
   const [q, setQ] = useState<Q | null>(null);
   const [left, setLeft] = useState(PER_Q);
   const [lives, setLives] = useState(LIVES);

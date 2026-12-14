@@ -42,6 +42,12 @@ export function TrueFalsePage() {
     return () => window.removeEventListener('scilab-profile-changed', refresh);
   }, []);
   const [phase, setPhase] = useState<'idle' | 'play' | 'over'>('idle');
+  // A timed round keeps the page's floating feedback chip off the answer rows.
+  useEffect(() => {
+    if (phase !== 'play') return;
+    document.body.classList.add('timed-round');
+    return () => document.body.classList.remove('timed-round');
+  }, [phase]);
   const [left, setLeft] = useState(SECONDS);
   const [q, setQ] = useState<Q | null>(null);
   const [score, setScore] = useState(0);

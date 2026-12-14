@@ -146,7 +146,7 @@ export function WelcomeName() {
           <input ref={input} value={name} maxLength={16} onChange={(e) => { setName(e.target.value); setMsg(''); }} placeholder={ar ? 'اسمك' : 'Your name'} aria-label={ar ? 'اسمك' : 'Your name'} autoComplete="nickname" />
           {msg === 'bad' && <small>{ar ? 'الاسم لازم 2 لـ 16 حرف أو رقم.' : 'Use 2 to 16 letters or numbers.'}</small>}
           {msg === 'taken' && <small>{ar ? 'الاسم ده مأخوذ. جرب اسم تاني (مثلاً زوّد رقم).' : 'That name is taken. Try another (for example add a number).'}</small>}
-          <button type="submit" className="button button-primary welcome-go" disabled={busy || name.trim().length < 2}>{ar ? 'يلا نبدأ' : "Let's go"}</button>
+          <button type="submit" className="button button-primary welcome-go" disabled={busy}>{ar ? 'يلا نبدأ' : "Let's go"}</button>
           <div className="welcome-or" aria-hidden="true"><span>{ar ? 'أو' : 'or'}</span></div>
           <GoogleButton mode="welcome" />
           <small className="welcome-gnote">{ar ? 'بناخد اسمك الأول من جوجل بس. مابناخدش إيميلك ولا صورتك، وتقدر تغيّر الاسم بعدين.' : 'We take only your first name from Google, not your email or photo. You can change the name later.'}</small>

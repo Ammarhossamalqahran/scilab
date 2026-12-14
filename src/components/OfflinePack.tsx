@@ -74,8 +74,8 @@ export function OfflinePack() {
   return (
     <span className="install-wrap">
       <button type="button" className="quiet-button install-button" onClick={toggle} aria-expanded={open}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14" /></svg>
-        {saved ? (ar ? 'محفوظ أوفلاين' : 'Saved offline') : (ar ? 'أوفلاين' : 'Offline')}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="18" height="8" rx="2" /><path d="M7 12V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6M12 16h.01" /></svg>
+        <span className="install-label">{saved ? (ar ? 'محفوظ أوفلاين' : 'Saved offline') : (ar ? 'أوفلاين' : 'Offline')}</span>
         {!online && <span aria-hidden="true"> •</span>}
       </button>
       {open && (

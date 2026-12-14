@@ -98,6 +98,12 @@ export function ChallengePage() {
     if (phase === 'over' && score > 0 && savedNick().length >= 2 && ticketRef.current) void submit();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
+  // A timed round keeps the page's floating feedback chip off the answer rows.
+  useEffect(() => {
+    if (phase !== 'play') return;
+    document.body.classList.add('timed-round');
+    return () => document.body.classList.remove('timed-round');
+  }, [phase]);
   const earned = badges(stats);
   const beat = score >= DOCTOR_SCORE;
   const taunt = beat

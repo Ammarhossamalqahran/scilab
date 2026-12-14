@@ -1849,14 +1849,14 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
   .topbar-tools .install-button { min-width: 44px; justify-content: center; padding: 0; border: 0; }
   .topbar-tools .install-label { display: none; }
   .topbar-tools .language-button { min-width: 44px; padding: 0 6px; font-size: 12px; }
-  .topbar .profile-btn { margin-inline: 0; }
+  .topbar .profile-btn { width: 44px; margin-inline: 0; }
   .app-shell.on-microscope .topbar { height: 52px; }
   .remind-banner { padding: 10px 12px; }
   .remind-banner p { margin-bottom: 6px; font-size: 13px; line-height: 1.55; }
   .remind-actions { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
   .remind-actions .quiet-button { flex: 0 0 auto; min-height: 40px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
 }
-@media (max-width: 400px) {
+@media (max-width: 360px) {
   .topbar .brand-copy { display: none; }
 }
 

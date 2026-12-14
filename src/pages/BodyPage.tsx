@@ -152,7 +152,18 @@ export function BodyPage() {
     const ray = new THREE.Raycaster(); let down: { x: number; y: number } | null = null;
     const marked = new Map<THREE.Mesh, THREE.Material>();
     const clear = () => { marked.forEach((mat, m) => { m.material = mat; }); marked.clear(); };
-    const markMesh = (m: THREE.Mesh, color: number) => { if (!marked.has(m)) marked.set(m, m.material as THREE.Material); const c = (marked.get(m) as THREE.MeshStandardMaterial).clone(); c.emissive = new THREE.Color(color); c.emissiveIntensity = 0.95; c.transparent = false; c.opacity = 1; c.depthWrite = true; c.needsUpdate = true; m.material = c; };
+    // Emissive alone is invisible on bone that already renders near white under the studio lights, which is why a
+    // highlighted part could look unmarked while the quiz still graded it. Paint the part in the highlight colour
+    // as well, so the mark reads the same on a bright rib and on a shadowed vertebra.
+    const markMesh = (m: THREE.Mesh, color: number) => {
+      if (!marked.has(m)) marked.set(m, m.material as THREE.Material);
+      const c = (marked.get(m) as THREE.MeshStandardMaterial).clone();
+      const tint = new THREE.Color(color);
+      c.color = tint.clone().lerp(new THREE.Color(0xffffff), 0.25);
+      c.emissive = tint; c.emissiveIntensity = 0.55;
+      c.transparent = false; c.opacity = 1; c.depthWrite = true; c.needsUpdate = true;
+      m.material = c;
+    };
     const dom = renderer.domElement;
     const onDown = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY }; };
     const onUp = (e: PointerEvent) => {

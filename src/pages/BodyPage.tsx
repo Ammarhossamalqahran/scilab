@@ -49,6 +49,7 @@ export function BodyPage() {
     home: () => void;
     view: (dir: 'front' | 'back' | 'left' | 'right') => void;
     center: (name: string) => void;
+  focus: (name: string) => void;
     isolate: (name: string) => void;
     hide: (name: string) => void;
     undo: () => boolean;
@@ -204,6 +205,9 @@ export function BodyPage() {
       home,
       view: (dir) => { const d = 3.1; const pos: Record<string, [number, number, number]> = { front: [0, 0.95, d], back: [0, 0.95, -d], left: [-d, 0.95, 0], right: [d, 0.95, 0] }; camera.position.set(...pos[dir]); controls.target.set(0, 0.85, 0); controls.update(); },
       center: (name) => { const m = byName.get(name); if (!m) return; const b = new THREE.Box3().setFromObject(m); const c = b.getCenter(new THREE.Vector3()); const s = Math.max(b.getSize(new THREE.Vector3()).length(), 0.05); const dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c.clone().add(dir.multiplyScalar(Math.max(s * 2.4, 0.2)))); controls.update(); },
+      // Quiz 'name' questions mark one part and ask what it is. A metatarsal is a few pixels at full-body
+      // framing, so the question was unanswerable: zoom to the marked part, keeping enough around it to tell where it is.
+      focus: (name) => { const m = byName.get(name); if (!m) return; const b = new THREE.Box3().setFromObject(m); const c = b.getCenter(new THREE.Vector3()); const s = Math.max(b.getSize(new THREE.Vector3()).length(), 0.05); const dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c.clone().add(dir.multiplyScalar(Math.min(Math.max(s * 5, 0.55), 1.9)))); controls.update(); },
       isolate: (name) => { const m = byName.get(name); if (!m) return; const hid: THREE.Mesh[] = []; byName.forEach((x) => { if (x !== m && x.visible && visibleMesh(x)) { x.visible = false; hid.push(x); } }); history.push(hid); setUndoCount(history.length); },
       hide: (name) => { const m = byName.get(name); if (!m || !m.visible) return; m.visible = false; history.push([m]); setUndoCount(history.length); },
       undo: () => { const hid = history.pop(); if (!hid) return false; hid.forEach((m) => { m.visible = true; }); setUndoCount(history.length); return true; },
@@ -236,7 +240,7 @@ export function BodyPage() {
   };
   const next = (q: Quiz) => { api.current?.mark(null); if (q.i + 1 >= q.qs.length) { setQuiz({ ...q, state: 'done' }); return; } setQuiz({ ...q, i: q.i + 1, state: 'ask', note: '' }); };
   useEffect(() => {
-    if (quiz && quiz.state === 'ask') { if (quiz.qs[quiz.i].type === 'name') api.current?.mark(quiz.qs[quiz.i].target, 0x2a6cff); else api.current?.home(); }
+    if (quiz && quiz.state === 'ask') { const q = quiz.qs[quiz.i]; if (q.type === 'name') { api.current?.focus(q.target); api.current?.mark(q.target, 0x2a6cff); } else api.current?.home(); }
     pickRef.current = quiz && quiz.state === 'ask' && quiz.qs[quiz.i].type === 'find' ? (n) => answer(quiz, n) : quiz ? () => {} : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quiz]);

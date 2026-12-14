@@ -216,7 +216,16 @@ export function BodyPage() {
       hide: (name) => { const m = byName.get(name); if (!m || !m.visible) return; m.visible = false; history.push([m]); setUndoCount(history.length); },
       undo: () => { const hid = history.pop(); if (!hid) return false; hid.forEach((m) => { m.visible = true; }); setUndoCount(history.length); return true; },
       names: () => [...byName.keys()],
-      front: () => { home(); camera.updateMatrixWorld(); const roots = [groups.muscles, groups.bones].filter((x): x is THREE.Object3D => !!x && x.visible); const cnt = new Map<string, number>(); const rc = new THREE.Raycaster(); for (let i = 0; i < 28; i++) for (let j = 0; j < 60; j++) { rc.setFromCamera(new THREE.Vector2(-0.6 + (1.2 * i) / 27, -0.95 + (1.9 * j) / 59), camera); const h = rc.intersectObjects(roots, true)[0]; if (h) { const n = clean((h.object as THREE.Mesh).name); cnt.set(n, (cnt.get(n) ?? 0) + 1); } } return [...cnt].filter(([, c]) => c >= 3).map(([n]) => n); },
+      // Sample the model's own projected box instead of a fixed slice of the viewport: on a wide desktop window
+      // the old fixed grid spread its 28 columns over the whole screen, too few rays landed on the body, the
+      // pool fell under the quiz's minimum and "اختبر نفسك" silently did nothing.
+      front: () => { home(); camera.updateMatrixWorld(); const roots = [groups.muscles, groups.bones].filter((x): x is THREE.Object3D => !!x && x.visible); if (!roots.length) return [];
+        const box = new THREE.Box3(); roots.forEach((r) => box.expandByObject(r));
+        const v = new THREE.Vector3(); let x0 = 1, y0 = 1, x1 = -1, y1 = -1;
+        for (let k = 0; k < 8; k++) { v.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).project(camera); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+        const cnt = new Map<string, number>(); const rc = new THREE.Raycaster(); const cols = 36, rows = 64;
+        for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { rc.setFromCamera(new THREE.Vector2(x0 + (x1 - x0) * (i + 0.5) / cols, y0 + (y1 - y0) * (j + 0.5) / rows), camera); const h = rc.intersectObjects(roots, true)[0]; if (h) { const n = clean((h.object as THREE.Mesh).name); cnt.set(n, (cnt.get(n) ?? 0) + 1); } }
+        return [...cnt].filter(([, c]) => c >= 3).map(([n]) => n); },
     };
     return () => { cancelAnimationFrame(raf); ro.disconnect(); dom.removeEventListener('pointerdown', onDown); dom.removeEventListener('pointerup', onUp); controls.dispose(); draco.dispose(); renderer.dispose(); scene.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); }); el.removeChild(dom); api.current = null; };
   }, [tier]);

@@ -38,6 +38,7 @@ export function BodyPage() {
   const { locale } = usePreferences();
   const ar = locale === 'ar';
   const host = useRef<HTMLDivElement>(null);
+  const quizRef = useRef<HTMLDivElement>(null);
   const api = useRef<{
     setLayer: (kind: LayerKind, on: boolean) => void;
     spin: (on: boolean) => void;
@@ -151,7 +152,7 @@ export function BodyPage() {
     const ray = new THREE.Raycaster(); let down: { x: number; y: number } | null = null;
     const marked = new Map<THREE.Mesh, THREE.Material>();
     const clear = () => { marked.forEach((mat, m) => { m.material = mat; }); marked.clear(); };
-    const markMesh = (m: THREE.Mesh, color: number) => { if (!marked.has(m)) marked.set(m, m.material as THREE.Material); const c = (marked.get(m) as THREE.MeshStandardMaterial).clone(); c.emissive = new THREE.Color(color); c.emissiveIntensity = 0.7; m.material = c; };
+    const markMesh = (m: THREE.Mesh, color: number) => { if (!marked.has(m)) marked.set(m, m.material as THREE.Material); const c = (marked.get(m) as THREE.MeshStandardMaterial).clone(); c.emissive = new THREE.Color(color); c.emissiveIntensity = 0.95; c.transparent = false; c.opacity = 1; c.depthWrite = true; c.needsUpdate = true; m.material = c; };
     const dom = renderer.domElement;
     const onDown = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY }; };
     const onUp = (e: PointerEvent) => {
@@ -180,7 +181,15 @@ export function BodyPage() {
       spin: (on) => { controls.autoRotate = on; },
       reset: () => { clear(); setPicked(''); setInfo(null); history.length = 0; setUndoCount(0); byName.forEach((m) => { m.visible = true; }); home(); },
       parts: () => { const out: string[] = []; const b = new THREE.Box3(), v = new THREE.Vector3(); byName.forEach((m, n) => { if (!visibleMesh(m)) return; b.setFromObject(m); b.getSize(v); if (v.length() >= 0.07) out.push(n); }); return out; },
-      mark: (name, color = 0x22c55e) => { clear(); if (name) { const m = byName.get(name); if (m) markMesh(m, color); } },
+      mark: (name, color = 0x22c55e) => {
+        clear(); if (!name) return;
+        // A quiz target is a cleaned mesh name, but the layer it came from may have been registered
+        // under a different key, so fall back to a search over the loaded scene before giving up on the
+        // highlight. Without this the question renders with nothing marked and still grades an answer.
+        let found: THREE.Mesh | null = byName.get(name) ?? byName.get(clean(name)) ?? null;
+        if (!found) { const wanted = clean(name); scene.traverse((o) => { const m = o as THREE.Mesh; if (!found && m.isMesh && clean(m.name || '') === wanted) found = m; }); }
+        if (found) { const m: THREE.Mesh = found; m.traverseAncestors((a) => { a.visible = true; }); m.visible = true; markMesh(m, color); }
+      },
       home,
       view: (dir) => { const d = 3.1; const pos: Record<string, [number, number, number]> = { front: [0, 0.95, d], back: [0, 0.95, -d], left: [-d, 0.95, 0], right: [d, 0.95, 0] }; camera.position.set(...pos[dir]); controls.target.set(0, 0.85, 0); controls.update(); },
       center: (name) => { const m = byName.get(name); if (!m) return; const b = new THREE.Box3().setFromObject(m); const c = b.getCenter(new THREE.Vector3()); const s = Math.max(b.getSize(new THREE.Vector3()).length(), 0.05); const dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c.clone().add(dir.multiplyScalar(Math.max(s * 2.4, 0.2)))); controls.update(); },
@@ -220,6 +229,15 @@ export function BodyPage() {
     pickRef.current = quiz && quiz.state === 'ask' && quiz.qs[quiz.i].type === 'find' ? (n) => answer(quiz, n) : quiz ? () => {} : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quiz]);
+
+  // A question opens with the model in view, and answering brings the options and the feedback back into
+  // view, so a phone never has to scroll mid-question to see what it is being asked about.
+  useEffect(() => {
+    if (!quiz) return;
+    const el = quiz.state === 'ask' ? host.current : quizRef.current;
+    el?.scrollIntoView({ block: quiz.state === 'ask' ? 'center' : 'nearest', behavior: 'smooth' });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quiz?.i, quiz?.state]);
 
   // search: find the layer a name belongs to, switch it on if needed, then highlight + center + info
   const selectName = (name: string) => {
@@ -302,7 +320,7 @@ export function BodyPage() {
       </div>
       {!quiz && state === 'ready' && <button className="primary-button body3d-qstart" onClick={startQuiz}>{ar ? 'اختبر نفسك (10 أسئلة)' : 'Quiz yourself (10 questions)'}</button>}
       {quiz && (() => { const cur = quiz.qs[quiz.i]; return (
-        <div className="body3d-quiz" aria-live="polite">
+        <div className="body3d-quiz" aria-live="polite" ref={quizRef}>
           {quiz.state === 'done' ? (
             <><p><b>{ar ? `النتيجة: ${quiz.score} من ${quiz.qs.length}` : `Score: ${quiz.score} of ${quiz.qs.length}`}</b></p>
               <button className="primary-button" onClick={startQuiz}>{ar ? 'جولة جديدة' : 'New round'}</button> <button className="quiet-button" onClick={stopQuiz}>{ar ? 'خروج' : 'Exit'}</button></>

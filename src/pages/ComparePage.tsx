@@ -94,8 +94,12 @@ export function ComparePage() {
       <h1 className="compare-title">{ar ? 'قارن عينتين جنب بعض' : 'Compare two slides side by side'}</h1>
       <p className="compare-lead">{ar ? 'اختار عينتين وشوف الصور والمعلومات المسجلة لكل واحدة.' : 'Pick two specimens and see their photos and recorded facts together.'}</p>
       <div className="compare-controls">
-        <Picker value={a.id} onChange={(id) => set({ a: id })} label={ar ? 'العينة الأولى' : 'Slide A'} lang={lang} />
-        <Picker value={b.id} onChange={(id) => set({ b: id })} label={ar ? 'العينة التانية' : 'Slide B'} lang={lang} />
+        {hideNames ? (
+          <p className="compare-fact">{ar ? 'الأسماء مخفية، فمفيش اختيار بالاسم هنا. استخدم «زوج عشوائي» أو اظهر الأسماء تاني.' : 'Names are hidden, so there is no name picker here. Use the random pair, or show the names again.'}</p>
+        ) : (<>
+          <Picker value={a.id} onChange={(id) => set({ a: id })} label={ar ? 'العينة الأولى' : 'Slide A'} lang={lang} />
+          <Picker value={b.id} onChange={(id) => set({ b: id })} label={ar ? 'العينة التانية' : 'Slide B'} lang={lang} />
+        </>)}
       </div>
       <div className="compare-buttons">
         <button className="button" onClick={() => set({ a: b.id, b: a.id })}>{ar ? 'بدّل' : 'Swap'}</button>

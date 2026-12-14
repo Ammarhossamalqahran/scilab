@@ -1,5 +1,5 @@
 import { ExplainCard } from '../components/ExplainCard';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { pickFresh } from '../lib/recentSeen';
 import { useTestGuard } from '../lib/useTestGuard';
 import { TestGuardNotice } from '../components/TestGuardNotice';
@@ -145,7 +145,7 @@ export function ExamPage() {
     prepTitle: 'اختبار اختيار الصبغة',
     prepDescription: 'اختار صبغة مناسبة للمهمة، تحقق من اختيارك، ثم طبّق معاينة اللون الرقمية على الشريحة.',
     selectBloodSlide: 'اختار لطاخة دم', selectStain: 'اختار الصبغة المناسبة', checkStain: 'تحقق من الاختيار', applyPreview: 'طبّق معاينة رقمية',
-    prepRight: 'اختيار مناسب. تقدر تطبّق معاينة اللون.', prepWrong: 'جرّب صبغة تانية وفكّر في نوع العينة.',
+    prepRight: 'اختيار مناسب. تقدر تطبّق معاينة اللون.', prepWrong: 'مش الصح. جرّب صبغة تانية وفكّر في نوع العينة.',
     prepCaveat: 'اللون هنا فلتر رقمي فقط؛ لا يحاكي ارتباط الصبغة كيميائيًا ولا يغيّر الصورة الأصلية.',
     prepWorkflowTitle: 'رتّب خطوات تحضير اللطاخة', prepWorkflowPrompt: 'اختار الخطوة التالية بالترتيب. هذا مخطط تعليمي عام؛ اتبع تعليمات المعمل لكل صبغة.', prepWorkflowWaiting: 'اختار أول خطوة للبدء.', prepWorkflowWrong: 'مش دي الخطوة التالية؛ راجع ترتيب التحضير وحاول تاني.', prepWorkflowDone: 'اكتمل التسلسل. راجع بروتوكول المعمل قبل العمل الحقيقي.', resetWorkflow: 'ابدأ الترتيب من جديد',
     notebookTitle: 'دفتر ملاحظات الطالب', notebookDescription: 'ملاحظاتك تتحفظ تلقائيًا في هذا المتصفح ولكل شريحة سجل مستقل.',
@@ -170,7 +170,7 @@ export function ExamPage() {
     prepTitle: 'Stain selection exam',
     prepDescription: 'Choose a stain for the task, check your answer, then apply a digital color preview to the slide.',
     selectBloodSlide: 'Choose a blood film', selectStain: 'Choose the suitable stain', checkStain: 'Check choice', applyPreview: 'Apply digital preview',
-    prepRight: 'Good choice. You can apply the color preview.', prepWrong: 'Try another stain and consider the specimen type.',
+    prepRight: 'Good choice. You can apply the color preview.', prepWrong: 'Not quite. Try another stain and consider the specimen type.',
     prepCaveat: 'This is a digital filter only; it does not reproduce chemical binding or alter the original photo.',
     prepWorkflowTitle: 'Order the blood-film steps', prepWorkflowPrompt: 'Choose the next step in sequence. This is a general teaching outline; follow the local protocol for each stain.', prepWorkflowWaiting: 'Choose the first step to begin.', prepWorkflowWrong: 'That is not the next step. Review the sequence and try again.', prepWorkflowDone: 'Sequence complete. Check the laboratory protocol before practical work.', resetWorkflow: 'Restart the sequence',
     notebookTitle: 'Student lab notebook', notebookDescription: 'Notes save automatically in this browser, with a separate entry for each slide.',
@@ -188,8 +188,12 @@ export function ExamPage() {
     { id: 'schemas', label: copy.stations.schemas },
   ];
 
+  // Guards the tap: React state has not re-rendered yet on a fast double or triple tap, so a ref decides
+  // whether this tap is the one answer for the question.
+  const answering = useRef(false);
   function answerIdentification(specimenId: string) {
-    if (!question || grade) return;
+    if (!question || grade || answering.current) return;
+    answering.current = true;
     setChosenAnswerId(specimenId);
     setGrade(specimenId === question.specimenId ? 'correct' : 'wrong');
     setAnswered((current) => current + 1);
@@ -200,6 +204,7 @@ export function ExamPage() {
   function resetProgress() { setProgress({}); saveProgressLocal({}); void resetSyncedProgress(); }
 
   function nextQuestion() {
+    answering.current = false;
     setQuestion(makeQuestion(question?.specimenId));
     setGrade(null);
     setChosenAnswerId(null);
@@ -299,7 +304,7 @@ export function ExamPage() {
         <div className="exam-section-heading"><div><div className="eyebrow">{copy.stations.identify}</div><h2>{copy.identifyTitle}</h2><p>{copy.identifyDescription}</p></div><div className="exam-scoreboard"><span>{copy.score}<b>{score}</b></span><span>{copy.attempts}<b>{answered}</b></span></div></div>
         {question && <TestGuardNotice away={guard.away} leaves={guard.leaves} keys={guard.keys} />}
         <ProgressPanel progress={progress} lang={lang} onReset={resetProgress} />
-        {!question ? <div className="exam-start-card"><div className="exam-question-mark">?</div><p>{copy.identifyDescription}</p><button type="button" className="button button-primary" onClick={() => { guard.reset(); setQuestion(makeQuestion()); }}>{copy.startQuestion}</button></div> : (
+        {!question ? <div className="exam-start-card"><div className="exam-question-mark">?</div><p>{copy.identifyDescription}</p><button type="button" className="button button-primary" onClick={() => { answering.current = false; guard.reset(); setQuestion(makeQuestion()); }}>{copy.startQuestion}</button></div> : (
           <div className="exam-identify-grid">
             <div className="exam-microscope-panel"><div className="exam-panel-label"><span>{lang === 'ar' ? 'مجال مجهري' : 'MICROSCOPE FIELD'}</span><span>{lang === 'ar' ? 'الاسم مخفي' : 'IDENTITY HIDDEN'}</span></div><div className="exam-canvas"><ExamMicroscope imageSrc={specimenMedia[question.specimenId]?.src} locale={lang} pan={pan} onPan={setPan} /></div><p>{lang === 'ar' ? 'اسحب الصورة للتنقّل داخل المجال.' : 'Drag the image to inspect the field.'}</p></div>
           <div className="exam-answer-panel"><div className="exam-panel-label"><span>{lang === 'ar' ? 'سؤال' : 'QUESTION'}</span><b>{copy.stations.identify}</b></div><h3>{copy.waiting}</h3><div className="exam-answer-list">{question.choices.map((id, index) => {
@@ -314,7 +319,7 @@ export function ExamPage() {
 
       {station === 'compare' && <section className="exam-station-content">
         <div className="exam-section-heading"><div><div className="eyebrow">{copy.stations.compare}</div><h2>{copy.compareTitle}</h2><p>{copy.comparePrompt}</p></div><div className="exam-heading-actions"><button type="button" className="button button-outline" onClick={randomizePair}>{copy.randomPair}</button><button type="button" className="button button-outline" onClick={() => setCompareBlind((current) => !current)}>{compareBlind ? copy.showNames : copy.hideNames}</button></div></div>
-        <div className="compare-selectors"><label><span>{copy.slideA}</span><select value={compareAId} onChange={(event) => changeCompareA(event.target.value)}>{specimens.map((sample) => <option key={sample.id} value={sample.id}>{sample.title[lang]}</option>)}</select></label><label><span>{copy.slideB}</span><select value={compareBId} onChange={(event) => changeCompareB(event.target.value)}>{specimens.map((sample) => <option key={sample.id} value={sample.id}>{sample.title[lang]}</option>)}</select></label></div>
+        <div className="compare-selectors">{compareBlind ? (<><label><span>{copy.slideA}</span><b>{lang === 'ar' ? 'الاسم مخفي' : 'Name hidden'}</b></label><label><span>{copy.slideB}</span><b>{lang === 'ar' ? 'الاسم مخفي' : 'Name hidden'}</b></label></>) : (<><label><span>{copy.slideA}</span><select value={compareAId} onChange={(event) => changeCompareA(event.target.value)}>{specimens.map((sample) => <option key={sample.id} value={sample.id}>{sample.title[lang]}</option>)}</select></label><label><span>{copy.slideB}</span><select value={compareBId} onChange={(event) => changeCompareB(event.target.value)}>{specimens.map((sample) => <option key={sample.id} value={sample.id}>{sample.title[lang]}</option>)}</select></label></>)}</div>
         <div className="exam-compare-grid">{[{ sample: compareA, label: copy.slideA }, { sample: compareB, label: copy.slideB }].map(({ sample, label }) => <figure className="exam-compare-card" key={sample.id}><div className="exam-compare-label"><span>{label}</span><b>{compareBlind ? (lang === 'ar' ? 'الاسم مخفي' : 'Identity hidden') : sample.title[lang]}</b></div><div className="exam-image-field"><img src={specimenMedia[sample.id]?.src} alt={compareBlind ? label : sample.title[lang]} loading="lazy" /></div><figcaption>{compareBlind ? (lang === 'ar' ? 'ركز على شكل الخلايا وتوزيعها.' : 'Focus on cell shape and distribution.') : sample.subtitle[lang]}</figcaption></figure>)}</div>
         <label className="exam-note-field"><span>{copy.comparisonNote}</span><textarea value={notebook[compareNoteKey] ?? ''} onChange={(event) => setNotebookText(compareNoteKey, event.target.value)} placeholder={copy.comparePlaceholder} /></label>
       </section>}

@@ -946,7 +946,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .prep-controls { display: grid; gap: 14px; }
 .prep-stain-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .prep-stain-choice { min-height: 39px; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #dce1d9; border-radius: 5px; color: #4f5a4f; background: #fff; cursor: pointer; text-align: start; font-size: 10px; }
-.prep-stain-choice:hover, .prep-stain-choice.is-selected { border-color: #aab8a2; background: #f4f7f0; }
+.prep-stain-choice:hover { border-color: #aab8a2; background: #f4f7f0; }
+.prep-stain-choice.is-selected { border-color: #1f7a44; background: #e6f5eb; color: #14512d; box-shadow: inset 0 0 0 1px #1f7a44; font-weight: 600; }
 .prep-stain-choice > i { width: 12px; height: 12px; flex: 0 0 12px; border: 1px solid rgba(31,45,31,.16); border-radius: 50%; background: var(--stain-color); }
 .prep-feedback { min-height: 35px; padding: 8px; border-radius: 5px; color: #707a6e; background: #f2f4ef; font-size: 10px; line-height: 1.45; }
 .prep-feedback.is-correct { color: #356143; background: #edf6ec; }
@@ -1161,7 +1162,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 :root[data-theme="dark"] .exam-note-field { color: #cfd3cf; }
 :root[data-theme="dark"] .exam-note-field textarea { border: 1px solid #2a2a2a; color: #cfd3cf; background: #0f0f0f; }
 :root[data-theme="dark"] .prep-stain-choice { border: 1px solid #2a2a2a; color: #cfd3cf; background: #0f0f0f; }
-:root[data-theme="dark"] .prep-stain-choice:hover, :root[data-theme="dark"] .prep-stain-choice.is-selected { background: #0f0f0f; }
+:root[data-theme="dark"] .prep-stain-choice:hover { background: #161616; border-color: #3a3a3a; }
+:root[data-theme="dark"] .prep-stain-choice.is-selected { background: #10351f; border-color: #37c26a; color: #eafff0; box-shadow: inset 0 0 0 1px #37c26a; font-weight: 600; }
 :root[data-theme="dark"] .prep-feedback { color: #cfd3cf; background: #0f0f0f; }
 :root[data-theme="dark"] .prep-feedback.is-correct { color: #cfd3cf; background: #0f0f0f; }
 :root[data-theme="dark"] .prep-feedback.is-wrong { color: #cfd3cf; background: #0f0f0f; }

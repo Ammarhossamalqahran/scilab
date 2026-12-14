@@ -1948,3 +1948,15 @@ body:has(.slide-picker-backdrop) .feedback-fab { display: none; }
 .microscope-page .look-chips small,
 .microscope-page .objective-button span,
 .microscope-page .digital-stain-tag { font-size: 12px; }
+
+/* Last of the 9-10px text: the focus and light percentage readouts, the photo credit,
+   the objective name and the favourite marks in the look chips. */
+.microscope-page .range-label b,
+.microscope-page .objective-button i,
+.microscope-page .look-chip span,
+.microscope-page .photo-credit { font-size: 12px; }
+
+/* A dialog now covers the whole screen: the sticky top bar used to paint over the
+   backdrop, so its language button showed next to the dialog's own one. */
+body:has(.welcome-backdrop) .topbar,
+body:has(.slide-picker-backdrop) .topbar { visibility: hidden; }

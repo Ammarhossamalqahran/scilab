@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { usePreferences } from '../app/PreferencesContext';
+import { ErrorScreen } from '../components/ErrorScreen';
 
 // 3D body: skeleton, muscles, organs and vessels from Z-Anatomy (CC BY-SA 4.0, see public/models/LICENSE.txt),
 // three quality tiers with auto-detection and a manual switch. Everything runs in the browser, nothing is stored.
@@ -32,6 +33,20 @@ const detectTier = (): Tier => {
     if (mem >= 8 && cores >= 8) return 'h';
     return 'm';
   } catch { return 'm'; }
+};
+
+// WebGL can be missing outright (a locked-down or very old browser) or die after it started (a lost
+// context). Both used to leave an empty stage with nothing but a console error, so the page checks
+// before it builds the scene and keeps listening afterwards.
+const webglAvailable = (): boolean => {
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = (canvas.getContext('webgl2') || canvas.getContext('webgl')) as WebGLRenderingContext | null;
+    if (!gl) return false;
+    const lost = gl.getExtension('WEBGL_lose_context');
+    if (lost) lost.loseContext(); // free the probe context straight away
+    return true;
+  } catch { return false; }
 };
 
 export function BodyPage() {
@@ -90,8 +105,12 @@ export function BodyPage() {
   useEffect(() => {
     const el = host.current; if (!el) return;
     setState('loading');
+    if (!webglAvailable()) { setState('nogl'); return; }
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { setState('nogl'); return; }
+    if (renderer.getContext().isContextLost()) { renderer.dispose(); setState('nogl'); return; }
+    renderer.domElement.addEventListener('webglcontextcreationerror', () => setState('nogl'));
+    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setState('nogl'); });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -288,6 +307,10 @@ export function BodyPage() {
   const q = query.trim().toLowerCase();
   const suggestions = q.length >= 2 && nameList ? [...new Set([...nameList.bones, ...nameList.muscles, ...nameList.organs, ...nameList.vessels])].filter((n) => n.toLowerCase().includes(q)).slice(0, 24) : [];
 
+  // The same screen the rest of the app uses for failures, so a browser without WebGL gets a
+  // readable explanation instead of an empty canvas.
+  if (state === 'nogl') return <ErrorScreen kind="webgl" />;
+
   return (
     <section className="page body3d">
       <div className="eyebrow">{ar ? 'جسم الإنسان' : 'HUMAN BODY'}</div>
@@ -344,7 +367,6 @@ export function BodyPage() {
       <div className="body3d-stage" ref={host} aria-label={ar ? 'عرض ثلاثي الأبعاد لجسم الإنسان' : '3D human body view'}>
         {state === 'loading' && <p className="body3d-msg">{ar ? 'بنحمّل النموذج...' : 'Loading the model...'}</p>}
         {state === 'error' && <p className="body3d-msg">{ar ? 'النموذج ماتحمّلش. جرّب تاني.' : 'The model did not load. Try again.'}</p>}
-        {state === 'nogl' && <p className="body3d-msg">{ar ? 'المتصفح ده مش بيدعم العرض 3D.' : 'This browser does not support 3D.'}</p>}
       </div>
       {!quiz && state === 'ready' && <button className="primary-button body3d-qstart" onClick={startQuiz}>{ar ? 'اختبر نفسك (10 أسئلة)' : 'Quiz yourself (10 questions)'}</button>}
       {quiz && (() => { const cur = quiz.qs[quiz.i]; return (

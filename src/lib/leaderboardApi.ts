@@ -1,4 +1,5 @@
 import { getAdminSession } from './adminSession';
+import { apiFetch } from './failure';
 import { readStored, writeStored } from './sessionStore';
 // Talks to the /api leaderboard Worker. Every call fails soft: if the API or database is not there
 // (local preview, offline, not set up yet) the game still works and the leaderboard is just hidden.
@@ -39,7 +40,13 @@ export async function startTicket(mode: Mode = 'sprint60'): Promise<string | nul
   try { const r = await call('/api/game/start', { method: 'POST', body: JSON.stringify({ mode }) }); return r.ok && typeof r.data.ticket === 'string' ? r.data.ticket : null; } catch { return null; }
 }
 export async function fetchBoard(period: 'week' | 'all', mode: Mode = 'sprint60'): Promise<Entry[] | null> {
-  try { const r = await call(`/api/leaderboard?period=${period}&mode=${mode}`); return r.ok && Array.isArray(r.data.entries) ? (r.data.entries as Entry[]) : null; } catch { return null; }
+  // The board is page content, so a real 4xx/5xx here goes to the shared error screen with the
+  // status the server sent, and a request that never arrived shows the offline screen.
+  try {
+    const res = await apiFetch(`/api/leaderboard?period=${period}&mode=${mode}`, { headers: { 'content-type': 'application/json' } });
+    const data = await res.json().catch(() => ({})) as Record<string, unknown>;
+    return res.ok && Array.isArray(data.entries) ? (data.entries as Entry[]) : null;
+  } catch { return null; }
 }
 export type SubmitResult = { ok: true; weekRank: number | null } | { ok: false; reason: 'nick_taken' | 'bad_nick' | 'rate_limited' | 'other' };
 export async function submitScore(ticket: string, nick: string, score: number, correct: number, streak: number): Promise<SubmitResult> {

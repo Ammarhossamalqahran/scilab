@@ -1965,3 +1965,25 @@ body:has(.slide-picker-backdrop) .topbar { visibility: hidden; }
    The dialogs themselves stay visible. */
 body:has(.welcome-backdrop) .topbar .welcome-backdrop,
 body:has(.slide-picker-backdrop) .topbar .slide-picker-backdrop { visibility: visible; }
+
+/* --- The promo banner must not cost a player the answer options -----------------------------
+   While a timed round runs the daily teaser is gone (it also hides the note chip, see above),
+   and on a phone the round drops the intro copy so all four answers fit above the fold: with the
+   banner up the fourth option ended at y=866 on a 390x844 screen and the player had to scroll
+   during the timer. */
+body.timed-round .remind-banner { display: none; }
+@media (max-width: 720px) {
+  body.timed-round .page-challenge > .eyebrow,
+  body.timed-round .page-challenge > .chal-title,
+  body.timed-round .page-challenge > .chal-lead { display: none; }
+  body.timed-round .chal-photo { max-height: 28vh; }
+  body.timed-round .chal-option { min-height: 46px; }
+}
+
+/* --- The note chip is fixed over the page ------------------------------------------------
+   It sat on the badge card on /challenge and on a slide image on /study. Every page now ends with
+   room for it, and on phones it docks inside the safe area instead of the raw screen edge. */
+@media (max-width: 820px) {
+  .page { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .feedback-fab { inset-inline-end: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 8px 12px; font-size: 11px; }
+}

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { ErrorBoundary, ErrorScreen } from '../components/ErrorScreen';
+import { ErrorScreen } from '../components/ErrorScreen';
 import { RouteTitle } from './RouteTitle';
 import { Splash } from '../components/Splash';
 import { AppShell } from '../components/AppShell';
@@ -35,7 +35,6 @@ export function App() {
     <>
     <Splash />
     <RouteTitle />
-    <ErrorBoundary>
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
@@ -64,7 +63,6 @@ export function App() {
         <Route path="*" element={<ErrorScreen kind="notFound" />} />
       </Route>
     </Routes>
-    </ErrorBoundary>
     </>
   );
 }

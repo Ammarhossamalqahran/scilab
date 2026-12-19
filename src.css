@@ -1960,3 +1960,8 @@ body:has(.slide-picker-backdrop) .feedback-fab { display: none; }
    backdrop, so its language button showed next to the dialog's own one. */
 body:has(.welcome-backdrop) .topbar,
 body:has(.slide-picker-backdrop) .topbar { visibility: hidden; }
+/* The profile dialog is rendered inside the top bar, so hiding the bar for a dialog
+   also hid the dialog's own card: the page blurred and nothing appeared on top of it.
+   The dialogs themselves stay visible. */
+body:has(.welcome-backdrop) .topbar .welcome-backdrop,
+body:has(.slide-picker-backdrop) .topbar .slide-picker-backdrop { visibility: visible; }

@@ -1291,8 +1291,13 @@ h1, h2, h3, .brand-name, .page-title, .hero-copy h1 { font-family: "El Messiri",
 .error-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 10px; }
 
 /* Feedback button and dialog */
-.feedback-fab { position: fixed; inset-inline-end: 16px; bottom: 16px; z-index: 40; padding: 10px 16px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 3px 3px 0 var(--accent); }
-:root[data-theme="dark"] .feedback-fab { background: #fff; color: #000; border-color: #fff; }
+/* The note trigger is part of the sidebar now (the drawer on a phone), not a chip fixed over the
+   page: it sat on the badge card on /challenge and on a slide on /study, and no amount of page
+   padding stops a fixed element from covering what scrolls under it. */
+.sidebar-feedback { margin-top: auto; padding: 14px 0 2px; border-top: 1px solid var(--line); }
+.feedback-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink-soft); font: inherit; font-size: 12px; font-weight: 600; text-align: start; cursor: pointer; }
+.feedback-trigger:hover { color: var(--ink); background: var(--surface); }
+.feedback-trigger svg { flex: 0 0 17px; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .feedback-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55); }
 .feedback-dialog { width: min(440px, 100%); display: grid; gap: 10px; padding: 20px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
 .feedback-dialog h2 { margin: 0; font-size: 20px; }
@@ -1765,11 +1770,10 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .zoom-controls button { width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink); font: 600 24px/1 var(--mono, monospace); cursor: pointer; border-radius: 6px; }
 .zoom-controls button:disabled { opacity: .35; cursor: default; }
 .zoom-controls span { min-width: 44px; text-align: center; font: 600 13px var(--mono, monospace); color: var(--ink); }
-.app-shell.on-microscope .topbar { height: 52px; }
-.app-shell.on-microscope .brand-subtitle { display: none; }
+/* The microscope used to keep a slimmer top bar of its own, and on a phone that bar dropped the
+   profile, language and theme controls. It now uses the same bar as every other page, so those
+   three stay one tap away while the student is looking at a slide. */
 @media (max-width: 720px) {
-  .app-shell.on-microscope .topbar { height: 48px; }
-  .app-shell.on-microscope .topbar-tools > :not(.menu-button) { display: none; }
   .microscope-page .module-page-head { margin-bottom: 2px; }
   .microscope-page .module-head-actions { gap: 6px; }
   .microscope-page .module-head-actions .button { min-height: 40px; }
@@ -1780,7 +1784,7 @@ body.test-guard-on{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .chal-answerbar .chal-options { margin-top: 12px; }
 body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .page-challenge > .eyebrow, body.spot-live .page-challenge > .chal-title, body.spot-live .page-challenge > .chal-lead { display: none; }
 @media (max-width: 720px) {
-  body.spot-live .topbar, body.spot-live .feedback-fab { display: none; }
+  body.spot-live .topbar { display: none; }
   body.spot-live .page-challenge { padding-top: 8px; padding-bottom: 0; }
   body.spot-live .chal-photo { aspect-ratio: auto; height: min(46dvh, 300px); max-height: none; }
   .chal-answerbar { position: sticky; bottom: 0; z-index: 5; background: var(--bg); padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); margin-top: 8px; }
@@ -1796,7 +1800,7 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
   .brand-lockup { display: inline-flex; align-items: center; }
   .specimen-pick-row { grid-template-columns: minmax(0, 1fr) 44px; }
   .icon-button { width: 44px; height: 44px; }
-  .microscope-page .module-head-actions .button, .spot-chips button, .speak-button, .keys-trigger, .feedback-fab, .subcategory-filter select { min-height: 44px; }
+  .microscope-page .module-head-actions .button, .spot-chips button, .speak-button, .keys-trigger, .feedback-trigger, .subcategory-filter select { min-height: 44px; }
   .spot-chips button { min-width: 44px; }
 }
 
@@ -1850,7 +1854,6 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
   .topbar-tools .install-label { display: none; }
   .topbar-tools .language-button { min-width: 44px; padding: 0 6px; font-size: 12px; }
   .topbar .profile-btn { width: auto; margin-inline: 2px; }
-  .app-shell.on-microscope .topbar { height: 52px; }
   .remind-banner { padding: 10px 12px; }
   .remind-banner p { margin-bottom: 6px; font-size: 13px; line-height: 1.55; }
   .remind-actions { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
@@ -1923,18 +1926,8 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
 .exam-page .notebook-save-note { font-size: 12px; line-height: 1.5; }
 .exam-page .exam-field-label select { min-height: 44px; font-size: 14px; }
 
-/* --- Timed rounds: the floating note chip must not sit on the answers ----- */
+/* --- Timed rounds: keep the answers clear --------------------------------- */
 .chal-options { padding-bottom: 6px; }
-@media (max-width: 720px) {
-  body.timed-round .feedback-fab { display: none; }
-}
-
-/* The note chip also painted over open dialogs, because it sat in a different
-   stacking context. No chip while any dialog is open. */
-body:has(.welcome-backdrop) .feedback-fab,
-body:has(.modal-backdrop) .feedback-fab,
-body:has(.feedback-backdrop) .feedback-fab,
-body:has(.slide-picker-backdrop) .feedback-fab { display: none; }
 
 /* The specimen list itself: slide titles were 10px bold and their subtitles 9px,
    which is the text a student actually reads when choosing a slide. */
@@ -1980,10 +1973,40 @@ body.timed-round .remind-banner { display: none; }
   body.timed-round .chal-option { min-height: 46px; }
 }
 
-/* --- The note chip is fixed over the page ------------------------------------------------
-   It sat on the badge card on /challenge and on a slide image on /study. Every page now ends with
-   room for it, and on phones it docks inside the safe area instead of the raw screen edge. */
+/* --- Phone pages keep their content off the home indicator -------------------------------- */
 @media (max-width: 820px) {
-  .page { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-  .feedback-fab { inset-inline-end: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 8px 12px; font-size: 11px; }
+  .page { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
 }
+
+/* =========================================================================
+   QA pass, 19 Dec 2026
+   ========================================================================= */
+
+/* --- Offline badge ---------------------------------------------------------
+   A student who loses the connection had no way to know. The badge lives in the
+   top bar: the bar has a fixed height and sits outside the page, so the badge
+   never moves the layout and never covers a card, a slide or a row. */
+.net-badge { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; height: 24px; padding: 0 9px; border: 1px solid var(--amber); border-radius: 999px; background: color-mix(in srgb, var(--amber) 12%, transparent); color: var(--amber); font-size: 10px; font-weight: 650; letter-spacing: .01em; white-space: nowrap; }
+.net-badge svg { flex: 0 0 13px; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-theme="dark"] .net-badge { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber); }
+@media (max-width: 620px) {
+  /* The phone bar is one full row: while the badge is up the brand keeps its mark and drops the
+     word, so nothing is clipped and no control loses its tap size. */
+  .app-shell.is-offline .brand-copy { display: none; }
+}
+@media (max-width: 380px) {
+  .net-badge { padding: 0 6px; }
+  .net-badge-label { display: none; }
+}
+
+/* --- The note trigger lives in the sidebar --------------------------------- */
+@media (max-width: 820px) {
+  .app-frame > .sidebar.is-open .sidebar-feedback { margin-top: 8px; padding: 10px 0 0; }
+}
+
+/* --- Leaderboard that could not load --------------------------------------
+   It used to leave an empty band (or take the whole page away with the error
+   screen). It now says so inside its own block and offers a retry. */
+.chal-board-error { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
+.chal-retry { flex: 0 0 auto; min-height: 40px; padding: 0 14px; border: 1px solid var(--ink); color: var(--ink); font-weight: 650; }
+.chal-retry:hover { background: var(--ink); color: var(--bg); }

@@ -92,16 +92,16 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
 // Catches the failures that are not throws: a dropped connection, or an API answer with a real
 // 4xx/5xx reported through lib/failure. Going back online clears the offline screen.
+// Losing the connection on its own does not replace the app: the site keeps an offline pack so the
+// student can carry on reading what is saved, and the header badge says the connection is gone
+// (components/OfflineBadge.tsx). Only a request that could not be served shows the offline screen.
 export function FailureGate({ children }: { children: ReactNode }) {
   const [failure, setFailure] = useState<Failure | null>(null);
   useEffect(() => {
     const off = onFailure(setFailure);
-    const offline = () => setFailure({ kind: 'offline' });
     const online = () => setFailure((f) => (f && f.kind === 'offline' ? null : f));
-    window.addEventListener('offline', offline);
     window.addEventListener('online', online);
-    try { if (navigator.onLine === false) offline(); } catch { /* no navigator.onLine */ }
-    return () => { off(); window.removeEventListener('offline', offline); window.removeEventListener('online', online); };
+    return () => { off(); window.removeEventListener('online', online); };
   }, []);
   if (!failure) return <>{children}</>;
   return <ErrorScreen kind={failure.kind} status={failure.kind === 'http' ? failure.status : undefined} />;

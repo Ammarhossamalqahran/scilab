@@ -10,6 +10,7 @@ import { LogoMark } from './LogoMark';
 import { FeedbackButton } from './FeedbackButton';
 import { InstallButton } from './InstallButton';
 import { OfflinePack } from './OfflinePack';
+import { OfflineBadge, useOnline } from './OfflineBadge';
 import { WelcomeName } from './WelcomeName';
 import { ProfileButton } from './ProfileButton';
 import { GoogleResultDialog } from './GoogleResultDialog';
@@ -57,6 +58,7 @@ function ChallengeGlyph() {
 export function AppShell() {
   const { locale, setLocale, theme, toggleTheme, t } = usePreferences();
   const { pathname } = useLocation();
+  const online = useOnline();
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => { setMenuOpen(false); }, [pathname]);
   useEffect(() => {
@@ -93,7 +95,7 @@ export function AppShell() {
   }, [pathname, adminLink]);
 
   return (
-    <div className={`app-shell${pathname.startsWith('/microscope') ? ' on-microscope' : ''}`}>
+    <div className={`app-shell${online ? '' : ' is-offline'}`}>
       <header className="topbar">
         <Link to="/" className="brand-lockup" aria-label={t('brand')}>
           <LogoMark />
@@ -103,6 +105,7 @@ export function AppShell() {
           </span>
         </Link>
         <div className="topbar-tools">
+          <OfflineBadge online={online} />
           <ProfileButton />
           <button className="quiet-button language-button" onClick={() => setLocale(locale === 'en' ? 'ar' : 'en')} aria-label={t('switchLanguage')}>
             {t('switchLanguage')}
@@ -164,12 +167,17 @@ export function AppShell() {
               </NavLink>
             )}
           </nav>
+          {/* The note chip used to float over the page and sat on whatever scrolled under it. It lives
+              here now: in the drawer on a phone, at the foot of the sidebar on a wide screen, so nothing
+              is ever underneath it. */}
+          <div className="sidebar-feedback">
+            <FeedbackButton onOpen={() => setMenuOpen(false)} />
+          </div>
         </aside>
         {/* The daily teaser sits on the pages a student browses. It is not shown on the exams
             and the microscope, where the work needs the whole screen, and CSS hides it again while
             a timed round is running (body.timed-round in src.css). */}
         <main className="main-content">{!pathname.startsWith('/microscope') && !pathname.startsWith('/exams') && <ReminderBanner />}{pathname === '/' && <DueCards />}<div key={pathname} className="page-enter"><Outlet /></div></main>
-        <FeedbackButton />
         <WelcomeName />
         <GoogleResultDialog />
         <UpdateNotice />

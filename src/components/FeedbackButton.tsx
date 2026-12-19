@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
 import { secondsToWait, markSent } from '../lib/formGuard';
@@ -6,7 +7,10 @@ import { secondsToWait, markSent } from '../lib/formGuard';
 // Same Web3Forms public key as the request box: messages arrive in the owner's inbox.
 const ACCESS_KEY = 'c3456be1-ce28-4f41-8c5a-0aa6f32f9f21';
 
-export function FeedbackButton() {
+// The trigger sits in the sidebar (the drawer on a phone) instead of floating over the page, so it
+// can never sit on top of a card, a slide or a row of the leaderboard. The dialog is rendered into
+// the body: the sidebar is display:none when the drawer is closed, and the dialog must outlive it.
+export function FeedbackButton({ onOpen }: { onOpen?: () => void }) {
   const { locale } = usePreferences();
   const ar = locale === 'ar';
   const { pathname, search } = useLocation();
@@ -41,10 +45,16 @@ export function FeedbackButton() {
 
   return (
     <>
-      <button type="button" className="feedback-fab" onClick={() => { setOpen(true); setState('idle'); }} aria-haspopup="dialog">
-        {ar ? 'ابعت ملاحظة' : 'Send feedback'}
+      <button
+        type="button"
+        className="feedback-trigger"
+        onClick={() => { setOpen(true); setState('idle'); onOpen?.(); }}
+        aria-haspopup="dialog"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6.5A8 8 0 0 1 11 4h2a8 8 0 0 1 8 8Z" /><path d="M8.5 11h7M8.5 14.5h4" /></svg>
+        <span>{ar ? 'ابعت ملاحظة' : 'Send feedback'}</span>
       </button>
-      {open && (
+      {open && createPortal(
         <div className="feedback-backdrop" onClick={() => setOpen(false)}>
           <form className="feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="feedback-title" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
             <h2 id="feedback-title">{ar ? 'ابعت ملاحظة' : 'Send feedback'}</h2>
@@ -60,7 +70,8 @@ export function FeedbackButton() {
               <button type="button" className="button button-outline" onClick={() => setOpen(false)}>{ar ? 'إغلاق' : 'Close'}</button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

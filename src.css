@@ -1825,7 +1825,7 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
 .admin-table-wrap .admin-table { min-width: 470px; }
 /* The frame artwork is drawn wider than the avatar on purpose (wings). In the top bar there is no room
    for that: it painted over the theme button and off the screen edge, so the bar clips it to a circle. */
-.topbar .profile-btn { flex: 0 0 auto; overflow: hidden; border-radius: 50%; }
+.topbar .profile-btn { flex: 0 0 auto; overflow: visible; border-radius: 0; }
 
 /* A player's photo was cropped from the dead centre of the frame, so on a portrait photo the face sat
    half out of the circle and the body filled it. Cover fills the circle, the focal point sits a
@@ -1849,7 +1849,7 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
   .topbar-tools .install-button { min-width: 44px; justify-content: center; padding: 0; border: 0; }
   .topbar-tools .install-label { display: none; }
   .topbar-tools .language-button { min-width: 44px; padding: 0 6px; font-size: 12px; }
-  .topbar .profile-btn { width: 44px; margin-inline: 0; }
+  .topbar .profile-btn { width: auto; margin-inline: 2px; }
   .app-shell.on-microscope .topbar { height: 52px; }
   .remind-banner { padding: 10px 12px; }
   .remind-banner p { margin-bottom: 6px; font-size: 13px; line-height: 1.55; }

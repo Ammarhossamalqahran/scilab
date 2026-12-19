@@ -32,7 +32,7 @@ export function FramedAvatar({ frame, id, photo, size = 36, full = false }: { fr
   const reduced = useReducedMotion();
   // Low-end phones: only the big views (profile button, picker, showcase) move. Leaderboard rows (small) stay still and skip the blur glow.
   const animate = (full || size >= 44) && !reduced; const glow = full || size >= 44;
-  const u = useId().replace(/:/g, ''); const S = Math.max(size, 40); const W = S * 1.7; const inner = W * 0.425; const off = (W - inner) / 2;
+  const u = useId().replace(/:/g, ''); const S = Math.max(size, 24); const W = S * 1.7; const inner = W * 0.425; const off = (W - inner) / 2;
   const f = (n: string) => `url(#${n}${u})`;
   const grad = (n: string, c: Pal) => <linearGradient key={n} id={`${n}${u}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c.h} /><stop offset=".18" stopColor={c.l} /><stop offset=".5" stopColor={c.m} /><stop offset=".78" stopColor={c.d} /><stop offset="1" stopColor={c.m} /></linearGradient>;
   const fx = glow ? { filter: f('b') } : {};

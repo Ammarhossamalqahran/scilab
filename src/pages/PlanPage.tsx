@@ -4,12 +4,25 @@ import { usePreferences } from '../app/PreferencesContext';
 import { specimens } from '../data/scientificData';
 import { matchNotes, buildPlan } from '../lib/studyPlan';
 import { readStored, writeStored } from '../lib/sessionStore';
+import { readCards } from '../data/flashcards';
+import { readProgress, weakPoints } from '../data/examProgress';
 
 const MAX_CHARS = 200000;
 const KEY = 'scilab-plan';
 const DAY_CHOICES = [3, 5, 7, 10, 14, 21];
 
 type Saved = { text: string; days: number; dropped: string[]; ran: boolean };
+type Source = 'wrong' | 'notes';
+
+// The slides the student actually got wrong: flashcards they missed, and the slides the exam room
+// marked wrong. This is the plan's default source, because a plan built from real mistakes is the
+// one a student keeps up with; pasted notes stay available.
+function wrongSlides(): string[] {
+  const ids = new Set<string>();
+  for (const [id, card] of Object.entries(readCards())) if (card.misses > 0) ids.add(id);
+  for (const entry of weakPoints(readProgress(), 400)) ids.add(entry.id);
+  return [...ids].filter((id) => specimens.some((s) => s.id === id));
+}
 
 // The notes, the day count and the plan are kept on the device, so a refresh (or coming back the next
 // day) finds the plan as it was left. Nothing is uploaded; the note text never leaves the browser.
@@ -35,10 +48,13 @@ export function PlanPage() {
   const [ran, setRan] = useState(saved.current.ran);
   const [fileMsg, setFileMsg] = useState('');
   const [dropped, setDropped] = useState<Set<string>>(() => new Set(saved.current.dropped));
+  const wrong = useMemo(() => wrongSlides(), []);
+  const [source, setSource] = useState<Source>(() => (wrong.length >= 3 ? 'wrong' : 'notes'));
 
   const matches = useMemo(() => (ran ? matchNotes(text) : []), [ran, text]);
   const kept = matches.filter((m) => !dropped.has(m.id));
-  const plan = useMemo(() => buildPlan(kept.map((m) => m.id), days), [kept, days]);
+  const wrongKept = wrong.filter((id) => !dropped.has(id));
+  const plan = useMemo(() => buildPlan(source === 'wrong' ? wrongKept : kept.map((m) => m.id), days), [source, wrongKept, kept, days]);
   const title = (id: string) => specimens.find((s) => s.id === id)!.title[lang];
 
   // Debounced so a long paste is written once, not on every keystroke.
@@ -65,10 +81,50 @@ export function PlanPage() {
   return (
     <div className="page page-plan">
       <div className="eyebrow">{ar ? 'خطة مذاكرة' : 'STUDY PLAN'}</div>
-      <h1 className="study-title">{ar ? 'خطة مذاكرة من ملاحظاتك' : 'A study plan from your notes'}</h1>
-      <p className="study-lead">{ar ? 'الصق ملاحظات المحاضرة أو ارفع ملف نصي، وهنطلعلك الشرائح اللي اسمها مذكور فيها ونوزعها على أيام.' : 'Paste your lecture notes or open a text file. We find the slides whose names appear in them and spread them over days.'}</p>
+      <h1 className="study-title">{ar ? 'خطة مذاكرة من غلطاتك' : 'A study plan from your mistakes'}</h1>
+      <p className="study-lead">{ar ? 'الخطة بتتبني من الشرائح اللي غلطت فيها في السبوت تيست والفلاش كاردز وقاعة الامتحان، ومتوزعة على أيام. ولو حابب، ابدأ من ملاحظات محاضرتك بدل كده.' : 'The plan is built from the slides you got wrong in the spot test, the flashcards and the exam room, spread over days. If you prefer, start from your lecture notes instead.'}</p>
       <p className="plan-note" role="note"><b>{ar ? 'ملاحظاتك وخططتك بتتحفظ على جهازك: ' : 'Kept on your device: '}</b>{ar ? 'لو عملت ريفريش أو رجعت للصفحة بكرة، هتلاقي الملاحظات والخطة زي ما سيبتها. مفيش حاجة بتترفع للسيرفر.' : 'a refresh or a visit tomorrow finds your notes and plan as you left them. Nothing is uploaded.'}</p>
 
+      <div className="plan-sources" role="tablist" aria-label={ar ? 'مصدر الخطة' : 'Plan source'}>
+        <button type="button" role="tab" aria-selected={source === 'wrong'} className={`plan-source${source === 'wrong' ? ' is-active' : ''}`} onClick={() => setSource('wrong')}>
+          {ar ? `غلطاتي · ${wrong.length}` : `My mistakes · ${wrong.length}`}
+        </button>
+        <button type="button" role="tab" aria-selected={source === 'notes'} className={`plan-source${source === 'notes' ? ' is-active' : ''}`} onClick={() => setSource('notes')}>
+          {ar ? 'ملاحظات محاضرة' : 'Lecture notes'}
+        </button>
+      </div>
+
+      {source === 'wrong' ? (
+        <section className="plan-wrong">
+          {wrong.length === 0 ? (
+            <p className="study-empty">{ar ? 'مفيش غلطات مسجّلة لسه. اعمل سبوت تيست أو ذاكر بالفلاش كاردز، وأي شريحة تغلط فيها هتظهر هنا لوحدها.' : 'No mistakes recorded yet. Take a spot test or study with the flashcards, and every slide you miss shows up here by itself.'}</p>
+          ) : (
+            <>
+              <p className="plan-note">{ar ? `${wrong.length} شريحة غلطت فيها. اتوزعوا على ${days} أيام. شيل أي شريحة مش عايزها، أو غيّر عدد الأيام.` : `${wrong.length} slides you got wrong, spread over ${days} days. Remove any you do not want, or change the number of days.`}</p>
+              <div className="plan-controls">
+                <label>{ar ? 'عدد الأيام ' : 'Days '}
+                  <select value={days} onChange={(e) => setDays(Number(e.target.value))}>{DAY_CHOICES.map((d) => <option key={d} value={d}>{d}</option>)}</select>
+                </label>
+                <Link className="button" to={`/study?deck=${wrongKept.slice(0, 40).join(',')}`}>{ar ? 'ذاكرهم فلاش كاردز دلوقتي' : 'Study them as flashcards now'}</Link>
+              </div>
+              {plan.map((d) => (
+                <div key={d.day} className="plan-day">
+                  <h2>{ar ? `اليوم ${d.day}` : `Day ${d.day}`} <small>({d.ids.length})</small></h2>
+                  <ul>
+                    {d.ids.map((id) => (
+                      <li key={id}>
+                        <Link to={`/microscope?slide=${id}`}>{title(id)}</Link>
+                        <button className="plan-x" aria-label={ar ? 'شيل' : 'Remove'} onClick={() => setDropped((s) => new Set(s).add(id))}>×</button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </>
+          )}
+        </section>
+      ) : (
+      <>
       <textarea className="plan-text" value={text} maxLength={MAX_CHARS} onChange={(e) => { setText(e.target.value); setRan(false); setDropped(new Set()); }} placeholder={ar ? 'الصق ملاحظاتك هنا...' : 'Paste your notes here...'} rows={8} dir="auto" />
       <div className="plan-controls">
         <label className="button">
@@ -104,6 +160,8 @@ export function PlanPage() {
           ))}
           {plan.length > 0 && <p className="plan-note"><Link to="/study">{ar ? 'ذاكرهم فلاش كاردز' : 'Revise them as flashcards'}</Link> · <Link to="/spot">{ar ? 'اتختبر في سبوت تيست' : 'Test yourself in the spot test'}</Link></p>}
         </section>
+      )}
+      </>
       )}
     </div>
   );

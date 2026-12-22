@@ -2152,3 +2152,15 @@ body.timed-round .remind-banner { display: none; }
 /* --- The mistake review teaches ----------------------------------------- */
 .spot-miss-note { margin: 4px 0 2px; font-size: 12px; line-height: 1.6; color: var(--ink-soft); }
 .spot-miss-note b { color: var(--accent); }
+
+/* --- Plan sources -------------------------------------------------------- */
+.plan-sources { display: flex; gap: 6px; margin: 4px 0 12px; flex-wrap: wrap; }
+.plan-source { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-raised); color: var(--ink-soft); font: inherit; font-size: 13px; cursor: pointer; }
+.plan-source.is-active { border-color: var(--accent); color: var(--accent); font-weight: 650; }
+.plan-wrong { display: grid; gap: 4px; }
+
+/* --- Offline pack per subject ------------------------------------------- */
+.offline-subject { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.offline-save-one { min-height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; font-size: 12px; }
+.offline-saved-tag { color: var(--accent); font-size: 11px; font-weight: 650; }
+.offline-drill a { color: var(--accent); font-weight: 650; text-decoration: underline; }

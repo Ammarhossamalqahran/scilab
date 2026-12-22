@@ -21,3 +21,8 @@ dist/
 *.log
 .DS_Store
 public/notes/
+
+# local verification helpers (not part of the site)
+scripts/shot.mjs
+scripts/probe*.mjs
+scripts/verify.sh

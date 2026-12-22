@@ -55,6 +55,18 @@ function ChallengeGlyph() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l3 2M9 2h6" /></svg>;
 }
 
+function PlanGlyph() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="1.5" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>;
+}
+
+function GlobeGlyph() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.6 4 5.6 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.6-4-9s1.4-6.4 4-9Z" /></svg>;
+}
+
+function OfflineGlyph() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18" /><path d="M8.5 15.6a5 5 0 0 1 7 0" /><path d="M5 12.2a10 10 0 0 1 3.4-2.2M19 12.2a10 10 0 0 0-6-2.9" /><path d="M12 19h.01" /></svg>;
+}
+
 export function AppShell() {
   const { locale, setLocale, theme, toggleTheme, t } = usePreferences();
   const { pathname } = useLocation();
@@ -104,17 +116,11 @@ export function AppShell() {
             <span className="brand-subtitle">{t('brandShort')}</span>
           </span>
         </Link>
+        {/* Three controls on a phone: the logo, the profile and the menu. Theme, language, install and
+            offline moved into the menu, where each has a word next to it instead of a bare icon. */}
         <div className="topbar-tools">
-          <OfflineBadge online={online} />
+          {!online && <OfflineBadge online={online} />}
           <ProfileButton />
-          <button className="quiet-button language-button" onClick={() => setLocale(locale === 'en' ? 'ar' : 'en')} aria-label={t('switchLanguage')}>
-            {t('switchLanguage')}
-          </button>
-          <button className="icon-button" onClick={toggleTheme} aria-label={t('switchTheme')} title={t('switchTheme')}>
-            <ThemeGlyph theme={theme} />
-          </button>
-          <InstallButton />
-          <OfflinePack />
           <button className="icon-button menu-button" aria-label={locale === 'ar' ? 'القائمة' : 'Menu'} aria-expanded={menuOpen} aria-controls="main-menu" onClick={() => setMenuOpen((o) => !o)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">{menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
           </button>
@@ -139,6 +145,9 @@ export function AppShell() {
             </NavLink>
             <NavLink to="/study" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
               <StudyGlyph /><span>{locale === 'ar' ? 'فلاش كاردز' : 'Flashcards'}</span>
+            </NavLink>
+            <NavLink to="/plan" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
+              <PlanGlyph /><span>{locale === 'ar' ? 'خطة مذاكرة' : 'Study plan'}</span>
             </NavLink>
             <NavLink to="/daily" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
               <DailyGlyph /><span>{locale === 'ar' ? 'عينة اليوم' : 'Specimen of the day'}</span>
@@ -167,6 +176,30 @@ export function AppShell() {
               </NavLink>
             )}
           </nav>
+          {/* Theme, language, install and offline live here now: the header keeps the logo, the profile
+              and this menu, so six controls no longer fight over 390px. */}
+          <div className="sidebar-settings">
+            <div className="sidebar-caption">{locale === 'ar' ? 'إعدادات' : 'SETTINGS'}</div>
+            <div className="settings-list">
+              <button type="button" className="settings-row" onClick={toggleTheme} aria-pressed={theme === 'dark'}>
+                <ThemeGlyph theme={theme} />
+                <span>{locale === 'ar' ? 'المظهر' : 'Theme'}</span>
+                <b>{theme === 'dark' ? (locale === 'ar' ? 'داكن' : 'Dark') : (locale === 'ar' ? 'فاتح' : 'Light')}</b>
+              </button>
+              <button type="button" className="settings-row" onClick={() => setLocale(locale === 'en' ? 'ar' : 'en')}>
+                <GlobeGlyph />
+                <span>{locale === 'ar' ? 'اللغة' : 'Language'}</span>
+                <b>{locale === 'ar' ? 'العربية' : 'English'}</b>
+              </button>
+              <InstallButton />
+              <OfflinePack />
+              <div className={`settings-row settings-status${online ? '' : ' is-offline'}`} role="status" aria-live="polite">
+                <OfflineGlyph />
+                <span>{locale === 'ar' ? 'الاتصال' : 'Connection'}</span>
+                <b>{online ? (locale === 'ar' ? 'متصل' : 'Online') : (locale === 'ar' ? 'أوفلاين' : 'Offline')}</b>
+              </div>
+            </div>
+          </div>
           {/* The note chip used to float over the page and sat on whatever scrolled under it. It lives
               here now: in the drawer on a phone, at the foot of the sidebar on a wide screen, so nothing
               is ever underneath it. */}

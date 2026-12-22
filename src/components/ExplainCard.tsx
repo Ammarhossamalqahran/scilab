@@ -3,6 +3,7 @@ import { specimens } from '../data/scientificData';
 import { clinicalNotes } from '../data/clinicalNotes';
 import { plantNotes } from '../data/plantNotes';
 import { animalNotes } from '../data/animalNotes';
+import { SpeakButton } from './SpeakButton';
 
 type Lang = 'en' | 'ar';
 type AnyNote = { recognize?: Record<Lang, string>; function?: Record<Lang, string>; clinical?: Record<Lang, string>; compare?: Record<Lang, string>; functionLabel?: Record<Lang, string>; source: { title: string; url: string } };
@@ -26,6 +27,8 @@ export function ExplainCard({ id, lang }: { id: string; lang: Lang }) {
   return (
     <aside className="clinical-note explain-card" aria-label={ar ? 'ليه دي الإجابة' : 'Why this is the answer'}>
       <p><b>{ar ? 'الإجابة: ' : 'Answer: '}</b>{spec.title[lang]}</p>
+      {/* Hear the scientific name out loud: the button reads the English name with the English voice. */}
+      <SpeakButton text={spec.title.en} lang="en" />
       {note ? (
         <>
           {row(ar ? 'ازاي تتعرف عليها: ' : 'How to recognize it: ', note.recognize)}

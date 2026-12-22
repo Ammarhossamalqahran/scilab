@@ -2148,3 +2148,7 @@ body.timed-round .remind-banner { display: none; }
 .body3d-loading-note { font-size: 12px; line-height: 1.6; color: #a9b6c6; }
 @keyframes body3d-wait { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { .body3d-loading-bar.is-waiting i { animation: none; } }
+
+/* --- The mistake review teaches ----------------------------------------- */
+.spot-miss-note { margin: 4px 0 2px; font-size: 12px; line-height: 1.6; color: var(--ink-soft); }
+.spot-miss-note b { color: var(--accent); }

@@ -6,6 +6,7 @@ import { ShareButton } from '../components/ShareButton';
 import { ErrorScreen } from '../components/ErrorScreen';
 import { getDiagram } from '../data/diagramData';
 import { DiagramArtwork } from '../schemas/DiagramArtwork';
+import { SpeakButton } from '../components/SpeakButton';
 
 function normalize(value: string) {
   return value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u06d6-\u06ed]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -126,6 +127,7 @@ export function SchemaStudyPage() {
               {selected && <div className="structure-detail">
                 <div className="eyebrow"><span className="eyebrow-line" />{lang === 'ar' ? 'وظيفة التركيب' : 'FUNCTION'}</div>
                 <h2>{selected.name[lang]}</h2><p className="structure-secondary-name">{selected.name[lang === 'en' ? 'ar' : 'en']}</p>
+                <SpeakButton text={selected.name.en} lang="en" />
                 <p>{selected.function[lang]}</p><p className="structure-secondary-copy">{selected.function[lang === 'en' ? 'ar' : 'en']}</p>
                 <div className="exam-note"><span>{lang === 'ar' ? 'ملاحظة للاختبار' : 'EXAM NOTE'}</span><p>{selected.note[lang]}</p><p className="structure-secondary-copy">{selected.note[lang === 'en' ? 'ar' : 'en']}</p></div>
               </div>}

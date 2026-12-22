@@ -7,7 +7,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { buildAnkiTsv, downloadText } from '../lib/ankiExport';
 import { readCards, saveCards, markCard, dueIds, nextDue, type CardBook } from '../data/flashcards';
 
-const departments: { id: DepartmentId | 'all' | 'weak'; en: string; ar: string }[] = [
+const departments: { id: DepartmentId | 'all' | 'weak' | 'deck'; en: string; ar: string }[] = [
   { id: 'all', en: 'All slides', ar: 'كل العينات' },
   { id: 'weak', en: 'My mistakes', ar: 'أخطائي' },
   { id: 'hematology', en: 'Blood cells', ar: 'خلايا الدم' },
@@ -32,7 +32,15 @@ export function StudyPage() {
   const ar = lang === 'ar';
   const [searchParams] = useSearchParams();
   const [book, setBook] = useState<CardBook>(() => readCards());
-  const [scope, setScope] = useState<DepartmentId | 'all' | 'weak'>(searchParams.get('scope') === 'weak' ? 'weak' : 'all');
+  // A deck handed over in the link: the slides a student just got wrong, so one tap turns a test's
+  // mistakes into the cards in front of them.
+  const deckIds = useMemo(() => {
+    const raw = searchParams.get('deck');
+    if (!raw) return null;
+    const ids = raw.split(',').map((id) => id.trim()).filter((id) => specimens.some((s) => s.id === id));
+    return ids.length ? ids : null;
+  }, [searchParams]);
+  const [scope, setScope] = useState<DepartmentId | 'all' | 'weak' | 'deck'>(deckIds ? 'deck' : searchParams.get('scope') === 'weak' ? 'weak' : 'all');
   const [deck, setDeck] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -40,14 +48,15 @@ export function StudyPage() {
   const [retry, setRetry] = useState<string[]>([]);
 
   const pool = useMemo(() => {
+    if (scope === 'deck') return deckIds ?? [];
     if (scope === 'weak') return dueIds(book);
     return specimens.filter((s) => (scope === 'all' || s.department === scope) && specimenMedia[s.id]).map((s) => s.id);
-  }, [scope, book]);
+  }, [scope, book, deckIds]);
 
   const start = useCallback(() => {
     setDeck(shuffle(pool).slice(0, DECK)); setIndex(0); setFlipped(false); setRound({ known: 0, again: 0 }); setRetry([]);
   }, [pool]);
-  useEffect(() => { start(); }, [scope]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { start(); }, [scope, deckIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const currentId = deck[index];
   const current = specimens.find((s) => s.id === currentId);
@@ -84,13 +93,14 @@ export function StudyPage() {
       <p className="study-lead">{ar ? 'شوف الصورة، افتكر الاسم، اقلب الكارت. اللي غلطت فيه بيرجعلك.' : 'See the photo, recall the name, flip the card. Cards you miss come back.'}</p>
 
       <div className="study-scopes" role="tablist">
+        {deckIds && <button role="tab" aria-selected={scope === 'deck'} className={`study-chip${scope === 'deck' ? ' is-active' : ''}`} onClick={() => setScope('deck')}>{ar ? 'غلطاتي من الاختبار' : 'My test mistakes'}{` (${deckIds.length})`}</button>}
         {departments.map((d) => (
           <button key={d.id} role="tab" aria-selected={scope === d.id} className={`study-chip${scope === d.id ? ' is-active' : ''}`} onClick={() => setScope(d.id)}>{ar ? d.ar : d.en}{d.id === 'weak' && dueNow > 0 ? ` (${dueNow})` : ''}</button>
         ))}
       </div>
       <p className="study-plan-link"><Link to="/plan">{ar ? 'عايز خطة من ملاحظاتك؟' : 'Want a plan from your notes?'}</Link></p>
       <div className="study-export">
-        <button className="button" onClick={() => { if (scope === 'weak') return; const r = buildAnkiTsv(scope, window.location.origin); downloadText(`scilab-anki-${scope}.txt`, r.text); }} disabled={scope === 'weak'}>{ar ? 'تصدير لـ Anki (ملف نصي)' : 'Export to Anki (text file)'}</button>
+        <button className="button" onClick={() => { if (scope === 'weak' || scope === 'deck') return; const r = buildAnkiTsv(scope, window.location.origin); downloadText(`scilab-anki-${scope}.txt`, r.text); }} disabled={scope === 'weak' || scope === 'deck'}>{ar ? 'تصدير لـ Anki (ملف نصي)' : 'Export to Anki (text file)'}</button>
         <small>{ar ? 'بيصدّر القسم المختار. الصور بتظهر في Anki وانت أونلاين. الشرح ترجمة عربي محتاجة مراجعة متخصص.' : 'Exports the chosen group. Photos show in Anki while online. Arabic text is a translation awaiting specialist review.'}</small>
       </div>
       <div className="study-stats">

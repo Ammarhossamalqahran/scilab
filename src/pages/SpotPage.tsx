@@ -7,7 +7,7 @@ import { usePreferences } from '../app/PreferencesContext';
 import { specimens, type DepartmentId } from '../data/scientificData';
 import { specimenMedia } from '../data/specimenMedia';
 import { recordResult } from '../data/flashcards';
-import { ExplainCard } from '../components/ExplainCard';
+import { ExplainCard, slideNote } from '../components/ExplainCard';
 import { readProgress, recordAnswer, saveProgress } from '../data/examProgress';
 import { PROD_URL } from '../lib/dailySpecimen';
 import { renderResultCard } from '../lib/resultCard';
@@ -161,6 +161,9 @@ export function SpotPage() {
 
   const q = qs[index];
   const nameOf = (id: string) => specimens.find((s) => s.id === id)!.title[lang];
+  // The microscope's "how to recognise it" note, so a wrong answer in the exam review still teaches
+  // something instead of only naming the slide.
+  const recognizeOf = (id: string) => slideNote(id)?.recognize?.[lang];
 
   const subjectLabel = subjects.find((s) => s.id === subject)?.[lang] ?? '';
   const modeLabel = examMode ? (ar ? 'امتحان' : 'Exam') : (ar ? 'تدريب' : 'Practice');
@@ -249,6 +252,7 @@ export function SpotPage() {
             {cardError && <p className="chal-hint">{ar ? 'مش قادر أجهز الكارت. جرب تاني.' : 'Could not prepare the card. Try again.'}</p>}
             <button className="button" onClick={() => start()}>{ar ? 'اختبار جديد' : 'New test'}</button>{' '}
             <button className="button" onClick={() => setPhase('setup')}>{ar ? 'غيّر الإعدادات' : 'Change settings'}</button>{' '}
+            {misses.length > 0 && <Link className="button" to={`/study?deck=${misses.map((m) => m.id).join(',')}`}>{ar ? `غلطاتي: ${misses.length} كارت فلاش` : `My mistakes as ${misses.length} flashcards`}</Link>}{' '}
             {misses.length > 0 && <Link className="button" to="/study?scope=weak">{ar ? 'راجعها دلوقتي' : 'Review them now'}</Link>}
           </div>
           {examMode && review.length > 0 && (
@@ -261,6 +265,7 @@ export function SpotPage() {
                     <div>
                       <b>{i + 1}. {r.right} {r.chosen === r.right ? '✓' : '✗'}</b>
                       <small>{r.chosen === r.right ? (ar ? 'صح' : 'Correct') : r.chosen ? (ar ? `إجابتك: ${r.chosen}` : `You answered: ${r.chosen}`) : (ar ? 'ما جاوبتش (الوقت خلص)' : 'No answer (time ran out)')}</small>
+                      {r.chosen !== r.right && recognizeOf(r.id) && <p className="spot-miss-note"><b>{ar ? 'ازاي تتعرف عليها: ' : 'How to recognize it: '}</b>{recognizeOf(r.id)}</p>}
                       <Link to={`/microscope?slide=${r.id}`}>{ar ? 'افتحها في الميكروسكوب' : 'Open in the microscope'}</Link>
                     </div>
                   </li>

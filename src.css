@@ -2087,3 +2087,15 @@ body.timed-round .remind-banner { display: none; }
   .schema-structures { font-size: 13px; }
   .schema-caveat p { font-size: 12px; }
 }
+
+/* --- 3D body: a real progress line instead of an empty box ---------------
+   The stage used to hold one 10px grey line for about ten seconds. It now
+   shows the model's own byte count, the decoding step and the first paint. */
+.body3d-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: #e6edf6; }
+.body3d-loading-label { font-size: 15px; font-weight: 600; line-height: 1.5; }
+.body3d-loading-bar { display: block; width: min(260px, 78%); height: 6px; border-radius: 3px; background: rgba(255,255,255,.16); overflow: hidden; }
+.body3d-loading-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #7bdec3, #b7f0dd); transition: width .25s ease; }
+.body3d-loading-bar.is-waiting i { animation: body3d-wait 1.4s ease-in-out infinite; }
+.body3d-loading-note { font-size: 12px; line-height: 1.6; color: #a9b6c6; }
+@keyframes body3d-wait { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .body3d-loading-bar.is-waiting i { animation: none; } }

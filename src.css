@@ -1434,7 +1434,7 @@ img[loading="lazy"], .specimen-thumbnail, .module-card-photo { background: color
 .print-notes { display: none; }
 @media print {
   html, body { background: #fff !important; }
-  body > *:not(.print-notes) { display: none !important; }
+  body:not(:has(.print-export)) > *:not(.print-notes) { display: none !important; }
   .print-notes { display: block !important; color: #000; background: #fff; font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; padding: 0; }
   .print-notes h1 { font-size: 22px; margin: 0 0 2px; }
   .print-notes-meta { color: #555; font-size: 11px; margin: 0 0 16px; }
@@ -2185,14 +2185,17 @@ body.timed-round .remind-banner { display: none; }
 .plan-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 12px; }
 .plan-export small { color: var(--muted); font-size: 12px; line-height: 1.5; }
 .print-export { display: none; }
+@page { size: A4; margin: 12mm; }
 @media print {
-  body * { visibility: hidden; }
-  .print-export, .print-export * { visibility: visible; }
-  .print-export { display: block; position: absolute; inset-inline-start: 0; top: 0; width: 100%; color: #000; background: #fff; }
+  body:has(.print-export) * { visibility: hidden; }
+  body:has(.print-export) .print-export, body:has(.print-export) .print-export * { visibility: visible; }
+  body:has(.print-export) .print-export { display: block; position: static; width: 100%; padding: 0 0 12px; color: #000; background: #fff; }
+  body:has(.print-export) .topbar, body:has(.print-export) .sidebar, body:has(.print-export) .page-plan > *:not(.print-export) { display: none !important; }
+  body:has(.print-export) .main-content, body:has(.print-export) .app-frame, body:has(.print-export) .page-plan { margin: 0 !important; padding: 0 !important; max-width: none !important; }
   .print-export h1 { margin: 0 0 4px; font-size: 22px; }
   .print-export h2 { margin: 16px 0 6px; font-size: 15px; }
   .print-export-meta { margin: 0 0 10px; font-size: 12px; color: #444; }
-  .print-export-notes { white-space: pre-wrap; font: 12px/1.6 inherit; }
+  .print-export-notes { white-space: pre-wrap; unicode-bidi: plaintext; font: 12px/1.6 inherit; }
   .print-export ol { padding-inline-start: 20px; font-size: 12px; line-height: 1.6; }
   .print-export li { margin-bottom: 4px; }
   .print-export-foot { margin-top: 18px; font-size: 11px; color: #666; }

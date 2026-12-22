@@ -1,25 +1,53 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
 import { specimens } from '../data/scientificData';
 import { matchNotes, buildPlan } from '../lib/studyPlan';
+import { readStored, writeStored } from '../lib/sessionStore';
 
 const MAX_CHARS = 200000;
+const KEY = 'scilab-plan';
+const DAY_CHOICES = [3, 5, 7, 10, 14, 21];
 
-// Study plan from the student's own notes. Session only: the text and the plan live in this page's memory and are gone on refresh.
+type Saved = { text: string; days: number; dropped: string[]; ran: boolean };
+
+// The notes, the day count and the plan are kept on the device, so a refresh (or coming back the next
+// day) finds the plan as it was left. Nothing is uploaded; the note text never leaves the browser.
+function readSaved(): Saved {
+  try {
+    const v = JSON.parse(readStored(KEY) || 'null') as Partial<Saved> | null;
+    if (!v || typeof v !== 'object') return { text: '', days: 7, dropped: [], ran: false };
+    return {
+      text: typeof v.text === 'string' ? v.text.slice(0, MAX_CHARS) : '',
+      days: DAY_CHOICES.includes(Number(v.days)) ? Number(v.days) : 7,
+      dropped: Array.isArray(v.dropped) ? v.dropped.filter((id): id is string => typeof id === 'string') : [],
+      ran: v.ran === true,
+    };
+  } catch { return { text: '', days: 7, dropped: [], ran: false }; }
+}
+
 export function PlanPage() {
   const { locale: lang } = usePreferences();
   const ar = lang === 'ar';
-  const [text, setText] = useState('');
-  const [days, setDays] = useState(7);
-  const [ran, setRan] = useState(false);
+  const saved = useRef<Saved>(readSaved());
+  const [text, setText] = useState(saved.current.text);
+  const [days, setDays] = useState(saved.current.days);
+  const [ran, setRan] = useState(saved.current.ran);
   const [fileMsg, setFileMsg] = useState('');
-  const [dropped, setDropped] = useState<Set<string>>(new Set());
+  const [dropped, setDropped] = useState<Set<string>>(() => new Set(saved.current.dropped));
 
   const matches = useMemo(() => (ran ? matchNotes(text) : []), [ran, text]);
   const kept = matches.filter((m) => !dropped.has(m.id));
   const plan = useMemo(() => buildPlan(kept.map((m) => m.id), days), [kept, days]);
   const title = (id: string) => specimens.find((s) => s.id === id)!.title[lang];
+
+  // Debounced so a long paste is written once, not on every keystroke.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      writeStored(KEY, JSON.stringify({ text, days, dropped: [...dropped], ran } satisfies Saved));
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [text, days, dropped, ran]);
 
   async function onFile(f: File | undefined) {
     if (!f) return;
@@ -29,12 +57,17 @@ export function PlanPage() {
     setFileMsg(ar ? `اتقرا ${f.name} على جهازك، مفيش حاجة اترفعت.` : `Read ${f.name} on your device. Nothing was uploaded.`);
   }
 
+  function clearPlan() {
+    setText(''); setRan(false); setDropped(new Set()); setFileMsg('');
+    writeStored(KEY, null);
+  }
+
   return (
     <div className="page page-plan">
       <div className="eyebrow">{ar ? 'خطة مذاكرة' : 'STUDY PLAN'}</div>
       <h1 className="study-title">{ar ? 'خطة مذاكرة من ملاحظاتك' : 'A study plan from your notes'}</h1>
       <p className="study-lead">{ar ? 'الصق ملاحظات المحاضرة أو ارفع ملف نصي، وهنطلعلك الشرائح اللي اسمها مذكور فيها ونوزعها على أيام.' : 'Paste your lecture notes or open a text file. We find the slides whose names appear in them and spread them over days.'}</p>
-      <p className="plan-note" role="note"><b>{ar ? 'مهم: ' : 'Note: '}</b>{ar ? 'كل حاجة بتتعمل على جهازك ومبتتحفظش. لو عملت ريفريش أو قفلت الصفحة، الملاحظات والخطة بتضيع.' : 'Everything happens on your device and is not saved. If you refresh or close the page, your notes and plan are lost.'}</p>
+      <p className="plan-note" role="note"><b>{ar ? 'ملاحظاتك وخططتك بتتحفظ على جهازك: ' : 'Kept on your device: '}</b>{ar ? 'لو عملت ريفريش أو رجعت للصفحة بكرة، هتلاقي الملاحظات والخطة زي ما سيبتها. مفيش حاجة بتترفع للسيرفر.' : 'a refresh or a visit tomorrow finds your notes and plan as you left them. Nothing is uploaded.'}</p>
 
       <textarea className="plan-text" value={text} maxLength={MAX_CHARS} onChange={(e) => { setText(e.target.value); setRan(false); setDropped(new Set()); }} placeholder={ar ? 'الصق ملاحظاتك هنا...' : 'Paste your notes here...'} rows={8} dir="auto" />
       <div className="plan-controls">
@@ -43,9 +76,10 @@ export function PlanPage() {
           <input type="file" accept=".txt,.md,.csv,text/plain" hidden onChange={(e) => onFile(e.target.files?.[0])} />
         </label>
         <label>{ar ? 'عدد الأيام ' : 'Days '}
-          <select value={days} onChange={(e) => setDays(Number(e.target.value))}>{[3, 5, 7, 10, 14, 21].map((d) => <option key={d} value={d}>{d}</option>)}</select>
+          <select value={days} onChange={(e) => setDays(Number(e.target.value))}>{DAY_CHOICES.map((d) => <option key={d} value={d}>{d}</option>)}</select>
         </label>
         <button className="button button-primary" disabled={text.trim().length < 5} onClick={() => { setRan(true); setDropped(new Set()); }}>{ar ? 'اعمل الخطة' : 'Make the plan'}</button>
+        {(text.length > 0 || ran) && <button className="button" onClick={clearPlan}>{ar ? 'امسح الملاحظات والخطة' : 'Clear notes and plan'}</button>}
       </div>
       {fileMsg && <p className="plan-note">{fileMsg}</p>}
 

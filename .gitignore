@@ -26,3 +26,6 @@ public/notes/
 scripts/shot.mjs
 scripts/probe*.mjs
 scripts/verify.sh
+
+scripts/flow.mjs
+scripts/runflow.sh

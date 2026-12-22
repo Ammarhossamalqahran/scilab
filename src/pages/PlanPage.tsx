@@ -132,7 +132,13 @@ export function PlanPage() {
         <p className="print-export-meta">{new Date().toLocaleDateString(ar ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}{examDate ? ` · ${ar ? 'الامتحان' : 'Exam'}: ${examDate}` : ''}</p>
         {text.trim() && (<>
           <h2>{ar ? 'ملاحظاتي' : 'My notes'}</h2>
-          <pre className="print-export-notes">{text}</pre>
+          <div className="print-export-notes">
+            {text.split(/\r?\n/).map((line, i) => {
+              const firstStrong = line.trim().match(/[A-Za-z\u0600-\u06FF]/)?.[0] ?? '';
+              const dir = /[A-Za-z]/.test(firstStrong) ? 'ltr' : 'rtl';
+              return <p key={i} dir={dir} style={dir === 'ltr' ? { textAlign: 'left' } : undefined}>{line || ' '}</p>;
+            })}
+          </div>
         </>)}
         <h2>{ar ? `الشرائح اللي غلطت فيها (${wrong.length})` : `Slides I got wrong (${wrong.length})`}</h2>
         {wrong.length === 0

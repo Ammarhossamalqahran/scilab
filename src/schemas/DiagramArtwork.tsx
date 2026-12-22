@@ -47,8 +47,8 @@ function HeartPlate() {
       <path d="M482 314v56" stroke="#dd8b7c" strokeWidth="4" markerEnd="url(#heart-arrow-red)" />
       <path d="M445 193c-5-26-2-42 0-64" fill="none" stroke="#82bdd3" strokeWidth="4" markerEnd="url(#heart-arrow-blue)" />
       <path d="M501 182c-1-24-1-48 0-71" fill="none" stroke="#dd8b7c" strokeWidth="4" markerEnd="url(#heart-arrow-red)" />
-      <text x="324" y="65" className="diagram-small-caption">PULMONARY CIRCUIT</text>
-      <text x="524" y="65" className="diagram-small-caption">SYSTEMIC CIRCUIT</text>
+      <text x="430" y="62" textAnchor="end" className="diagram-small-caption">PULMONARY CIRCUIT</text>
+      <text x="474" y="62" textAnchor="start" className="diagram-small-caption">SYSTEMIC CIRCUIT</text>
       <text x="324" y="470" className="diagram-small-caption">O₂-POOR</text>
       <text x="520" y="470" className="diagram-small-caption">O₂-RICH</text>
     </g>
@@ -159,7 +159,9 @@ export function DiagramArtwork({ diagram, activeId, examMode = false, compact = 
             <g key={structure.id} className={`diagram-pin${active ? ' is-active' : ''}`} onPointerDown={handlePointerDown} onPointerEnter={() => { if (!examMode) select(structure.id); }} onFocus={() => { if (!examMode) select(structure.id); }} onClick={handleClick} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(structure.id); } }} role="button" tabIndex={0} aria-label={label} aria-pressed={active}>
               <circle cx={x} cy={y} r={active ? 21 : 17} fill={active ? 'rgba(123,222,195,.22)' : 'rgba(14,23,18,.72)'} stroke={accent} strokeWidth={active ? 2.4 : 1.4} />
               <circle cx={x} cy={y} r="3.5" fill={accent} />
-              {!compact && !examMode && <text x={x + 16} y={y - 12} className="diagram-index-text">{String(index + 1).padStart(2, '0')}</text>}
+              {/* The number is drawn on the card as well, because at card size a bare dot says nothing
+                  and the plate's own captions are only a few pixels tall. */}
+              {!examMode && <text x={compact ? x : x + 16} y={compact ? y + 9 : y - 12} textAnchor={compact ? 'middle' : 'start'} className="diagram-index-text">{compact ? String(index + 1) : String(index + 1).padStart(2, '0')}</text>}
             </g>
           );
         })}

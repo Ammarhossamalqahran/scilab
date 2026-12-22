@@ -2050,3 +2050,40 @@ body.timed-round .remind-banner { display: none; }
   .app-frame > .sidebar.is-open .settings-row { min-height: 48px; font-size: 15px; }
   .app-frame > .sidebar.is-open .sidebar-settings .install-button { min-height: 48px; font-size: 15px; }
 }
+
+/* --- Plates: readable labels, a numbered list, and pages ------------------
+   The structure labels drawn inside a plate rendered around 4px in grey at
+   card size. They are bigger and brighter now, the compact plate numbers its
+   pins, and every card lists its structures by number underneath, so the plate
+   can be read without pinch-zoom. */
+.diagram-small-caption { font-size: 15px; letter-spacing: 1.4px; fill: rgba(228,240,232,.82); }
+.diagram-footer-code { font-size: 11px; fill: rgba(216,232,222,.52); }
+.diagram-index-text { font-size: 13px; fill: #eef7f0; }
+.diagram-artwork--compact .diagram-small-caption { font-size: 18px; }
+.diagram-artwork--compact .diagram-footer-code { font-size: 14px; fill: rgba(216,232,222,.42); }
+.diagram-artwork--compact .diagram-pin { opacity: .92; }
+.diagram-artwork--compact .diagram-pin circle:first-child { r: 13px; }
+.diagram-artwork--compact .diagram-index-text { font-size: 15px; fill: #f2fbf4; letter-spacing: 0; }
+
+.schema-pagecount { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+.schema-thumb-wait { display: block; width: 100%; height: 100%; background: #16201a; }
+.schema-structures { list-style: none; margin: 10px 0 0; padding: 9px 0 0; border-top: 1px solid var(--line); display: grid; gap: 3px; font-size: 11px; line-height: 1.45; color: var(--ink-soft); }
+.schema-structures li { display: flex; gap: 7px; align-items: baseline; }
+.schema-structures li > span { flex: 0 0 auto; color: var(--accent); font: 10px var(--mono); letter-spacing: .04em; }
+.schema-structures-more { color: var(--muted); font-style: italic; }
+.schema-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.schema-pager .button { min-height: 44px; }
+.schema-pager .button:disabled { opacity: .45; cursor: default; }
+.schema-pager-jump { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.schema-pager-jump select { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
+@media (max-width: 560px) {
+  /* One plate per row on a phone: two columns made each plate 180px wide, which is where the
+     labels became unreadable in the first place. */
+  .schema-card-grid { grid-template-columns: 1fr; }
+  .schema-card p { font-size: 12px; min-height: 0; }
+  .schema-category, .schema-card-index { font-size: 10px; }
+  .schema-card-footer { font-size: 10px; }
+  .schema-card h2 { font-size: 17px; }
+  .schema-structures { font-size: 13px; }
+  .schema-caveat p { font-size: 12px; }
+}

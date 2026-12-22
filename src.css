@@ -2099,3 +2099,15 @@ body.timed-round .remind-banner { display: none; }
 .body3d-loading-note { font-size: 12px; line-height: 1.6; color: #a9b6c6; }
 @keyframes body3d-wait { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { .body3d-loading-bar.is-waiting i { animation: none; } }
+
+/* --- Challenge badges: art instead of a text glyph ------------------------
+   Every badge used to draw one character (◉ ★ ♛ …) and every locked badge
+   drew the same "·" inside a dashed card. The emblem is an SVG medallion in
+   the profile's metal palette; a badge that is not earned yet shows a padlock. */
+.chal-badge { grid-template-columns: 32px 1fr; column-gap: 10px; align-items: center; }
+.chal-badge > b, .chal-badge > small { grid-column: 2; }
+.chal-badge > b { grid-row: 1; }
+.chal-badge > small { grid-row: 2; }
+.badge-emblem { grid-row: 1 / span 2; grid-column: 1; width: 32px; height: 32px; flex: none; }
+.badge-emblem.is-locked { opacity: .85; }
+.chal-badge-icon { display: none; }

@@ -9,6 +9,7 @@ import { LeaderboardBoard } from '../components/LeaderboardBoard';
 import { startTicket, submitScore, savedNick, saveNick } from '../lib/leaderboardApi';
 import { recordResult } from '../data/flashcards';
 import { readStats, recordGame, badges, DOCTOR_SCORE, type Stats } from '../data/gameStats';
+import { BadgeEmblem } from '../components/BadgeEmblem';
 
 const pool = specimens.filter((s) => specimenMedia[s.id]);
 const SECONDS = 60;
@@ -167,7 +168,7 @@ export function ChallengePage() {
       <div className="chal-badges">
         {earned.map((b) => (
           <div key={b.id} className={`chal-badge${b.earned ? ' is-earned' : ''}`}>
-            <span className="chal-badge-icon">{b.earned ? b.icon : '·'}</span>
+            <BadgeEmblem id={b.id} earned={b.earned} />
             <b>{b.title[lang]}</b><small>{b.hint[lang]}</small>
           </div>
         ))}

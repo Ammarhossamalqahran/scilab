@@ -108,3 +108,13 @@ wrangler.jsonc    Cloudflare Workers static-assets config (vercel.json for Verce
 - `/study`, `/daily`, `/compare`, `/challenge`, `/challenges` flashcards, daily specimen, comparison, challenges
 - `/spot`, `/learn`, `/viva`, `/notes-quiz`, `/plan`, `/frames`, `/body` spot test, learn mode, viva, sentence quiz, study plan from your notes, avatar frame tiers, 3D body
 - `/admin` owner-only photo approval (needs the admin key)
+
+## About the author
+
+**Ammar Hossam Alqahran** — Student President at Elsewedy University of Technology (SUTECH), Vice President of Club OFOQ, and a Networks and Cyber Security student. He builds full-stack web apps (React, Python/Flask), works with IoT boards (ESP32, Arduino), and does security work with standard tooling.
+
+Mijharak is his: he designed it, and it is used by biology students preparing for the practical exam.
+
+- Live site: https://mijharak.amarhossam0000.workers.dev
+- LinkedIn: https://www.linkedin.com/in/ammarhossam-alqahran-171353386
+- Threads: https://www.threads.com/@ammarhossamsec

@@ -7,6 +7,7 @@ import { readStored, writeStored } from '../lib/sessionStore';
 import { readCards } from '../data/flashcards';
 import { readProgress, weakPoints } from '../data/examProgress';
 import { readScope, scopeIds } from '../lib/syllabusScope';
+import { slideNote } from '../components/ExplainCard';
 
 const MAX_CHARS = 200000;
 const KEY = 'scilab-plan';
@@ -120,6 +121,28 @@ export function PlanPage() {
       <h1 className="study-title">{ar ? 'خطة مذاكرة من غلطاتك' : 'A study plan from your mistakes'}</h1>
       <p className="study-lead">{ar ? 'الخطة بتتبني من الشرائح اللي غلطت فيها في السبوت تيست والفلاش كاردز وقاعة الامتحان، ومتوزعة على أيام. ولو حابب، ابدأ من ملاحظات محاضرتك بدل كده.' : 'The plan is built from the slides you got wrong in the spot test, the flashcards and the exam room, spread over days. If you prefer, start from your lecture notes instead.'}</p>
       <p className="plan-note" role="note"><b>{ar ? 'ملاحظاتك وخططتك بتتحفظ على جهازك: ' : 'Kept on your device: '}</b>{ar ? 'لو عملت ريفريش أو رجعت للصفحة بكرة، هتلاقي الملاحظات والخطة زي ما سيبتها. مفيش حاجة بتترفع للسيرفر.' : 'a refresh or a visit tomorrow finds your notes and plan as you left them. Nothing is uploaded.'}</p>
+
+      <div className="plan-export">
+        <button type="button" className="button" onClick={() => window.print()}>{ar ? 'تصدير PDF للمراجعة' : 'Export a PDF to revise from'}</button>
+        <small>{ar ? 'ملاحظاتك والشرائح اللي غلطت فيها، في ورقة واحدة تطبعها أو تحفظها PDF.' : 'Your notes and the slides you got wrong, on one sheet you can print or save as PDF.'}</small>
+      </div>
+
+      <section className="print-export" aria-hidden="true">
+        <h1>{ar ? 'مراجعة قبل الفايفا' : 'Revise before the viva'}</h1>
+        <p className="print-export-meta">{new Date().toLocaleDateString(ar ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}{examDate ? ` · ${ar ? 'الامتحان' : 'Exam'}: ${examDate}` : ''}</p>
+        {text.trim() && (<>
+          <h2>{ar ? 'ملاحظاتي' : 'My notes'}</h2>
+          <pre className="print-export-notes">{text}</pre>
+        </>)}
+        <h2>{ar ? `الشرائح اللي غلطت فيها (${wrong.length})` : `Slides I got wrong (${wrong.length})`}</h2>
+        {wrong.length === 0
+          ? <p>{ar ? 'مفيش غلطات مسجّلة.' : 'No mistakes recorded.'}</p>
+          : <ol>{wrong.map((id) => {
+              const note = slideNote(id)?.recognize?.[lang];
+              return <li key={id}><b>{title(id)}</b>{note && <span> — {note}</span>}</li>;
+            })}</ol>}
+        <p className="print-export-foot">{ar ? 'مجهرك · مجهر افتراضي لامتحان العملي' : 'Mijharak · a virtual lab for the practical'}</p>
+      </section>
 
       <div className="plan-sources" role="tablist" aria-label={ar ? 'مصدر الخطة' : 'Plan source'}>
         <button type="button" role="tab" aria-selected={source === 'countdown'} className={`plan-source${source === 'countdown' ? ' is-active' : ''}`} onClick={() => setSource('countdown')}>

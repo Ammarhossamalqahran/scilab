@@ -2180,3 +2180,20 @@ body.timed-round .remind-banner { display: none; }
 .similar-drill img { width: 56px; height: 48px; object-fit: cover; flex: none; background: #000; border-radius: 4px; }
 .similar-drill b { display: block; font-size: 12px; line-height: 1.4; }
 .similar-drill a { color: var(--accent); font-size: 12px; font-weight: 650; text-decoration: underline; }
+
+/* --- Export to PDF ------------------------------------------------------- */
+.plan-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 12px; }
+.plan-export small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.print-export { display: none; }
+@media print {
+  body * { visibility: hidden; }
+  .print-export, .print-export * { visibility: visible; }
+  .print-export { display: block; position: absolute; inset-inline-start: 0; top: 0; width: 100%; color: #000; background: #fff; }
+  .print-export h1 { margin: 0 0 4px; font-size: 22px; }
+  .print-export h2 { margin: 16px 0 6px; font-size: 15px; }
+  .print-export-meta { margin: 0 0 10px; font-size: 12px; color: #444; }
+  .print-export-notes { white-space: pre-wrap; font: 12px/1.6 inherit; }
+  .print-export ol { padding-inline-start: 20px; font-size: 12px; line-height: 1.6; }
+  .print-export li { margin-bottom: 4px; }
+  .print-export-foot { margin-top: 18px; font-size: 11px; color: #666; }
+}

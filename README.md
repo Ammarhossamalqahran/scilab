@@ -2,7 +2,7 @@
 
 # Faculty of Science Virtual Lab (معمل عمار التعليمي)
 
-A free bilingual (Arabic / English) virtual biology lab for Faculty of Science students: a virtual microscope with **1,364 licensed specimens**, practical-exam practice, and labelled study diagrams (schemas, **198 so far, more are being added**).
+A free bilingual (Arabic / English) virtual biology lab for Faculty of Science students, built by **Ammar Hossam Alqahran**: a virtual microscope with **1,364 licensed specimens**, practical-exam practice, and labelled study diagrams (schemas, **198 so far, more are being added**).
 
 **Live sites:** https://scilab-wheat.vercel.app/ and https://scilab.amarhossam0000.workers.dev
 

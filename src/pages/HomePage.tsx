@@ -3,6 +3,7 @@ import { usePreferences } from '../app/PreferencesContext';
 import { specimens } from '../data/scientificData';
 import { StudentOpinions } from '../components/StudentOpinions';
 import { RequestBox } from '../components/RequestBox';
+import { DailyGoalCard } from '../components/DailyGoalCard';
 import { specimenMedia } from '../data/specimenMedia';
 
 const featuredSlides = [
@@ -24,6 +25,7 @@ export function HomePage() {
 
   return (
     <div className="page page-home">
+      <DailyGoalCard />
       <section className="home-hero">
         <div className="hero-copy">
           <div className="hero-brand"><img src="/scilab-logo.svg" alt="مجهرك" className="hero-brand-logo" /><img src="/scilab-character.jpg" alt={isArabic ? 'شخصية مجهرك' : 'Mijharak character'} className="hero-brand-face" /></div>

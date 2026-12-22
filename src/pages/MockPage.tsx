@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
 import { specimens, type DepartmentId } from '../data/scientificData';
 import { specimenMedia } from '../data/specimenMedia';
@@ -77,6 +77,13 @@ export function MockPage() {
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [left, setLeft] = useState(TOTAL_SECONDS);
   const finished = useRef(false);
+  const [params] = useSearchParams();
+  // A challenge from a friend carries its five slides and their score, so both players answer the same
+  // paper on their own devices with no account and no server.
+  const challengeIds = useMemo(() => (params.get('q') ?? '').split(',').map((id) => id.trim()).filter((id) => specimens.some((s) => s.id === id && specimenMedia[s.id])).slice(0, COUNT), [params]);
+  const rivalScore = params.get('s') !== null ? Number(params.get('s')) : null;
+  const rivalName = params.get('n') ? Number(params.get('n')) : null;
+  const [copied, setCopied] = useState(false);
 
   const pool = useMemo(() => {
     const ids = scopeIds(scope);
@@ -88,9 +95,19 @@ export function MockPage() {
   const rightAnswer = (q: Q) => q.kind === 'subject' ? (SUBJECTS.find((d) => d.id === specimens.find((s) => s.id === q.id)!.department)?.[lang] ?? '') : nameOf(q.id);
 
   function start() {
-    if (pool.length < COUNT) return;
+    const fixed = challengeIds.length === COUNT ? challengeIds : null;
+    if (!fixed && pool.length < COUNT) return;
     finished.current = false;
-    setQs(build(pool, lang)); setIndex(0); setChosen(null); setAnswers([]); setLeft(TOTAL_SECONDS); setPhase('play');
+    setQs(fixed ? build(specimens.filter((s) => fixed.includes(s.id)), lang) : build(pool, lang));
+    setIndex(0); setChosen(null); setAnswers([]); setLeft(TOTAL_SECONDS); setPhase('play');
+  }
+
+  // The link a friend opens: the same five slides, and this player's score to beat.
+  function shareChallenge() {
+    const ids = qs.map((q) => q.id).join(',');
+    const url = `${window.location.origin}/mock?q=${ids}&s=${score}&n=${answers.length}`;
+    const text = ar ? `جبت ${score} من ${answers.length} في الامتحان الشامل على مجهرك. نفس الأسئلة ونفس الوقت: ${url}` : `I scored ${score} of ${answers.length} in the full mock on Mijharak. Same questions, same clock: ${url}`;
+    void navigator.clipboard?.writeText(text).then(() => setCopied(true)).catch(() => setCopied(false));
   }
 
   function commit(q: Q, pick: string | null) {
@@ -139,9 +156,13 @@ export function MockPage() {
 
       {phase === 'setup' && (
         <div className="chal-panel">
-          <p className="chal-hint">{ar ? `الأسئلة من ${pool.length} شريحة حسب نطاقك. محتاج ${COUNT} على الأقل.` : `The questions come from ${pool.length} slides in your scope. At least ${COUNT} are needed.`}</p>
+          {challengeIds.length === COUNT ? (
+            <p className="chal-hint"><b>{ar ? 'تحدي من صاحبك' : 'A challenge from a friend'}</b>{rivalScore !== null ? (ar ? ` · جاب ${rivalScore} من ${rivalName ?? COUNT}` : ` · they scored ${rivalScore} of ${rivalName ?? COUNT}`) : ''}</p>
+          ) : (
+            <p className="chal-hint">{ar ? `الأسئلة من ${pool.length} شريحة حسب نطاقك. محتاج ${COUNT} على الأقل.` : `The questions come from ${pool.length} slides in your scope. At least ${COUNT} are needed.`}</p>
+          )}
           <SyllabusScopePicker scope={scope} onChange={setScope} compact />
-          <button className="button button-primary" onClick={start} disabled={pool.length < COUNT}>{ar ? 'ابدأ الامتحان (5 دقايق)' : 'Start the mock (5 minutes)'}</button>
+          <button className="button button-primary" onClick={start} disabled={challengeIds.length !== COUNT && pool.length < COUNT}>{ar ? 'ابدأ الامتحان (5 دقايق)' : 'Start the mock (5 minutes)'}</button>
           <p className="chal-hint"><Link to="/spot">{ar ? 'عايز تدريب بدون وقت؟ سبوت تيست' : 'Want practice without a clock? The spot test'}</Link></p>
         </div>
       )}
@@ -168,6 +189,8 @@ export function MockPage() {
           <div className="chal-panel">
             <h2>{ar ? `نتيجتك: ${score} من ${answers.length}` : `Your score: ${score} of ${answers.length}`}</h2>
             <p className="chal-taunt">{score === answers.length ? (ar ? 'كل حاجة صح.' : 'All correct.') : (ar ? `${answers.length - score} غلطة. راجعها تحت.` : `${answers.length - score} wrong. Review them below.`)}</p>
+            {rivalScore !== null && <p className="mock-rival">{score > rivalScore ? (ar ? `كسبت صاحبك: ${score} مقابل ${rivalScore}.` : `You beat them: ${score} to ${rivalScore}.`) : score === rivalScore ? (ar ? `تعادل: ${score} لكل واحد.` : `A draw: ${score} each.`) : (ar ? `صاحبك جاب ${rivalScore} وانت ${score}.` : `They scored ${rivalScore}, you scored ${score}.`)}</p>}
+            <button className="button" onClick={shareChallenge}>{copied ? (ar ? 'اتنسخ اللينك' : 'Link copied') : (ar ? 'تحدَّ صاحبك' : 'Challenge a friend')}</button>{' '}
             <button className="button button-primary" onClick={start}>{ar ? 'امتحان تاني' : 'Another mock'}</button>{' '}
             <button className="button" onClick={() => setPhase('setup')}>{ar ? 'غيّر النطاق' : 'Change the scope'}</button>{' '}
             {missed.length > 0 && <Link className="button" to={`/study?deck=${missed.join(',')}`}>{ar ? `غلطاتي: ${missed.length} كارت فلاش` : `My mistakes as ${missed.length} flashcards`}</Link>}

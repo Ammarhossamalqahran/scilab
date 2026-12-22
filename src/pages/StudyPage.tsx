@@ -6,6 +6,7 @@ import { specimenMedia } from '../data/specimenMedia';
 import { Link, useSearchParams } from 'react-router-dom';
 import { buildAnkiTsv, downloadText } from '../lib/ankiExport';
 import { readCards, saveCards, markCard, dueIds, nextDue, type CardBook } from '../data/flashcards';
+import { bumpToday } from '../data/dailyGoal';
 
 const departments: { id: DepartmentId | 'all' | 'weak' | 'deck'; en: string; ar: string }[] = [
   { id: 'all', en: 'All slides', ar: 'كل العينات' },
@@ -65,6 +66,7 @@ export function StudyPage() {
 
   function answer(known: boolean) {
     if (!currentId) return;
+    bumpToday();
     const next = markCard(book, currentId, known);
     setBook(next); saveCards(next);
     setRound((r) => ({ known: r.known + (known ? 1 : 0), again: r.again + (known ? 0 : 1) }));

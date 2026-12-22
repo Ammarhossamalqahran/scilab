@@ -1,4 +1,5 @@
 // Flashcard progress kept only in this browser (localStorage). Nothing is sent anywhere.
+import { bumpToday } from './dailyGoal';
 export type CardState = { streak: number; misses: number; last: number; due?: number };
 export type CardBook = Record<string, CardState>;
 const key = 'scilab-flashcards';
@@ -54,6 +55,7 @@ export function nextDue(book: CardBook, now = Date.now()): number | null {
 // Called by the tests and games: a wrong answer adds the slide to the review list;
 // a right answer only moves a slide that is already being reviewed.
 export function recordResult(id: string, correct: boolean) {
+  bumpToday();
   const book = readCards();
   if (correct && !(book[id] && book[id].misses > 0)) return;
   saveCards(markCard(book, id, correct));

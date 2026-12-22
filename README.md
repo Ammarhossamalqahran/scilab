@@ -118,3 +118,4 @@ Mijharak is his: he designed it, and it is used by biology students preparing fo
 - Live site: https://mijharak.amarhossam0000.workers.dev
 - LinkedIn: https://www.linkedin.com/in/ammarhossam-alqahran-171353386
 - Threads: https://www.threads.com/@ammarhossamsec
+- TikTok: https://www.tiktok.com/@ammarhossamsec

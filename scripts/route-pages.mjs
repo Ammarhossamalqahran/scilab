@@ -134,6 +134,7 @@ const pages = {
   compare: ['Compare slides | مجهرك / مقارنة العينات', 'Put two microscope specimens side by side. / حط عينتين مجهريتين جنب بعض.'],
   challenge: ['60-second challenge | مجهرك / تحدي الـ 60 ثانية', 'Name as many specimens as you can in one minute. / اعرف أكبر عدد من العينات في دقيقة.'],
   spot: ['Spot test | مجهرك / سبوت تيست', 'Practical-style spot test: one slide at a time with a timer, then your score and mistakes. / سبوت تيست زي العملي: شريحة كل مرة بوقت محدد، وبعدها نتيجتك وغلطاتك.'],
+  mock: ['Timed practical mock | مجهرك / امتحان عملي شامل بالوقت', 'Five slides, five minutes for the whole paper, mixed question types and one score. / خمس شرائح، خمس دقايق للورقة كلها، أنواع أسئلة مختلفة، ونتيجة واحدة.'],
   schemas: ['Labelled diagrams (schemas) | مجهرك / الرسومات المسمّاة', 'Study labelled biology diagrams and slide drawings for practical exams. / ادرس الرسومات المسمّاة وشرائح الرسم لامتحان العملي.'],
   path: ['Study path in 7 days | مجهرك / مسار المادة في ٧ أيام', 'Pick your subject and unit and get its slides split over seven days before the practical. / اختار مادتك والوحدة وخد شرائحها مقسومة على ٧ أيام قبل العملي.'],
 };

@@ -2113,3 +2113,26 @@ body.timed-round .remind-banner { display: none; }
 :root[data-theme="dark"] .prep-workflow-head > span em { color: #ff9a86; }
 @keyframes prep-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .prep-workflow-options button.is-wrong { animation: none; } }
+
+/* --- Question scope -------------------------------------------------------
+   Spot test and the exam hall drew from the whole 1,364-slide atlas. This
+   panel picks the subject, unit or pasted lecture list the questions come
+   from; "every slide" stays the default, so nothing changes for a student
+   who does not open it. */
+.scope-picker { margin: 12px 0; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
+.scope-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; font-size: 13px; }
+.scope-summary-label { color: var(--muted); font-size: 11px; }
+.scope-summary b { flex: 1 1 auto; font-weight: 600; }
+.scope-toggle { min-height: 40px; padding-inline: 12px; border: 1px solid var(--line-strong); border-radius: 6px; }
+.scope-body { padding: 0 12px 12px; display: grid; gap: 10px; }
+.scope-note { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.6; }
+.scope-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.scope-chips button, .scope-subject-name { min-height: 40px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-raised); color: var(--ink-soft); font-size: 12px; cursor: pointer; }
+.scope-chips button.is-active, .scope-subject-name.is-active { border-color: var(--accent); color: var(--accent); font-weight: 650; }
+.scope-subject { display: grid; gap: 6px; }
+.scope-subject-name { justify-self: start; text-align: start; }
+.scope-units { padding-inline-start: 10px; border-inline-start: 2px solid var(--line-strong); }
+.scope-paste { display: grid; gap: 6px; font-size: 12px; color: var(--ink-soft); }
+.scope-paste textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-raised); color: var(--ink); font: inherit; font-size: 13px; }
+.scope-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.scope-actions small { color: var(--muted); font-size: 12px; }

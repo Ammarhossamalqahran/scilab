@@ -11,6 +11,8 @@ import { ExplainCard } from '../components/ExplainCard';
 import { readProgress, recordAnswer, saveProgress } from '../data/examProgress';
 import { PROD_URL } from '../lib/dailySpecimen';
 import { renderResultCard } from '../lib/resultCard';
+import { SyllabusScopePicker } from '../components/SyllabusScopePicker';
+import { readScope, scopeIds, type Scope } from '../lib/syllabusScope';
 
 // Spot test, like the real practical: one slide at a time, a timer per slide, then a score and the mistakes.
 const pool = specimens.filter((s) => specimenMedia[s.id]);
@@ -38,19 +40,21 @@ function shuffle<T>(items: T[]): T[] {
   return a;
 }
 
-function build(subject: DepartmentId | 'all', count: number, lang: 'en' | 'ar'): Q[] {
+function build(subject: DepartmentId | 'all', count: number, lang: 'en' | 'ar', scoped: typeof pool): Q[] {
   const name = (s: { title: { en: string; ar: string } }) => s.title[lang];
-  const source = subject === 'all' ? pool : pool.filter((s) => s.department === subject);
+  const source = subject === 'all' ? scoped : scoped.filter((s) => s.department === subject);
   // One slide per distinct name, so two photos of the same organism never appear as different answers.
   const seen = new Set<string>();
   const mode = `spot-${subject}`;
   const targets = orderFresh(source, mode).filter((s) => { const n = name(s); if (seen.has(n)) return false; seen.add(n); return true; }).slice(0, count);
   markSeen(mode, targets.map((t) => t.id), source.length);
   return targets.map((t) => {
-    const same = pool.filter((s) => s.department === t.department && name(s) !== name(t));
+    // Wrong answers come from the same scope, so a scoped practical never offers a slide the course
+    // does not cover as one of the choices.
+    const same = scoped.filter((s) => s.department === t.department && name(s) !== name(t));
     // Look-alikes first: other slides of the same kind (same data field) in the same subject, then the rest of the subject.
     const alike = shuffle(same.filter((s) => s.kind === t.kind));
-    const choices = same.length >= 3 ? [...alike, ...shuffle(same.filter((s) => s.kind !== t.kind))] : shuffle(pool.filter((s) => name(s) !== name(t)));
+    const choices = same.length >= 3 ? [...alike, ...shuffle(same.filter((s) => s.kind !== t.kind))] : shuffle(scoped.filter((s) => name(s) !== name(t)));
     const names = new Set<string>([name(t)]);
     for (const c of choices) { if (names.size >= 4) break; names.add(name(c)); }
     return { id: t.id, options: shuffle([...names]) };
@@ -64,6 +68,10 @@ export function SpotPage() {
   const [params] = useSearchParams();
   const guard = useTestGuard(phase === 'play');
   const [subject, setSubject] = useState<DepartmentId | 'all'>('histology');
+  // Which slides the questions may come from. "Everything" by default; the chooser narrows it to a
+  // subject, one of the site's units, or a list pasted from the course sheet.
+  const [scope, setScope] = useState<Scope>(readScope);
+  const scopedPool = useMemo(() => { const ids = scopeIds(scope); return ids ? pool.filter((s) => ids.has(s.id)) : pool; }, [scope]);
   const [seconds, setSeconds] = useState(45);
   const [count, setCount] = useState(10);
   // Exam mode: like the real practical. No answer or explanation between slides, answers are shown only at the end.
@@ -87,15 +95,15 @@ export function SpotPage() {
   const [cardSaved, setCardSaved] = useState(false);
 
   const available = useMemo(() => {
-    const src = subject === 'all' ? pool : pool.filter((s) => s.department === subject);
+    const src = subject === 'all' ? scopedPool : scopedPool.filter((s) => s.department === subject);
     return new Set(src.map((s) => s.title[lang])).size;
-  }, [subject, lang]);
+  }, [subject, lang, scopedPool]);
   const effectiveCount = Math.min(count, available);
 
   function start(over?: { subject: DepartmentId | 'all'; seconds: number; count: number }) {
     const sub = over?.subject ?? subject, secs = over?.seconds ?? seconds;
-    const n = Math.min(over?.count ?? count, new Set((sub === 'all' ? pool : pool.filter((s) => s.department === sub)).map((s) => s.title[lang])).size);
-    const list = build(sub, n, lang);
+    const n = Math.min(over?.count ?? count, new Set((sub === 'all' ? scopedPool : scopedPool.filter((s) => s.department === sub)).map((s) => s.title[lang])).size);
+    const list = build(sub, n, lang, scopedPool);
     scoreRef.current = 0; missRef.current = []; lockRef.current = false; allRef.current = []; pickedRef.current = null; setPicked(null); setReview([]);
     guard.reset();
     if (over) { setSubject(sub); setSeconds(secs); setCount(over.count); }
@@ -195,6 +203,8 @@ export function SpotPage() {
             <button className={!examMode ? 'is-active' : ''} onClick={() => setExamMode(false)}>{ar ? 'تدريب (الإجابة بعد كل شريحة)' : 'Practice (answer after each slide)'}</button>
             <button className={examMode ? 'is-active' : ''} onClick={() => setExamMode(true)}>{ar ? 'امتحان (الإجابات في الآخر)' : 'Exam (answers at the end)'}</button>
           </div>
+          <h2 className="spot-label">{ar ? 'نطاق الأسئلة' : 'Question scope'}</h2>
+          <SyllabusScopePicker scope={scope} onChange={setScope} compact />
           <h2 className="spot-label">{ar ? 'المادة' : 'Subject'}</h2>
           <div className="spot-chips">{subjects.map((s) => <button key={s.id} className={subject === s.id ? 'is-active' : ''} onClick={() => setSubject(s.id)}>{s[lang]}</button>)}</div>
           <h2 className="spot-label">{ar ? 'الوقت لكل شريحة' : 'Time per slide'}</h2>

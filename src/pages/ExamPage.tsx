@@ -17,6 +17,8 @@ import { readProgress, recordAnswer, saveProgress, saveProgressLocal, totals, we
 import { MicroscopeCanvas } from '../microscope/MicroscopeCanvas';
 import { DiagramArtwork } from '../schemas/DiagramArtwork';
 import { SlidePicker } from '../components/SlidePicker';
+import { SyllabusScopePicker } from '../components/SyllabusScopePicker';
+import { readScope, scopeIds, type Scope } from '../lib/syllabusScope';
 
 type Station = 'identify' | 'compare' | 'prepare' | 'notebook' | 'schemas';
 type ExamQuestion = { specimenId: string; choices: string[] };
@@ -43,9 +45,11 @@ function shuffle<T,>(items: T[]): T[] {
   return result;
 }
 
-function makeQuestion(previousId?: string): ExamQuestion {
-  const answer = pickFresh(specimens, 'exam', previousId);
-  const distractors = shuffle(specimens.filter((sample) => sample.id !== answer.id)).slice(0, 3);
+// The question and its three wrong answers both come from the chosen scope, so a practical scoped to
+// one unit is never asked to choose between slides from another subject.
+function makeQuestion(pool: typeof specimens, previousId?: string): ExamQuestion {
+  const answer = pickFresh(pool, 'exam', previousId);
+  const distractors = shuffle(pool.filter((sample) => sample.id !== answer.id)).slice(0, 3);
   return { specimenId: answer.id, choices: shuffle([answer.id, ...distractors.map((sample) => sample.id)]) };
 }
 
@@ -87,6 +91,10 @@ export function ExamPage() {
   const { locale, t } = usePreferences();
   const lang = locale;
   const [station, setStation] = useState<Station>('identify');
+  // Which slides the identification questions come from: everything by default, or the subject, unit or
+  // pasted lecture list the student picked. Shared with the spot test through the same device setting.
+  const [scope, setScope] = useState<Scope>(readScope);
+  const examPool = useMemo(() => { const ids = scopeIds(scope); return ids ? specimens.filter((sample) => ids.has(sample.id)) : specimens; }, [scope]);
   const [question, setQuestion] = useState<ExamQuestion | null>(null);
   const guard = useTestGuard(station === 'identify' && question !== null);
   const [chosenAnswerId, setChosenAnswerId] = useState<string | null>(null);
@@ -210,7 +218,7 @@ export function ExamPage() {
 
   function nextQuestion() {
     answering.current = false;
-    setQuestion(makeQuestion(question?.specimenId));
+    setQuestion(makeQuestion(examPool, question?.specimenId));
     setGrade(null);
     setChosenAnswerId(null);
     setPan({ x: 0, y: 0 });
@@ -312,9 +320,10 @@ export function ExamPage() {
 
       {station === 'identify' && <section className="exam-station-content">
         <div className="exam-section-heading"><div><div className="eyebrow">{copy.stations.identify}</div><h2>{copy.identifyTitle}</h2><p>{copy.identifyDescription}</p></div><div className="exam-scoreboard"><span>{copy.score}<b>{score}</b></span><span>{copy.attempts}<b>{answered}</b></span></div></div>
+        <SyllabusScopePicker scope={scope} onChange={setScope} compact />
         {question && <TestGuardNotice away={guard.away} leaves={guard.leaves} keys={guard.keys} />}
         <ProgressPanel progress={progress} lang={lang} onReset={resetProgress} />
-        {!question ? <div className="exam-start-card"><div className="exam-question-mark">?</div><p>{copy.identifyDescription}</p><button type="button" className="button button-primary" onClick={() => { answering.current = false; guard.reset(); setQuestion(makeQuestion()); }}>{copy.startQuestion}</button></div> : (
+        {!question ? <div className="exam-start-card"><div className="exam-question-mark">?</div><p>{copy.identifyDescription}</p><button type="button" className="button button-primary" onClick={() => { answering.current = false; guard.reset(); setQuestion(makeQuestion(examPool)); }}>{copy.startQuestion}</button></div> : (
           <div className="exam-identify-grid">
             <div className="exam-microscope-panel"><div className="exam-panel-label"><span>{lang === 'ar' ? 'مجال مجهري' : 'MICROSCOPE FIELD'}</span><span>{lang === 'ar' ? 'الاسم مخفي' : 'IDENTITY HIDDEN'}</span></div><div className="exam-canvas"><ExamMicroscope imageSrc={specimenMedia[question.specimenId]?.src} locale={lang} pan={pan} onPan={setPan} /></div><p>{lang === 'ar' ? 'اسحب الصورة للتنقّل داخل المجال.' : 'Drag the image to inspect the field.'}</p></div>
           <div className="exam-answer-panel"><div className="exam-panel-label"><span>{lang === 'ar' ? 'سؤال' : 'QUESTION'}</span><b>{copy.stations.identify}</b></div><h3>{copy.waiting}</h3><div className="exam-answer-list">{question.choices.map((id, index) => {

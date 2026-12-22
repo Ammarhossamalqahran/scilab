@@ -6,13 +6,37 @@ import { matchNotes, buildPlan } from '../lib/studyPlan';
 import { readStored, writeStored } from '../lib/sessionStore';
 import { readCards } from '../data/flashcards';
 import { readProgress, weakPoints } from '../data/examProgress';
+import { readScope, scopeIds } from '../lib/syllabusScope';
 
 const MAX_CHARS = 200000;
 const KEY = 'scilab-plan';
 const DAY_CHOICES = [3, 5, 7, 10, 14, 21];
 
-type Saved = { text: string; days: number; dropped: string[]; ran: boolean };
-type Source = 'wrong' | 'notes';
+type Saved = { text: string; days: number; dropped: string[]; ran: boolean; examDate?: string };
+type Source = 'countdown' | 'wrong' | 'notes';
+
+// The practical date, as a plain yyyy-mm-dd from the date field, and the days between today and it.
+const daysUntil = (iso: string) => {
+  const target = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(target.getTime())) return 0;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return Math.round((target.getTime() - today.getTime()) / 86400000);
+};
+
+// A reverse plan: the days run from today up to the day before the exam, and the slides are dealt out
+// strongest first so the weakest ones land on the last days, nearest the exam.
+function countdownPlan(ids: string[], until: number): { day: number; date: string; ids: string[] }[] {
+  if (until <= 0 || ids.length === 0) return [];
+  const days = Math.min(until, 60);
+  const per = Math.ceil(ids.length / days);
+  const out: { day: number; date: string; ids: string[] }[] = [];
+  for (let d = 0; d < days; d++) {
+    const chunk = ids.slice(d * per, (d + 1) * per);
+    const date = new Date(); date.setDate(date.getDate() + d);
+    out.push({ day: d + 1, date: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`, ids: chunk });
+  }
+  return out.filter((entry) => entry.ids.length > 0);
+}
 
 // The slides the student actually got wrong: flashcards they missed, and the slides the exam room
 // marked wrong. This is the plan's default source, because a plan built from real mistakes is the
@@ -35,6 +59,7 @@ function readSaved(): Saved {
       days: DAY_CHOICES.includes(Number(v.days)) ? Number(v.days) : 7,
       dropped: Array.isArray(v.dropped) ? v.dropped.filter((id): id is string => typeof id === 'string') : [],
       ran: v.ran === true,
+      examDate: typeof v.examDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.examDate) ? v.examDate : '',
     };
   } catch { return { text: '', days: 7, dropped: [], ran: false }; }
 }
@@ -49,21 +74,32 @@ export function PlanPage() {
   const [fileMsg, setFileMsg] = useState('');
   const [dropped, setDropped] = useState<Set<string>>(() => new Set(saved.current.dropped));
   const wrong = useMemo(() => wrongSlides(), []);
-  const [source, setSource] = useState<Source>(() => (wrong.length >= 3 ? 'wrong' : 'notes'));
+  const [examDate, setExamDate] = useState(saved.current.examDate ?? '');
+  const [source, setSource] = useState<Source>(() => (saved.current.examDate ? 'countdown' : wrong.length >= 3 ? 'wrong' : 'notes'));
 
   const matches = useMemo(() => (ran ? matchNotes(text) : []), [ran, text]);
   const kept = matches.filter((m) => !dropped.has(m.id));
   const wrongKept = wrong.filter((id) => !dropped.has(id));
   const plan = useMemo(() => buildPlan(source === 'wrong' ? wrongKept : kept.map((m) => m.id), days), [source, wrongKept, kept, days]);
   const title = (id: string) => specimens.find((s) => s.id === id)!.title[lang];
+  const until = examDate ? daysUntil(examDate) : 0;
+  // Strongest first: a slide missed once sits earlier, a slide missed several times sits next to the exam.
+  const countdownIds = useMemo(() => {
+    const book = readCards();
+    const weighted = [...wrong].sort((a, b) => (book[a]?.misses ?? 0) - (book[b]?.misses ?? 0));
+    if (weighted.length) return weighted;
+    const ids = scopeIds(readScope());
+    return ids ? [...ids].filter((id) => specimens.some((s) => s.id === id)) : [];
+  }, [wrong]);
+  const countdown = useMemo(() => countdownPlan(countdownIds, until), [countdownIds, until]);
 
   // Debounced so a long paste is written once, not on every keystroke.
   useEffect(() => {
     const t = window.setTimeout(() => {
-      writeStored(KEY, JSON.stringify({ text, days, dropped: [...dropped], ran } satisfies Saved));
+      writeStored(KEY, JSON.stringify({ text, days, dropped: [...dropped], ran, examDate } satisfies Saved));
     }, 350);
     return () => window.clearTimeout(t);
-  }, [text, days, dropped, ran]);
+  }, [text, days, dropped, ran, examDate]);
 
   async function onFile(f: File | undefined) {
     if (!f) return;
@@ -86,6 +122,9 @@ export function PlanPage() {
       <p className="plan-note" role="note"><b>{ar ? 'ملاحظاتك وخططتك بتتحفظ على جهازك: ' : 'Kept on your device: '}</b>{ar ? 'لو عملت ريفريش أو رجعت للصفحة بكرة، هتلاقي الملاحظات والخطة زي ما سيبتها. مفيش حاجة بتترفع للسيرفر.' : 'a refresh or a visit tomorrow finds your notes and plan as you left them. Nothing is uploaded.'}</p>
 
       <div className="plan-sources" role="tablist" aria-label={ar ? 'مصدر الخطة' : 'Plan source'}>
+        <button type="button" role="tab" aria-selected={source === 'countdown'} className={`plan-source${source === 'countdown' ? ' is-active' : ''}`} onClick={() => setSource('countdown')}>
+          {ar ? 'عدّاد الامتحان' : 'Exam countdown'}
+        </button>
         <button type="button" role="tab" aria-selected={source === 'wrong'} className={`plan-source${source === 'wrong' ? ' is-active' : ''}`} onClick={() => setSource('wrong')}>
           {ar ? `غلطاتي · ${wrong.length}` : `My mistakes · ${wrong.length}`}
         </button>
@@ -94,7 +133,35 @@ export function PlanPage() {
         </button>
       </div>
 
-      {source === 'wrong' ? (
+      {source === 'countdown' ? (
+        <section className="plan-countdown">
+          <label className="plan-date">
+            <span>{ar ? 'تاريخ الامتحان العملي' : 'Practical exam date'}</span>
+            <input type="date" value={examDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setExamDate(e.target.value)} />
+          </label>
+          {!examDate && <p className="study-empty">{ar ? 'حدد تاريخ الامتحان، وهنعمل خطة بترجع من النهارده لحد اليوم اللي قبله.' : 'Set the exam date and we build a plan from today up to the day before it.'}</p>}
+          {examDate && until <= 0 && <p className="study-empty">{ar ? 'التاريخ ده عدّى. اختار تاريخ جديد.' : 'That date has passed. Pick a new one.'}</p>}
+          {examDate && until > 0 && (
+            <>
+              <p className="plan-countdown-head"><b>{ar ? `باقي ${until} يوم` : `${until} days to go`}</b> <small>{ar ? `· ${countdown.length} يوم مذاكرة · ${countdownIds.length} شريحة` : `· ${countdown.length} study days · ${countdownIds.length} slides`}</small></p>
+              {countdown.length === 0 && <p className="study-empty">{ar ? 'مفيش شرائح نعمل منها الخطة. اعمل سبوت تيست الأول أو حدد نطاق الأسئلة.' : 'No slides to plan from yet. Take a spot test first, or set the question scope.'}</p>}
+              {countdown.map((d) => (
+                <div key={d.day} className="plan-day">
+                  <h2>{ar ? `اليوم ${d.day}` : `Day ${d.day}`} <small>· {d.date} · ({d.ids.length})</small></h2>
+                  <ul>
+                    {d.ids.map((id) => <li key={id}><Link to={`/microscope?slide=${id}`}>{title(id)}</Link></li>)}
+                  </ul>
+                </div>
+              ))}
+              {countdown.length > 0 && (
+                <p className="plan-note">
+                  <Link to={`/study?deck=${countdownIds.slice(0, 40).join(',')}`}>{ar ? 'ذاكرهم فلاش كاردز' : 'Study them as flashcards'}</Link> · <Link to="/mock">{ar ? 'امتحان شامل بالوقت' : 'Timed mock'}</Link>
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      ) : source === 'wrong' ? (
         <section className="plan-wrong">
           {wrong.length === 0 ? (
             <p className="study-empty">{ar ? 'مفيش غلطات مسجّلة لسه. اعمل سبوت تيست أو ذاكر بالفلاش كاردز، وأي شريحة تغلط فيها هتظهر هنا لوحدها.' : 'No mistakes recorded yet. Take a spot test or study with the flashcards, and every slide you miss shows up here by itself.'}</p>

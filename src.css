@@ -2164,3 +2164,10 @@ body.timed-round .remind-banner { display: none; }
 .offline-save-one { min-height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; font-size: 12px; }
 .offline-saved-tag { color: var(--accent); font-size: 11px; font-weight: 650; }
 .offline-drill a { color: var(--accent); font-weight: 650; text-decoration: underline; }
+
+/* --- Exam countdown ------------------------------------------------------ */
+.plan-countdown { display: grid; gap: 4px; }
+.plan-date { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-soft); }
+.plan-date input { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-raised); color: var(--ink); font: inherit; font-size: 14px; }
+.plan-countdown-head { margin: 8px 0 4px; font-size: 15px; }
+.plan-countdown-head small { color: var(--muted); font-size: 12px; font-weight: 400; }

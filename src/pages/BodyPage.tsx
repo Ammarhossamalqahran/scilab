@@ -88,6 +88,9 @@ export function BodyPage() {
   const infoCache = useRef<Promise<Record<string, Info>> | null>(null);
   const pendingSelect = useRef<string | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'nogl'>('loading');
+  // Real progress for the wait: the model's own byte count while it downloads, then the decoding step
+  // and the first paint. The old screen was an empty dark box with a 10px "loading" line.
+  const [load, setLoad] = useState<{ loaded: number; total: number; stage: 'download' | 'decode' | 'first-paint' }>({ loaded: 0, total: 0, stage: 'download' });
 
   const loadInfo = () => {
     if (!infoCache.current) infoCache.current = fetch('/models/bodyPartInfo.json').then((r) => r.json()).catch(() => ({}));
@@ -162,8 +165,14 @@ export function BodyPage() {
       polish(kind, g.scene);
       groups[kind] = g.scene; scene.add(g.scene);
       if (g.scene.visible) { applyFade(g.scene, 0); fades.set(g.scene, { cur: 0, target: 1 }); }
+      if (kind === 'bones') setLoad((p) => ({ ...p, stage: 'first-paint' }));
       done(true);
-    }, undefined, () => done(false));
+    }, (event) => {
+      if (kind !== 'bones') return;
+      const total = event.total || 0;
+      const loaded = event.loaded || 0;
+      setLoad({ loaded, total, stage: total > 0 && loaded >= total ? 'decode' : 'download' });
+    }, () => done(false));
     setLState((x) => ({ ...x, bones: 'loading' }));
     load('bones', (ok) => setState(ok ? 'ready' : 'error'));
     const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
@@ -365,7 +374,25 @@ export function BodyPage() {
         <button className="quiet-button" onClick={() => api.current?.reset()}>{ar ? 'رجّع الوضع' : 'Reset view'}</button>
       </div>
       <div className="body3d-stage" ref={host} aria-label={ar ? 'عرض ثلاثي الأبعاد لجسم الإنسان' : '3D human body view'}>
-        {state === 'loading' && <p className="body3d-msg">{ar ? 'بنحمّل النموذج...' : 'Loading the model...'}</p>}
+        {state === 'loading' && (() => {
+          const pct = load.total > 0 ? Math.min(100, Math.round((load.loaded / load.total) * 100)) : null;
+          const label = load.stage === 'download'
+            ? (ar ? `بننزّل النموذج${pct === null ? '' : ` ${pct}%`}` : `Downloading the model${pct === null ? '' : ` ${pct}%`}`)
+            : load.stage === 'decode'
+              ? (ar ? 'بنفك ضغط النموذج ونجهزه...' : 'Unpacking and preparing the model...')
+              : (ar ? 'بنرسم أول لقطة...' : 'Drawing the first view...');
+          const waiting = pct === null || load.stage !== 'download';
+          return (
+            <div className="body3d-loading" role="status" aria-live="polite">
+              <span className="body3d-loading-label">{label}</span>
+              <span className={`body3d-loading-bar${waiting ? ' is-waiting' : ''}`}><i style={{ width: waiting ? '100%' : `${Math.max(4, pct ?? 0)}%` }} /></span>
+              <small className="body3d-loading-note">
+                {load.total > 0 ? `${(load.loaded / 1048576).toFixed(1)} / ${(load.total / 1048576).toFixed(1)} ${ar ? 'ميجا' : 'MB'}` : (ar ? 'على حسب سرعة النت' : 'depends on your connection')}
+                {' · '}{ar ? 'العظام أول طبقة، والباقي بييجي بعدها' : 'bones load first, the other layers follow'}
+              </small>
+            </div>
+          );
+        })()}
         {state === 'error' && <p className="body3d-msg">{ar ? 'النموذج ماتحمّلش. جرّب تاني.' : 'The model did not load. Try again.'}</p>}
       </div>
       {!quiz && state === 'ready' && <button className="primary-button body3d-qstart" onClick={startQuiz}>{ar ? 'اختبر نفسك (10 أسئلة)' : 'Quiz yourself (10 questions)'}</button>}

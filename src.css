@@ -2171,3 +2171,12 @@ body.timed-round .remind-banner { display: none; }
 .plan-date input { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-raised); color: var(--ink); font: inherit; font-size: 14px; }
 .plan-countdown-head { margin: 8px 0 4px; font-size: 15px; }
 .plan-countdown-head small { color: var(--muted); font-size: 12px; font-weight: 400; }
+
+/* --- Similar-slide drill ------------------------------------------------- */
+.similar-drill { margin: 10px 0 4px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 8px; background: var(--surface); }
+.similar-drill-head { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
+.similar-drill ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.similar-drill li { display: flex; gap: 10px; align-items: center; }
+.similar-drill img { width: 56px; height: 48px; object-fit: cover; flex: none; background: #000; border-radius: 4px; }
+.similar-drill b { display: block; font-size: 12px; line-height: 1.4; }
+.similar-drill a { color: var(--accent); font-size: 12px; font-weight: 650; text-decoration: underline; }

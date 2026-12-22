@@ -4,7 +4,7 @@ import { usePreferences } from '../app/PreferencesContext';
 import { specimens, type ScientificSpecimen } from '../data/scientificData';
 import { specimenMedia } from '../data/specimenMedia';
 import { slideNote } from '../components/ExplainCard';
-import { subcategories, specimenMatches } from '../data/subcategories';
+import { lookAlikes } from '../lib/lookAlikes';
 
 const pool = specimens.filter((s) => specimenMedia[s.id]);
 const byId = new Map(pool.map((s) => [s.id, s]));
@@ -54,21 +54,6 @@ function Side({ s, lang }: { s: ScientificSpecimen; lang: 'en' | 'ar' }) {
       })()}
     </article>
   );
-}
-
-// Slides to compare with: same subject and same subcategory (matched by words in the slide title), a different slide name.
-function lookAlikes(a: ScientificSpecimen, lang: 'en' | 'ar'): ScientificSpecimen[] {
-  const groups = subcategories[a.department].filter((g) => specimenMatches(a.department, a, g.id));
-  const out: ScientificSpecimen[] = [];
-  const names = new Set([a.title[lang]]);
-  for (const g of groups) {
-    for (const s of pool) {
-      if (s.department !== a.department || names.has(s.title[lang]) || !specimenMatches(a.department, s, g.id)) continue;
-      names.add(s.title[lang]); out.push(s);
-      if (out.length >= 8) return out;
-    }
-  }
-  return out;
 }
 
 export function ComparePage() {

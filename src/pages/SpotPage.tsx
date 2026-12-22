@@ -8,6 +8,7 @@ import { specimens, type DepartmentId } from '../data/scientificData';
 import { specimenMedia } from '../data/specimenMedia';
 import { recordResult } from '../data/flashcards';
 import { ExplainCard, slideNote } from '../components/ExplainCard';
+import { SimilarDrill } from '../components/SimilarDrill';
 import { readProgress, recordAnswer, saveProgress } from '../data/examProgress';
 import { PROD_URL } from '../lib/dailySpecimen';
 import { renderResultCard } from '../lib/resultCard';
@@ -239,6 +240,7 @@ export function SpotPage() {
           {examMode && <p className="chal-hint">{ar ? 'تقدر تغيّر اختيارك قبل ما الوقت يخلص. مفيش رجوع للشريحة اللي فاتت.' : 'You can change your choice until time runs out. You cannot go back to a previous slide.'}</p>}
           {feedback && feedback.chosen === null && <p className="chal-hint">{ar ? 'الوقت خلص.' : 'Time is up.'}</p>}
           {feedback && <ExplainCard id={q.id} lang={lang} />}
+          {feedback && feedback.chosen !== feedback.right && <SimilarDrill id={q.id} />}
         </>
       )}
 
@@ -267,6 +269,7 @@ export function SpotPage() {
                       <b>{i + 1}. {r.right} {r.chosen === r.right ? '✓' : '✗'}</b>
                       <small>{r.chosen === r.right ? (ar ? 'صح' : 'Correct') : r.chosen ? (ar ? `إجابتك: ${r.chosen}` : `You answered: ${r.chosen}`) : (ar ? 'ما جاوبتش (الوقت خلص)' : 'No answer (time ran out)')}</small>
                       {r.chosen !== r.right && recognizeOf(r.id) && <p className="spot-miss-note"><b>{ar ? 'ازاي تتعرف عليها: ' : 'How to recognize it: '}</b>{recognizeOf(r.id)}</p>}
+                      {r.chosen !== r.right && <SimilarDrill id={r.id} />}
                       <Link to={`/microscope?slide=${r.id}`}>{ar ? 'افتحها في الميكروسكوب' : 'Open in the microscope'}</Link>
                     </div>
                   </li>

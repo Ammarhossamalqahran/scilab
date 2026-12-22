@@ -7,6 +7,7 @@ import { recordResult } from '../data/flashcards';
 import { readProgress, recordAnswer, saveProgress } from '../data/examProgress';
 import { ExplainCard, slideNote } from '../components/ExplainCard';
 import { SyllabusScopePicker } from '../components/SyllabusScopePicker';
+import { SimilarDrill } from '../components/SimilarDrill';
 import { readScope, scopeIds, type Scope } from '../lib/syllabusScope';
 
 // A full timed mock, the shape of a practical: five slides, five minutes for the whole paper, mixed
@@ -181,6 +182,7 @@ export function MockPage() {
                     <b>{i + 1}. {a.right} {a.chosen === a.right ? '✓' : '✗'}</b>
                     <small>{a.chosen === a.right ? (ar ? 'صح' : 'Correct') : a.chosen ? (ar ? `إجابتك: ${a.chosen}` : `You answered: ${a.chosen}`) : (ar ? 'ما جاوبتش (الوقت خلص)' : 'No answer (time ran out)')}</small>
                     {a.chosen !== a.right && slideNote(a.q.id)?.recognize?.[lang] && <p className="spot-miss-note"><b>{ar ? 'ازاي تتعرف عليها: ' : 'How to recognize it: '}</b>{slideNote(a.q.id)!.recognize![lang]}</p>}
+                    {a.chosen !== a.right && <SimilarDrill id={a.q.id} />}
                     <Link to={`/microscope?slide=${a.q.id}`}>{ar ? 'افتحها في الميكروسكوب' : 'Open in the microscope'}</Link>
                   </div>
                 </li>

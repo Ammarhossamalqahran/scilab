@@ -1,5 +1,7 @@
 {
   // The site is served by the mijharak worker; Workers Builds on this repo deploys it there.
+  // The worker runs first for every request so a plain-http visit can be redirected to https before
+  // anything is served; /api/* is handled there and everything else falls through to the assets.
   // The old scilab worker is only a redirect and deploys from wrangler.redirect.jsonc.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mijharak",
@@ -9,7 +11,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": true
   },
   // Cron triggers are declared here so every Workers Builds deploy re-applies them. The earlier build
   // failure (code 10072, Workers Free caps cron triggers at 5 per account) came from the retired scilab

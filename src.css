@@ -2099,3 +2099,17 @@ body.timed-round .remind-banner { display: none; }
 .badge-emblem { grid-row: 1 / span 2; grid-column: 1; width: 32px; height: 32px; flex: none; }
 .badge-emblem.is-locked { opacity: .85; }
 .chal-badge-icon { display: none; }
+
+/* --- Slide-prep workflow: the tap that was wrong has to show --------------
+   The message sat below six cards, so on a phone a wrong tap changed nothing
+   the student could see. The message is above the cards now, the card that
+   was tapped turns red and shakes, and a mistake count sits in the head. */
+.prep-workflow-status { margin: 0 0 8px; }
+.prep-workflow-options button.is-wrong { border-color: #c0392b; background: #fbeae7; color: #8a2b1f; animation: prep-shake .32s ease-in-out 2; }
+.prep-workflow-options button.is-done { border-color: var(--accent); color: var(--accent); opacity: .8; }
+.prep-workflow-options button.is-done b { font-weight: 700; }
+.prep-workflow-head > span em { font-style: normal; color: #b0442f; }
+:root[data-theme="dark"] .prep-workflow-options button.is-wrong { border-color: #ff8b7a; background: #2a1512; color: #ffc9c0; }
+:root[data-theme="dark"] .prep-workflow-head > span em { color: #ff9a86; }
+@keyframes prep-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .prep-workflow-options button.is-wrong { animation: none; } }

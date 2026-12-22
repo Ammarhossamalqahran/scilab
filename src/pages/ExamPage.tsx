@@ -108,6 +108,10 @@ export function ExamPage() {
   const [prepStepOrder, setPrepStepOrder] = useState<PrepStepId[]>(() => shuffle(prepStepIds));
   const [prepStepIndex, setPrepStepIndex] = useState(0);
   const [prepStepMistake, setPrepStepMistake] = useState(false);
+  // Which card was tapped out of order, so the card itself can say so and the message can sit right
+  // above the cards instead of below them, where a phone never saw it.
+  const [prepWrongId, setPrepWrongId] = useState<PrepStepId | null>(null);
+  const [prepMistakes, setPrepMistakes] = useState(0);
   const [prepWorkflowComplete, setPrepWorkflowComplete] = useState(false);
 
   const [notebookSpecimenId, setNotebookSpecimenId] = useState('blood-smear');
@@ -148,7 +152,7 @@ export function ExamPage() {
     selectBloodSlide: 'اختار لطاخة دم', selectStain: 'اختار الصبغة المناسبة', checkStain: 'تحقق من الاختيار', applyPreview: 'طبّق معاينة رقمية',
     prepRight: 'اختيار مناسب. تقدر تطبّق معاينة اللون.', prepWrong: 'مش الصح. جرّب صبغة تانية وفكّر في نوع العينة.',
     prepCaveat: 'اللون هنا فلتر رقمي فقط؛ لا يحاكي ارتباط الصبغة كيميائيًا ولا يغيّر الصورة الأصلية.',
-    prepWorkflowTitle: 'رتّب خطوات تحضير اللطاخة', prepWorkflowPrompt: 'اختار الخطوة التالية بالترتيب. هذا مخطط تعليمي عام؛ اتبع تعليمات المعمل لكل صبغة.', prepWorkflowWaiting: 'اختار أول خطوة للبدء.', prepWorkflowWrong: 'مش دي الخطوة التالية؛ راجع ترتيب التحضير وحاول تاني.', prepWorkflowDone: 'اكتمل التسلسل. راجع بروتوكول المعمل قبل العمل الحقيقي.', resetWorkflow: 'ابدأ الترتيب من جديد',
+    prepWorkflowTitle: 'رتّب خطوات تحضير اللطاخة', prepWorkflowPrompt: 'دوس على البطاقة اللي تيجي في الترتيب. البطاقات بتتدوس، مفيش سحب. المخطط تعليمي عام؛ اتبع تعليمات المعمل لكل صبغة.', prepWorkflowWaiting: 'اختار أول خطوة للبدء.', prepWorkflowWrong: 'مش دي الخطوة التالية؛ البطاقة اللي عليها الإطار الأحمر غلط. جرّب غيرها.', prepWorkflowDone: 'اكتمل التسلسل. راجع بروتوكول المعمل قبل العمل الحقيقي.', resetWorkflow: 'ابدأ الترتيب من جديد',
     notebookTitle: 'دفتر ملاحظات الطالب', notebookDescription: 'ملاحظاتك تتحفظ تلقائيًا في هذا المتصفح ولكل شريحة سجل مستقل.',
     chooseNoteSlide: 'اختار الشريحة', notePlaceholder: 'اكتب ملاحظاتك: شكل الخلايا، التراكيب الظاهرة، والصبغة…', exportNotes: 'نزّل الدفتر', printNotes: 'اطبع / PDF', noteSaved: 'الحفظ تلقائي على هذا الجهاز.',
     schemasTitle: 'امتحان رسومات الاسكيما', schemasDescription: 'اختار لوحة، اخفِ التسميات، وسمّ التراكيب من الرسم التفاعلي.',
@@ -173,7 +177,7 @@ export function ExamPage() {
     selectBloodSlide: 'Choose a blood film', selectStain: 'Choose the suitable stain', checkStain: 'Check choice', applyPreview: 'Apply digital preview',
     prepRight: 'Good choice. You can apply the color preview.', prepWrong: 'Not quite. Try another stain and consider the specimen type.',
     prepCaveat: 'This is a digital filter only; it does not reproduce chemical binding or alter the original photo.',
-    prepWorkflowTitle: 'Order the blood-film steps', prepWorkflowPrompt: 'Choose the next step in sequence. This is a general teaching outline; follow the local protocol for each stain.', prepWorkflowWaiting: 'Choose the first step to begin.', prepWorkflowWrong: 'That is not the next step. Review the sequence and try again.', prepWorkflowDone: 'Sequence complete. Check the laboratory protocol before practical work.', resetWorkflow: 'Restart the sequence',
+    prepWorkflowTitle: 'Order the blood-film steps', prepWorkflowPrompt: 'Tap the card that comes next. The cards are tapped, not dragged. This is a general teaching outline; follow the local protocol for each stain.', prepWorkflowWaiting: 'Choose the first step to begin.', prepWorkflowWrong: 'That is not the next step. The card with the red frame is the one that was wrong; try another.', prepWorkflowDone: 'Sequence complete. Check the laboratory protocol before practical work.', resetWorkflow: 'Restart the sequence',
     notebookTitle: 'Student lab notebook', notebookDescription: 'Notes save automatically in this browser, with a separate entry for each slide.',
     chooseNoteSlide: 'Choose a slide', notePlaceholder: 'Record cell shapes, visible structures, stain, and observations…', exportNotes: 'Download notebook', printNotes: 'Print / save as PDF', noteSaved: 'Saved automatically on this device.',
     schemasTitle: 'Schema drawing exam', schemasDescription: 'Choose a plate, hide its labels, and identify structures on the interactive drawing.',
@@ -250,11 +254,14 @@ export function ExamPage() {
     if (prepWorkflowComplete) return;
     if (id !== prepStepIds[prepStepIndex]) {
       setPrepStepMistake(true);
+      setPrepWrongId(id);
+      setPrepMistakes((n) => n + 1);
       return;
     }
     const next = prepStepIndex + 1;
     setPrepStepIndex(next);
     setPrepStepMistake(false);
+    setPrepWrongId(null);
     if (next === prepStepIds.length) setPrepWorkflowComplete(true);
   }
 
@@ -262,6 +269,8 @@ export function ExamPage() {
     setPrepStepOrder(shuffle(prepStepIds));
     setPrepStepIndex(0);
     setPrepStepMistake(false);
+    setPrepWrongId(null);
+    setPrepMistakes(0);
     setPrepWorkflowComplete(false);
   }
 
@@ -333,7 +342,15 @@ export function ExamPage() {
           <div className={`prep-feedback${prepGrade ? ` is-${prepGrade}` : ''}`} role="status" aria-live="polite">{prepGrade === 'correct' ? copy.prepRight : prepGrade === 'wrong' ? copy.prepWrong : copy.waiting}</div>
           <div className="prep-action-row"><button type="button" className="button button-primary" onClick={checkPrepStain}>{copy.checkStain}</button><button type="button" className="button button-outline" disabled={prepGrade !== 'correct'} onClick={() => setPrepAppliedStainId(prepStainId)}>{copy.applyPreview}</button></div>
           <p className="stain-preview-disclaimer">{copy.prepCaveat}</p>
-          <section className="prep-workflow"><div className="prep-workflow-head"><div><h3>{copy.prepWorkflowTitle}</h3><p>{copy.prepWorkflowPrompt}</p></div><span>{String(prepStepIndex).padStart(2, '0')} / {String(prepStepIds.length).padStart(2, '0')}</span></div><div className="prep-workflow-options">{prepStepOrder.map((id) => <button type="button" key={id} onClick={() => choosePrepStep(id)} disabled={prepWorkflowComplete}>{prepStepLabels[id][lang]}</button>)}</div><div className={`prep-workflow-status${prepWorkflowComplete ? ' is-correct' : prepStepMistake ? ' is-wrong' : ''}`} role="status" aria-live="polite">{prepWorkflowComplete ? copy.prepWorkflowDone : prepStepMistake ? copy.prepWorkflowWrong : copy.prepWorkflowWaiting}</div>{prepWorkflowComplete && <button type="button" className="prep-restart" onClick={resetPrepWorkflow}>{copy.resetWorkflow}</button>}</section>
+          <section className="prep-workflow">
+            <div className="prep-workflow-head"><div><h3>{copy.prepWorkflowTitle}</h3><p>{copy.prepWorkflowPrompt}</p></div><span>{String(prepStepIndex).padStart(2, '0')} / {String(prepStepIds.length).padStart(2, '0')}{prepMistakes > 0 && <em> · {lang === 'ar' ? `${prepMistakes} غلط` : `${prepMistakes} wrong`}</em>}</span></div>
+            <div className={`prep-workflow-status${prepWorkflowComplete ? ' is-correct' : prepStepMistake ? ' is-wrong' : ''}`} role="status" aria-live="polite">{prepWorkflowComplete ? copy.prepWorkflowDone : prepStepMistake ? copy.prepWorkflowWrong : copy.prepWorkflowWaiting}</div>
+            <div className="prep-workflow-options">{prepStepOrder.map((id) => {
+              const done = prepStepIds.indexOf(id) < prepStepIndex;
+              return <button type="button" key={id} className={`${prepWrongId === id ? 'is-wrong' : ''}${done ? ' is-done' : ''}`} aria-invalid={prepWrongId === id || undefined} onClick={() => choosePrepStep(id)} disabled={prepWorkflowComplete}>{prepStepLabels[id][lang]}{done && <b aria-hidden="true"> ✓</b>}</button>;
+            })}</div>
+            {prepWorkflowComplete && <button type="button" className="prep-restart" onClick={resetPrepWorkflow}>{copy.resetWorkflow}</button>}
+          </section>
         </div><figure className="prep-slide-preview"><div className="exam-image-field"><img src={specimenMedia[prepSpecimenId]?.src} alt={prepSpecimen.title[lang]} style={{ filter: activePrepStain?.canvasFilter ?? 'none' }} /></div><figcaption><b>{prepSpecimen.title[lang]}</b><span>{activePrepStain ? `${lang === 'ar' ? 'معاينة' : 'Preview'} · ${activePrepStain.title[lang]}` : (lang === 'ar' ? 'الصورة الأصلية' : 'Original source photograph')}</span></figcaption></figure></div>
       </section>}
 

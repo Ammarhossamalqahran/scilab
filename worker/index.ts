@@ -15,10 +15,18 @@ import { handlePush, sendDaily, isLastDayOfMonth } from './push';
 const MONTHLY_CRON = '0 3 1 * *'; // keep in sync with wrangler.jsonc
 const MONTH_END_CRON = '0 18 28-31 * *'; // fires on days 28-31, only the real last day sends
 
-// Serves /api/* only (wrangler.jsonc run_worker_first). Everything else is static assets.
+// The worker runs for every request (wrangler.jsonc run_worker_first): it sends plain http to https
+// first, answers /api/*, and hands everything else to the static assets.
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    // A plain-http visit used to answer 200 with the whole site over http. Every route is redirected
+    // to the same path on https, keeping the query string. 301 so browsers and crawlers remember it.
+    if (url.protocol === 'http:') {
+      const target = new URL(request.url);
+      target.protocol = 'https:';
+      return Response.redirect(target.toString(), 301);
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (!env.DB) return new Response(JSON.stringify({ error: 'no_database' }), { status: 503, headers: { 'content-type': 'application/json' } });
     try {

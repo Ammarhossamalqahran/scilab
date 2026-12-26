@@ -136,6 +136,9 @@ export async function refreshPhoto(): Promise<void> {
 
 // Tells the server this player visited today (the server decides the day). Streak frames come from these server-recorded days.
 export async function reportVisit(): Promise<{ streak: number; best: number; earned: string[] } | null> {
+  // A visitor who has not signed in writes nothing on the server, so there is nothing to report and
+  // no reason to send a request that can only come back 401.
+  if (!signedIn()) return null;
   try {
     const r = await fetch('/api/visit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ player: playerId() }) });
     if (!r.ok) return null;

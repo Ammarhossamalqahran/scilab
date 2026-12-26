@@ -53,10 +53,13 @@ export function ensureExamSchema(db: D1Database): Promise<void> {
   ready ??= db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS exam_accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL, email_lc TEXT NOT NULL UNIQUE, pw TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'student', created INTEGER NOT NULL)"),
     db.prepare('CREATE TABLE IF NOT EXISTS exam_sessions (h TEXT PRIMARY KEY, account_id TEXT NOT NULL, exp INTEGER NOT NULL)'),
-    db.prepare("CREATE TABLE IF NOT EXISTS quizzes (id TEXT PRIMARY KEY, doctor_id TEXT NOT NULL, title TEXT NOT NULL, pw TEXT NOT NULL, questions TEXT NOT NULL, rounds INTEGER NOT NULL DEFAULT 1, open INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS quizzes (id TEXT PRIMARY KEY, doctor_id TEXT NOT NULL, title TEXT NOT NULL, pw TEXT NOT NULL, questions TEXT NOT NULL, rounds INTEGER NOT NULL DEFAULT 1, open INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL, seconds INTEGER NOT NULL DEFAULT 900)"),
     db.prepare('CREATE TABLE IF NOT EXISTS quiz_attempts (id TEXT PRIMARY KEY, quiz_id TEXT NOT NULL, round INTEGER NOT NULL, account_id TEXT NOT NULL, started INTEGER NOT NULL, submitted INTEGER, score INTEGER, total INTEGER NOT NULL, events TEXT)'),
     db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS quiz_attempt_once ON quiz_attempts (quiz_id, round, account_id)'),
-  ]).then(() => undefined).catch((e) => { ready = null; throw e; });
+  ]).then(async () => {
+    for (const col of ['seconds INTEGER NOT NULL DEFAULT 900']) await db.prepare(`ALTER TABLE quizzes ADD COLUMN ${col}`).run().then(() => undefined, () => undefined);
+    await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN late INTEGER').run().then(() => undefined, () => undefined);
+  }).catch((e) => { ready = null; throw e; });
   return ready;
 }
 
@@ -125,7 +128,7 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     try {
       await db.prepare("INSERT INTO exam_accounts (id, email, email_lc, pw, role, created) VALUES (?, ?, ?, ?, 'student', ?)")
         .bind(id, email, email, await hashPassword(b!.password as string), now).run();
-    } catch { return json({ error: 'email_taken' }, 409); }
+    } catch (e) { return json({ error: 'email_taken', detail: e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 160) : String(e).slice(0, 160) }, 409); }
     const token = await sessionToken(db, id, now);
     return json({ ok: true, token, account: { email, role: 'student' } });
   }
@@ -160,16 +163,16 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
   if (path === '/quizzes' && request.method === 'GET') {
     if (!me) return json({ error: 'signed_out' }, 401);
     if (me.role === 'doctor') {
-      const rows = await db.prepare('SELECT id, title, rounds, open, created, questions FROM quizzes WHERE doctor_id = ? ORDER BY created DESC').bind(me.id).all<{ id: string; title: string; rounds: number; open: number; created: number; questions: string }>();
+      const rows = await db.prepare('SELECT id, title, rounds, open, created, questions, seconds FROM quizzes WHERE doctor_id = ? ORDER BY created DESC').bind(me.id).all<{ id: string; title: string; rounds: number; open: number; created: number; questions: string }>();
       const out = [];
       for (const r of rows.results) {
         const stats = await db.prepare('SELECT COUNT(*) AS n, MAX(score) AS best, AVG(score) AS avg FROM quiz_attempts WHERE quiz_id = ? AND round = ? AND submitted IS NOT NULL').bind(r.id, r.rounds).first<{ n: number; best: number | null; avg: number | null }>();
-        out.push({ ...quizRow(r), attempts: stats?.n ?? 0, best: stats?.best ?? null, average: stats?.avg ?? null });
+        out.push({ ...quizRow(r), seconds: (r as { seconds?: number }).seconds ?? 900, attempts: stats?.n ?? 0, best: stats?.best ?? null, average: stats?.avg ?? null });
       }
       return json({ role: me.role, quizzes: out });
     }
-    const rows = await db.prepare('SELECT q.id, q.title, q.rounds, q.questions, q.created, (SELECT COUNT(*) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.round = q.rounds AND a.account_id = ?) AS mine FROM quizzes q WHERE q.open = 1 ORDER BY q.created DESC').bind(me.id).all<{ id: string; title: string; rounds: number; questions: string; created: number; mine: number }>();
-    return json({ role: me.role, quizzes: rows.results.map((r) => ({ id: r.id, title: r.title, count: (JSON.parse(r.questions) as Question[]).length, created: r.created, taken: r.mine > 0 })) });
+    const rows = await db.prepare('SELECT q.id, q.title, q.rounds, q.questions, q.created, q.seconds, (SELECT COUNT(*) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.round = q.rounds AND a.account_id = ?) AS mine FROM quizzes q WHERE q.open = 1 ORDER BY q.created DESC').bind(me.id).all<{ id: string; title: string; rounds: number; questions: string; created: number; mine: number }>();
+    return json({ role: me.role, quizzes: rows.results.map((r) => ({ id: r.id, title: r.title, count: (JSON.parse(r.questions) as Question[]).length, created: r.created, seconds: (r as { seconds?: number }).seconds ?? 900, taken: r.mine > 0 })) });
   }
 
   // POST /api/exam/quizzes (doctor) {title, password, questions}
@@ -182,17 +185,18 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     const questions = cleanQuestions(b?.questions);
     if (!title || !questions) return json({ error: 'bad_quiz' }, 400);
     if (!validPassword(b?.password)) return json({ error: 'short_password' }, 400);
+    const seconds = Math.min(Math.max(Number(b?.seconds) || 900, 60), 7200);
     const id = crypto.randomUUID();
-    await db.prepare("INSERT INTO quizzes (id, doctor_id, title, pw, questions, rounds, open, created) VALUES (?, ?, ?, ?, ?, 1, 1, ?)")
-      .bind(id, me.id, title, await hashPassword(b!.password as string), JSON.stringify(questions), now).run();
-    return json({ ok: true, quiz: { id, title, count: questions.length, round: 1, open: true, created: now } });
+    await db.prepare("INSERT INTO quizzes (id, doctor_id, title, pw, questions, rounds, open, created, seconds) VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?)")
+      .bind(id, me.id, title, await hashPassword(b!.password as string), JSON.stringify(questions), now, seconds).run();
+    return json({ ok: true, quiz: { id, title, count: questions.length, round: 1, open: true, created: now, seconds } });
   }
 
   const quizMatch = path.match(/^\/quizzes\/([0-9a-f-]{36})(\/results|\/start|\/state)?$/);
   if (quizMatch) {
     const [, quizId, action = ''] = quizMatch;
-    const quiz = await db.prepare('SELECT id, doctor_id, title, pw, questions, rounds, open, created FROM quizzes WHERE id = ?')
-      .bind(quizId).first<{ id: string; doctor_id: string; title: string; pw: string; questions: string; rounds: number; open: number; created: number }>();
+    const quiz = await db.prepare('SELECT id, doctor_id, title, pw, questions, rounds, open, created, seconds FROM quizzes WHERE id = ?')
+      .bind(quizId).first<{ id: string; doctor_id: string; title: string; pw: string; questions: string; rounds: number; open: number; created: number; seconds: number }>();
     if (!quiz) return json({ error: 'no_quiz' }, 404);
 
     // POST /api/exam/quizzes/:id/state (doctor) {open?: boolean, reopen?: true}
@@ -210,13 +214,13 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     if (action === '/results' && request.method === 'GET') {
       if (!me) return json({ error: 'signed_out' }, 401);
       if (me.role !== 'doctor' || me.id !== quiz.doctor_id) return json({ error: 'not_yours' }, 403);
-      const rows = await db.prepare('SELECT a.id, a.round, a.started, a.submitted, a.score, a.total, a.events, ac.email FROM quiz_attempts a JOIN exam_accounts ac ON ac.id = a.account_id WHERE a.quiz_id = ? AND a.submitted IS NOT NULL ORDER BY a.submitted DESC')
-        .bind(quiz.id).all<{ id: string; round: number; started: number; submitted: number; score: number; total: number; events: string | null; email: string }>();
+      const rows = await db.prepare('SELECT a.id, a.round, a.started, a.submitted, a.score, a.total, a.events, a.late, ac.email FROM quiz_attempts a JOIN exam_accounts ac ON ac.id = a.account_id WHERE a.quiz_id = ? AND a.submitted IS NOT NULL ORDER BY a.submitted DESC')
+        .bind(quiz.id).all<{ id: string; round: number; started: number; submitted: number; score: number; total: number; events: string | null; late: number | null; email: string }>();
       return json({
-        quiz: { id: quiz.id, title: quiz.title, count: (JSON.parse(quiz.questions) as Question[]).length, round: quiz.rounds, open: !!quiz.open },
+        quiz: { id: quiz.id, title: quiz.title, count: (JSON.parse(quiz.questions) as Question[]).length, round: quiz.rounds, open: !!quiz.open, seconds: quiz.seconds ?? 900 },
         results: rows.results.map((r) => {
           const ev = r.events ? (JSON.parse(r.events) as { tab?: number; fullscreen?: number }) : {};
-          return { email: r.email, score: r.score, total: r.total, submitted: r.submitted, round: r.round, tabSwitches: ev.tab ?? 0, fullscreenExits: ev.fullscreen ?? 0 };
+          return { email: r.email, score: r.score, total: r.total, submitted: r.submitted, round: r.round, tabSwitches: ev.tab ?? 0, fullscreenExits: ev.fullscreen ?? 0, late: !!r.late };
         }),
       });
     }
@@ -237,12 +241,14 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
         await db.prepare('INSERT INTO quiz_attempts (id, quiz_id, round, account_id, started, total) VALUES (?, ?, ?, ?, ?, ?)')
           .bind(id, quiz.id, quiz.rounds, me.id, now, (JSON.parse(quiz.questions) as Question[]).length).run();
       }
-      // The questions leave without `right`, and with the options shuffled, so the answer key is not in the page.
-      const questions = (JSON.parse(quiz.questions) as Question[]).map((q, i) => {
-        const order = q.options.map((_, idx) => idx).sort(() => Math.random() - 0.5);
-        return { n: i + 1, prompt: q.prompt, options: order.map((idx) => q.options[idx]) };
+      // The questions leave without `right`, in a shuffled order, and with each question's options
+      // shuffled too, so the answer key is not in the page.
+      const order = (JSON.parse(quiz.questions) as Question[]).map((q, i) => ({ q, i })).sort(() => Math.random() - 0.5);
+      const questions = order.map(({ q }, i) => {
+        const options = q.options.map((_, idx) => idx).sort(() => Math.random() - 0.5);
+        return { n: i + 1, prompt: q.prompt, options: options.map((idx) => q.options[idx]) };
       });
-      return json({ ok: true, attempt: id, title: quiz.title, questions });
+      return json({ ok: true, attempt: id, title: quiz.title, seconds: quiz.seconds ?? 900, questions });
     }
   }
 
@@ -268,7 +274,9 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     });
     const ev = (b?.events ?? {}) as { tab?: unknown; fullscreen?: unknown };
     const events = { tab: Math.min(Number(ev.tab) || 0, 999), fullscreen: Math.min(Number(ev.fullscreen) || 0, 999) };
-    await db.prepare('UPDATE quiz_attempts SET submitted = ?, score = ?, events = ? WHERE id = ?').bind(now, score, JSON.stringify(events), attempt.id).run();
+    const limit = (await db.prepare('SELECT seconds FROM quizzes WHERE id = ?').bind(attempt.quiz_id).first<{ seconds: number }>())?.seconds ?? 900;
+    const late = now - attempt.started > (limit + 60) * 1000 ? 1 : 0;
+    await db.prepare('UPDATE quiz_attempts SET submitted = ?, score = ?, events = ?, late = ? WHERE id = ?').bind(now, score, JSON.stringify(events), late, attempt.id).run();
     return json({ ok: true, score, total: questions.length });
   }
 

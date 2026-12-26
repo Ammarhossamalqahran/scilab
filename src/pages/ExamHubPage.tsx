@@ -101,10 +101,39 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [gate, setGate] = useState<GateState | null>(null);
-  const [paper, setPaper] = useState<{ attempt: string; title: string; questions: Question[] } | null>(null);
+  const [paper, setPaper] = useState<{ attempt: string; title: string; seconds: number; questions: Question[] } | null>(null);
   const [answers, setAnswers] = useState<(string | null)[]>([]);
+  const [index, setIndex] = useState(0);
+  const [left, setLeft] = useState(0);
   const [done, setDone] = useState<{ score: number; total: number } | null>(null);
   const events = useRef({ tab: 0, fullscreen: 0 });
+  const deadline = useRef(0);
+
+  // One question per screen, a clock that belongs to the attempt, and the paper locked against copying.
+  // Screenshots cannot be blocked from a page, so the student's own email is watermarked across the paper
+  // instead: a leaked picture says who took it.
+  useEffect(() => {
+    if (!paper) return;
+    const block = (e: Event) => e.preventDefault();
+    const keys = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && ['c', 'v', 'x', 'a', 'p', 's'].includes(e.key.toLowerCase())) e.preventDefault();
+    };
+    document.addEventListener('copy', block);
+    document.addEventListener('cut', block);
+    document.addEventListener('paste', block);
+    document.addEventListener('contextmenu', block);
+    document.addEventListener('keydown', keys);
+    const timer = window.setInterval(() => setLeft(Math.max(0, Math.round((deadline.current - Date.now()) / 1000))), 500);
+    return () => {
+      document.removeEventListener('copy', block);
+      document.removeEventListener('cut', block);
+      document.removeEventListener('paste', block);
+      document.removeEventListener('contextmenu', block);
+      document.removeEventListener('keydown', keys);
+      window.clearInterval(timer);
+    };
+  }, [paper]);
 
   useEffect(() => {
     if (!paper) return;
@@ -125,8 +154,11 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
       setGate(state);
       if (state !== 'ready') { setBusy(false); return; }
       const res = await examApi.start(quiz.id, code);
-      setPaper({ attempt: res.attempt, title: res.title, questions: res.questions });
+      setPaper({ attempt: res.attempt, title: res.title, seconds: res.seconds, questions: res.questions });
       setAnswers(res.questions.map(() => null));
+      setIndex(0);
+      deadline.current = Date.now() + res.seconds * 1000;
+      setLeft(res.seconds);
       setCode('');
       events.current = { tab: 0, fullscreen: 0 };
       document.documentElement.requestFullscreen?.().catch(() => undefined);
@@ -155,31 +187,38 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
 
   if (paper) {
     const answered = answers.filter((a) => a !== null).length;
+    const question = paper.questions[index];
+    const clock = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
     return (
       <section className="exam-paper">
+        <div className="exam-watermark" aria-hidden="true">
+          {Array.from({ length: 24 }, (_, i) => <span key={i}>{account.email}</span>)}
+        </div>
         <div className="exam-paper-head">
           <b>{paper.title}</b>
-          <span>{answered} / {paper.questions.length}</span>
+          <span className="exam-clock" role="timer" aria-live="off">{clock}</span>
         </div>
-        <p className="exam-hint">{ar ? 'الخروج من الشاشة الكاملة أو تغيير التاب بيتسجل ويتحسب على المحاولة.' : 'Leaving full screen or switching tabs is logged against this attempt.'}</p>
-        {paper.questions.map((q, i) => (
-          <article className="exam-q" key={q.n}>
-            <p className="exam-q-prompt"><b>{q.n}.</b> {q.prompt}</p>
-            <div className="chal-options">
-              {q.options.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  className={`chal-option${answers[i] === option ? ' is-picked' : ''}`}
-                  onClick={() => setAnswers((prev) => prev.map((a, idx) => (idx === i ? option : a)))}
-                >{option}</button>
-              ))}
-            </div>
-          </article>
-        ))}
-        <button className="button button-primary" type="button" disabled={busy || answered < paper.questions.length} onClick={submit}>
-          {answered < paper.questions.length ? (ar ? `جاوب الباقي (${paper.questions.length - answered})` : `Answer the rest (${paper.questions.length - answered})`) : (ar ? 'سلّم الورقة' : 'Hand in')}
-        </button>
+        <div className="exam-progress">{index + 1} / {paper.questions.length} · {answered} {ar ? 'متجاوب' : 'answered'}</div>
+        <article className="exam-q" key={question.n}>
+          <p className="exam-q-prompt"><b>{question.n}.</b> {question.prompt}</p>
+          <div className="chal-options">
+            {question.options.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={`chal-option${answers[index] === option ? ' is-picked' : ''}`}
+                onClick={() => setAnswers((prev) => prev.map((a, idx) => (idx === index ? option : a)))}
+              >{option}</button>
+            ))}
+          </div>
+        </article>
+        <div className="exam-nav">
+          <button className="button" type="button" disabled={index === 0} onClick={() => setIndex((i) => Math.max(0, i - 1))}>{ar ? 'اللي فات' : 'Back'}</button>
+          {index < paper.questions.length - 1
+            ? <button className="button button-primary" type="button" onClick={() => setIndex((i) => Math.min(paper.questions.length - 1, i + 1))}>{ar ? 'التالي' : 'Next'}</button>
+            : <button className="button button-primary" type="button" disabled={busy || answered < paper.questions.length} onClick={submit}>{ar ? 'سلّم الورقة' : 'Hand in'}</button>}
+        </div>
+        <p className="exam-hint">{ar ? 'الكوبي واللصق والقائمة اليمين مقفولين. الخروج من الشاشة الكاملة أو تغيير التاب بيتسجل في ورقتك كملاحظة للدكتور، ومش بيقفل الامتحان.' : 'Copy, paste and the right-click menu are off. Leaving full screen or switching tabs is noted on your paper for the doctor; it does not lock you out.'}</p>
         {err && <p className="exam-msg" role="alert">{err}</p>}
       </section>
     );
@@ -231,11 +270,21 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
   );
 }
 
+// What the doctor reads on a row: the tab and full-screen events are a note, never a lock-out.
+function noteFor(row: ResultRow, ar: boolean): string {
+  const bits: string[] = [];
+  if (row.tabSwitches) bits.push(ar ? `خرج من التاب ${row.tabSwitches} مرة` : `left the tab ${row.tabSwitches}×`);
+  if (row.fullscreenExits) bits.push(ar ? `خرج من الشاشة الكاملة ${row.fullscreenExits} مرة` : `left full screen ${row.fullscreenExits}×`);
+  if (row.late) bits.push(ar ? 'سلّم بعد الوقت' : 'handed in late');
+  return bits.length ? bits.join(' · ') : (ar ? 'مفيش ملاحظات' : 'nothing to note');
+}
+
 function DoctorRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Account; quizzes: QuizCard[]; refresh: () => Promise<void>; onSignOut: () => void; ar: boolean }) {
   const choices = useMemo(() => slideChoices(ar ? 'ar' : 'en'), [ar]);
   const [title, setTitle] = useState('');
   const [code, setCode] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  const [minutes, setMinutes] = useState(15);
   const [search, setSearch] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -249,7 +298,7 @@ function DoctorRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Acc
     try {
       const questions = buildQuestions(picked, ar ? 'ar' : 'en');
       if (questions.length === 0) { setMsg(ar ? 'الشرائح اللي اخترتها ملهاش ملاحظات كفاية. اختار غيرها.' : 'The slides you picked have no study notes to ask from. Pick others.'); return; }
-      await examApi.create(title.trim(), code, questions);
+      await examApi.create(title.trim(), code, Math.max(1, Math.min(120, minutes)) * 60, questions);
       setTitle(''); setCode(''); setPicked([]);
       setMsg(ar ? `الكويز اتفتح للطلبة · ${questions.length} سؤال.` : `Quiz open to students · ${questions.length} questions.`);
       await refresh();
@@ -284,6 +333,7 @@ function DoctorRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Acc
         <div className="exam-form">
           <label><span>{ar ? 'اسم الكويز' : 'Quiz name'}</span><input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} placeholder={ar ? 'عملي الأنسجة — الأسبوع الرابع' : 'Histology practical — week four'} /></label>
           <label><span>{ar ? 'باسورد الدخول (انت اللي بتكتبه)' : 'Entry password (you type it)'}</span><input value={code} onChange={(e) => setCode(e.target.value)} required minLength={8} dir="ltr" autoComplete="new-password" placeholder={ar ? '٨ حروف على الأقل' : 'At least 8 characters'} /></label>
+          <label><span>{ar ? 'مدة الامتحان (دقايق)' : 'Time limit (minutes)'}</span><input type="number" min={1} max={120} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} dir="ltr" /></label>
         </div>
         <p className="exam-hint">{ar ? 'الباسورد بيتخزن مشفّر ومش بيظهر لحد تاني، ولا حتى ليك بعد كده. لو نسيته، اعمل كويز جديد بباسورد جديد.' : 'The password is stored hashed and shown to nobody else, not even you afterwards. If you lose it, open a new quiz with a new one.'}</p>
         <input className="exam-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={ar ? 'دوّر على شريحة' : 'Search slides'} />
@@ -330,10 +380,14 @@ function DoctorRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Acc
           {open.rows.length === 0 ? <p className="study-empty">{ar ? 'مفيش تسليمات لسه.' : 'No submissions yet.'}</p> : (
             <>
               <table className="exam-table">
-                <thead><tr><th>{ar ? 'الإيميل' : 'Email'}</th><th>{ar ? 'الدرجة' : 'Score'}</th><th>{ar ? 'تاب' : 'Tab'}</th><th>{ar ? 'شاشة' : 'Screen'}</th></tr></thead>
+                <thead><tr><th>{ar ? 'الإيميل' : 'Email'}</th><th>{ar ? 'الدرجة' : 'Score'}</th><th>{ar ? 'ملاحظة' : 'Note'}</th></tr></thead>
                 <tbody>
                   {open.rows.map((row) => (
-                    <tr key={`${row.email}-${row.submitted}`}><td dir="ltr">{row.email}</td><td>{row.score} / {row.total}</td><td>{row.tabSwitches}</td><td>{row.fullscreenExits}</td></tr>
+                    <tr key={`${row.email}-${row.submitted}`}>
+                      <td dir="ltr">{row.email}</td>
+                      <td>{row.score} / {row.total}</td>
+                      <td>{noteFor(row, ar)}</td>
+                    </tr>
                   ))}
                 </tbody>
               </table>

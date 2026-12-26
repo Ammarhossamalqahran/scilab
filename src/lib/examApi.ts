@@ -5,9 +5,9 @@ import { readStored, writeStored } from './sessionStore';
 const KEY = 'scilab-exam-session';
 export type Role = 'student' | 'doctor';
 export type Account = { email: string; role: Role };
-export type QuizCard = { id: string; title: string; count: number; created: number; taken?: boolean; attempts?: number; best?: number | null; average?: number | null; round?: number; open?: boolean };
+export type QuizCard = { id: string; title: string; count: number; created: number; taken?: boolean; attempts?: number; best?: number | null; average?: number | null; round?: number; open?: boolean; seconds?: number };
 export type Question = { n: number; prompt: string; options: string[] };
-export type ResultRow = { email: string; score: number; total: number; submitted: number; round: number; tabSwitches: number; fullscreenExits: number };
+export type ResultRow = { email: string; score: number; total: number; submitted: number; round: number; tabSwitches: number; fullscreenExits: number; late?: boolean };
 
 export const getExamToken = (): string => readStored(KEY);
 export const setExamToken = (token: string | null) => { writeStored(KEY, token); };
@@ -30,11 +30,11 @@ export const examApi = {
   logout: () => call<{ ok: true }>('/logout', {}),
   me: () => call<{ account: Account }>('/me'),
   quizzes: () => call<{ role: Role; quizzes: QuizCard[] }>('/quizzes'),
-  create: (title: string, password: string, questions: { id: string; prompt: string; options: string[]; right: number }[]) =>
-    call<{ quiz: QuizCard }>('/quizzes', { title, password, questions }),
+  create: (title: string, password: string, seconds: number, questions: { id: string; prompt: string; options: string[]; right: number }[]) =>
+    call<{ quiz: QuizCard }>('/quizzes', { title, password, seconds, questions }),
   state: (id: string, patch: { open?: boolean; reopen?: boolean }) => call<{ round: number; open: boolean }>(`/quizzes/${id}/state`, patch),
   results: (id: string) => call<{ quiz: QuizCard; results: ResultRow[] }>(`/quizzes/${id}/results`),
-  start: (id: string, password: string) => call<{ attempt: string; title: string; questions: Question[] }>(`/quizzes/${id}/start`, { password }),
+  start: (id: string, password: string) => call<{ attempt: string; title: string; seconds: number; questions: Question[] }>(`/quizzes/${id}/start`, { password }),
   submit: (attempt: string, answers: (string | null)[], events: { tab: number; fullscreen: number }) =>
     call<{ score: number; total: number }>(`/attempts/${attempt}/submit`, { answers, events }),
 };

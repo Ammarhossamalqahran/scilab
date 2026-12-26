@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { ErrorScreen } from '../components/ErrorScreen';
 import { RouteTitle } from './RouteTitle';
-import { Splash } from '../components/Splash';
 import { AppShell } from '../components/AppShell';
 import { HomePage } from '../pages/HomePage';
 import { MicroscopePage } from '../pages/MicroscopePage';
@@ -35,7 +34,6 @@ const ExamHubPage = lazy(() => import('../pages/ExamHubPage').then((m) => ({ def
 export function App() {
   return (
     <>
-    <Splash />
     <RouteTitle />
     <Routes>
       <Route element={<AppShell />}>

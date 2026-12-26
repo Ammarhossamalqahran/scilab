@@ -1262,9 +1262,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 }
 
 /* SciLab logo, hero brand and loading screen */
-.logo-mark { border-radius: 9px; }
+.logo-mark { border-radius: 0; }
 .hero-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
-.hero-brand-logo { width: 84px; height: 84px; border-radius: 18px; }
+.hero-brand-logo { width: 84px; height: 84px; border-radius: 0; object-fit: contain; }
 .hero-brand-face { width: 84px; height: 84px; border-radius: 18px; object-fit: cover; object-position: top; }
 .splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #fdfcf6; opacity: 1; transition: opacity .5s ease; }
 .splash--fade { opacity: 0; pointer-events: none; }

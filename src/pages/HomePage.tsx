@@ -1,3 +1,4 @@
+import { LOGO_SRC } from '../brand';
 import { Link } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
 import { specimens } from '../data/scientificData';
@@ -28,7 +29,7 @@ export function HomePage() {
       <DailyGoalCard />
       <section className="home-hero">
         <div className="hero-copy">
-          <div className="hero-brand"><img src="/scilab-logo.svg" alt="مجهرك" className="hero-brand-logo" /><img src="/scilab-character.jpg" alt={isArabic ? 'شخصية مجهرك' : 'Mijharak character'} className="hero-brand-face" /></div>
+          <div className="hero-brand"><img src={LOGO_SRC} alt="مجهرك" className="hero-brand-logo" /><img src="/scilab-character.jpg" alt={isArabic ? 'شخصية مجهرك' : 'Mijharak character'} className="hero-brand-face" /></div>
           <div className="eyebrow">{t('heroEyebrow')}</div>
           <h1>{t('heroTitle')}</h1>
           <p className="hero-description">{t('heroDescription')}</p>

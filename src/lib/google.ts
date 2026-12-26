@@ -52,7 +52,7 @@ export async function completeGoogleFromHash(): Promise<void> {
   if (!hash || !/(^|&)(id_token|error)=/.test(hash)) return;
   const params = new URLSearchParams(hash);
   window.history.replaceState(null, '', window.location.pathname + window.location.search); // never leave the token in the address bar
-  let pending: { mode?: string; nonce?: string; at?: number } | null = null;
+  let pending: { mode?: string; nonce?: string; at?: number; player?: string } | null = null;
   try { pending = JSON.parse(window.localStorage.getItem(PENDING) ?? 'null'); window.localStorage.removeItem(PENDING); } catch { /* ignored */ }
   const credential = params.get('id_token');
   if (pending?.mode === 'silent') { // background owner re-check: never shows anything, never changes the profile
@@ -70,7 +70,8 @@ export async function completeGoogleFromHash(): Promise<void> {
     return;
   }
   if (pending.mode === 'signin' || pending.mode === 'welcome') {
-    const r = await post('/api/google/signin', { credential, nonce: pending.nonce, ...(pending.mode === 'welcome' ? { create: true } : {}) });
+    // The id this browser held before signing in: the server may adopt that old row's progress once.
+      const r = await post('/api/google/signin', { credential, nonce: pending.nonce, adopt: pending.player, ...(pending.mode === 'welcome' ? { create: true } : {}) });
     if (typeof r.data.admin === 'string') setAdminSession(r.data.admin); // server-verified owner account
     if (r.ok && typeof r.data.player === 'string' && typeof r.data.nick === 'string') {
       try { window.localStorage.setItem('scilab-player-id', r.data.player); window.localStorage.setItem('scilab-signed-in', '1'); } catch { /* ignored */ }

@@ -1,5 +1,6 @@
 import type { D1Database } from './types';
 import { startSession, withCookie, requireSession, endSession, clearCookie } from './session';
+import { adoptOldPlayer } from './adopt';
 import { ensureSchema, ipHash } from './leaderboard';
 import { hashCode } from './hash';
 import { ownerSessionFor } from './adminAuth';
@@ -68,7 +69,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
   const n = await db.prepare("SELECT COUNT(*) AS n FROM code_rl WHERE kind = 'google' AND ip = ? AND at > ?").bind(ip, now - 600_000).first<{ n: number }>();
   if ((n?.n ?? 0) >= 30) return json({ error: 'rate_limited' }, 429);
   await db.prepare("INSERT INTO code_rl (kind, ip, at) VALUES ('google', ?, ?)").bind(ip, now).run();
-  const body = await request.json().catch(() => null) as { player?: unknown; credential?: unknown; nonce?: unknown; create?: unknown } | null;
+  const body = await request.json().catch(() => null) as { player?: unknown; credential?: unknown; nonce?: unknown; create?: unknown; adopt?: unknown } | null;
   const player = typeof body?.player === 'string' && PLAYER_RE.test(body.player) ? body.player : '';
   const nonce = typeof body?.nonce === 'string' && /^[0-9a-f]{32}$/.test(body.nonce) ? body.nonce : null;
   const hashSub = async (sub: string) => hashCode(db, `google:${sub}`);
@@ -104,6 +105,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
         const nick = i === 0 ? stem : `${stem}${Math.floor(10 + Math.random() * 990)}`;
         try {
           await db.prepare('INSERT INTO players (id, nick, nick_lc, created, google_hash) VALUES (?, ?, ?, ?, ?)').bind(id, nick, nick.toLowerCase(), now, await hashSub(sub)).run();
+          await adoptOldPlayer(db, id, body?.adopt, now).catch(() => undefined);
           const session = await startSession(db, id, now);
           return withCookie(json({ player: id, nick, avatar: null, admin, created: true }), session.cookie);
         } catch { const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null }>(); if (again) { const session = await startSession(db, again.id, now); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin }), session.cookie); } }
@@ -111,6 +113,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
       return json({ error: 'nick_taken', admin }, 409);
     }
     if (!row) return json({ error: 'no_account', admin }, 404);
+    await adoptOldPlayer(db, row.id, body?.adopt, now).catch(() => undefined);
     const session = await startSession(db, row.id, now);
     return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin }), session.cookie);
   }

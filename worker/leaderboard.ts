@@ -2,6 +2,8 @@ import { awardFrames, earnedList, recordVisit, shownFrames } from './frames';
 import { ensurePhotoSchema } from './photo';
 import type { D1Database } from './types';
 import { notifyAdmin } from './adminPush';
+import { requireSession } from './session';
+import { nickBlocked } from './names';
 
 // Rules the server enforces. The game itself runs in the browser, so these checks make cheating
 // harder, not impossible: a server-issued game ticket, minimum/maximum play time, a cap on answers per
@@ -72,8 +74,10 @@ export async function handleLeaderboard(request: Request, db: D1Database, url: U
   // POST /api/visit {player}: records today (Cairo day) for this player; the server's clock is the only source of the day.
   if (url.pathname === '/api/visit' && request.method === 'POST') {
     const b = (await request.json().catch(() => null)) as { player?: unknown } | null;
-    const pl = typeof b?.player === 'string' ? b.player : '';
-    if (!/^[0-9a-f-]{36}$/.test(pl)) return json({ error: 'bad_request' }, 400);
+    const claimed = typeof b?.player === 'string' ? b.player : '';
+    const auth = await requireSession(request, db, claimed, now);
+    if ('response' in auth) return auth.response;
+    const pl = auth.player;
     await db.prepare('CREATE TABLE IF NOT EXISTS code_rl (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)').run();
     const ip = await ipHash(request);
     const n = await db.prepare("SELECT COUNT(*) AS n FROM code_rl WHERE kind = 'visit' AND ip = ? AND at > ?").bind(ip, now - 3600_000).first<{ n: number }>();
@@ -84,16 +88,19 @@ export async function handleLeaderboard(request: Request, db: D1Database, url: U
 
   // GET /api/me/frames?player=<id>: frames this player earned on the server.
   if (url.pathname === '/api/me/frames' && request.method === 'GET') {
-    const pl = url.searchParams.get('player') ?? '';
-    if (!/^[0-9a-f-]{36}$/.test(pl)) return json({ error: 'bad_request' }, 400);
-    return json({ earned: await earnedList(db, pl) });
+    const claimed = url.searchParams.get('player') ?? '';
+    const auth = await requireSession(request, db, claimed, now);
+    if ('response' in auth) return auth.response;
+    return json({ earned: await earnedList(db, auth.player) });
   }
 
   // GET /api/me/best?player=<id>: this player's own best and number of submitted games per mode (current scoreboard period).
   // Read only. Scores still come only from server-issued tickets, so a client cannot set these.
   if (url.pathname === '/api/me/best' && request.method === 'GET') {
-    const player = url.searchParams.get('player') ?? '';
-    if (!/^[0-9a-f-]{36}$/.test(player)) return json({ error: 'bad_request' }, 400);
+    const claimed = url.searchParams.get('player') ?? '';
+    const auth = await requireSession(request, db, claimed, now);
+    if ('response' in auth) return auth.response;
+    const player = auth.player;
     const rows = await db.prepare('SELECT mode, MAX(score) AS best, MAX(streak) AS streak, COUNT(*) AS games FROM scores WHERE player_id = ? GROUP BY mode').bind(player).all<{ mode: string; best: number; streak: number; games: number }>();
     const out: Record<string, { best: number; bestStreak: number; games: number }> = {};
     for (const r of rows.results ?? []) out[asMode(r.mode)] = { best: r.best, bestStreak: r.streak, games: r.games };
@@ -126,10 +133,14 @@ export async function handleLeaderboard(request: Request, db: D1Database, url: U
     let body: Record<string, unknown>;
     try { body = (await request.json()) as Record<string, unknown>; } catch { return json({ error: 'bad_json' }, 400); }
     const ticket = typeof body.ticket === 'string' ? body.ticket : '';
-    const player = typeof body.player === 'string' ? body.player : '';
+    const claimed = typeof body.player === 'string' ? body.player : '';
     const nick = typeof body.nick === 'string' ? body.nick.trim().replace(/\s+/g, ' ') : '';
     const score = Number(body.score); const correct = Number(body.correct); const streak = Number(body.streak);
-    if (!/^[0-9a-f-]{36}$/.test(ticket) || !/^[0-9a-f-]{36}$/.test(player)) return json({ error: 'bad_request' }, 400);
+    if (!/^[0-9a-f-]{36}$/.test(ticket)) return json({ error: 'bad_request' }, 400);
+    // A score is only ever recorded for the signed-in player: the id in the body can only agree with it.
+    const auth = await requireSession(request, db, claimed, now);
+    if ('response' in auth) return auth.response;
+    const player = auth.player;
     if (!NICK_RE.test(nick)) return json({ error: 'bad_nick' }, 400);
     if (![score, correct, streak].every((n) => Number.isInteger(n) && n >= 0)) return json({ error: 'bad_numbers' }, 400);
     const game = await db.prepare('SELECT started, used, mode FROM games WHERE id = ?').bind(ticket).first<{ started: number; used: number; mode: string }>();
@@ -152,13 +163,14 @@ export async function handleLeaderboard(request: Request, db: D1Database, url: U
     if (used.meta && used.meta.changes === 0) return json({ error: 'bad_ticket' }, 403);
 
     const lc = nick.toLowerCase();
+    if (await nickBlocked(db, player, lc)) return json({ error: 'nick_reserved' }, 409);
     const owner = await db.prepare('SELECT id FROM players WHERE nick_lc = ?').bind(lc).first<{ id: string }>();
     if (owner && owner.id !== player) return json({ error: 'nick_taken' }, 409);
+    // There is no anonymous player any more: the row must already exist, created by a Google sign-in.
     const mine = await db.prepare('SELECT id FROM players WHERE id = ?').bind(player).first<{ id: string }>();
+    if (!mine) return json({ error: 'no_profile' }, 403);
     const statements = [
-      mine
-        ? db.prepare('UPDATE players SET nick = ?, nick_lc = ? WHERE id = ?').bind(nick, lc, player)
-        : db.prepare('INSERT INTO players (id, nick, nick_lc, created) VALUES (?, ?, ?, ?)').bind(player, nick, lc, now),
+      db.prepare('UPDATE players SET nick = ?, nick_lc = ? WHERE id = ?').bind(nick, lc, player),
       db.prepare('INSERT INTO scores (player_id, score, correct, streak, at, mode) VALUES (?, ?, ?, ?, ?, ?)').bind(player, score, correct, streak, now, mode),
     ];
     const prevTop = await db.prepare('SELECT MAX(score) AS m FROM scores WHERE mode = ?').bind(mode).first<{ m: number | null }>().catch(() => null);

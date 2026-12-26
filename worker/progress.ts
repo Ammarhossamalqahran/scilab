@@ -1,5 +1,6 @@
 import type { D1Database } from './types';
 import { ensureSchema, ipHash } from './leaderboard';
+import { requireSession } from './session';
 
 // Exam progress (right/wrong per specimen) kept per player so wrong-answer review survives a new device.
 // Same trust level as /api/profile: whoever holds the player id (kept in the browser, restored with the personal code) can read and write it.
@@ -68,6 +69,9 @@ export async function handleProgress(request: Request, db: D1Database, url: URL,
     if (!incoming) return json({ error: 'bad_request' }, 400);
   } else return json({ error: 'not_found' }, 404);
   if (!/^[0-9a-f-]{36}$/.test(player)) return json({ error: 'bad_request' }, 400);
+  const auth = await requireSession(request, db, player, now);
+  if ('response' in auth) return auth.response;
+  player = auth.player;
   const has = await db.prepare('SELECT id FROM players WHERE id = ?').bind(player).first();
   if (!has) return json({ error: 'no_profile' }, 404);
 

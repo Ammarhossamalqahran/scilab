@@ -29,7 +29,7 @@ export function FeedbackButton({ onOpen }: { onOpen?: () => void }) {
     setState('sending');
     try {
       // Two copies: our own server (shows in the admin panel for approval) and the email copy. It counts as sent if either one worked.
-      const own = fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: text.trim(), contact: contact.trim() }) }).then((r) => r.ok).catch(() => false);
+      const own = fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: text.trim(), contact: contact.trim(), website: trap.trim() }) }).then((r) => r.ok).catch(() => false);
       const mail = fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

@@ -1,6 +1,7 @@
 import type { D1Database } from './types';
+import { startSession, withCookie, requireSession, endSession, clearCookie } from './session';
 import { ensureSchema, ipHash } from './leaderboard';
-import { hashCode } from './code';
+import { hashCode } from './hash';
 import { ownerSessionFor } from './adminAuth';
 
 // Optional "Link your Google account". Sign-in uses Google Identity Services in the browser; here the
@@ -83,7 +84,8 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     const other = await db.prepare('SELECT id FROM players WHERE google_hash = ? AND id != ?').bind(h, player).first();
     if (other) return json({ error: 'already_linked' }, 409);
     await db.prepare('UPDATE players SET google_hash = ? WHERE id = ?').bind(h, player).run();
-    return json({ ok: true, admin: await ownerSessionFor(db, sub, now) });
+    const session = await startSession(db, player, now);
+    return withCookie(json({ ok: true, admin: await ownerSessionFor(db, sub, now) }), session.cookie);
   }
   // Sign in on a new device: find the player linked to this Google account.
   if (url.pathname === '/api/google/signin') {
@@ -102,24 +104,31 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
         const nick = i === 0 ? stem : `${stem}${Math.floor(10 + Math.random() * 990)}`;
         try {
           await db.prepare('INSERT INTO players (id, nick, nick_lc, created, google_hash) VALUES (?, ?, ?, ?, ?)').bind(id, nick, nick.toLowerCase(), now, await hashSub(sub)).run();
-          return json({ player: id, nick, avatar: null, admin, created: true });
-        } catch { const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null }>(); if (again) return json({ player: again.id, nick: again.nick, avatar: again.avatar, admin }); }
+          const session = await startSession(db, id, now);
+          return withCookie(json({ player: id, nick, avatar: null, admin, created: true }), session.cookie);
+        } catch { const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null }>(); if (again) { const session = await startSession(db, again.id, now); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin }), session.cookie); } }
       }
       return json({ error: 'nick_taken', admin }, 409);
     }
     if (!row) return json({ error: 'no_account', admin }, 404);
-    return json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin });
+    const session = await startSession(db, row.id, now);
+    return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin }), session.cookie);
   }
   if (url.pathname === '/api/google/status') {
-    if (!player) return json({ error: 'bad_request' }, 400);
-    const row = await db.prepare('SELECT google_hash, owner, frame FROM players WHERE id = ?').bind(player).first<{ google_hash: string | null; owner: number | null; frame: string | null }>();
+    const auth = await requireSession(request, db, player, now);
+    if ('response' in auth) return auth.response;
+    const row = await db.prepare('SELECT google_hash, owner, frame FROM players WHERE id = ?').bind(auth.player).first<{ google_hash: string | null; owner: number | null; frame: string | null }>();
     // `owner` is already public (leaderboard mark). It only tells the app whether to try a silent owner re-check; it grants nothing.
     return json({ linked: !!row?.google_hash, owner: row?.owner === 1, frame: row?.frame ?? null });
   }
   if (url.pathname === '/api/google/unlink') {
-    if (!player) return json({ error: 'bad_request' }, 400);
-    await db.prepare('UPDATE players SET google_hash = NULL WHERE id = ?').bind(player).run();
-    return json({ ok: true });
+    const auth = await requireSession(request, db, player, now);
+    if ('response' in auth) return auth.response;
+    await db.prepare('UPDATE players SET google_hash = NULL WHERE id = ?').bind(auth.player).run();
+    await endSession(request, db);
+    const out = json({ ok: true });
+    out.headers.append('set-cookie', clearCookie);
+    return out;
   }
   return json({ error: 'not_found' }, 404);
 }

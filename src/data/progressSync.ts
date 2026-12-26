@@ -1,12 +1,12 @@
 // Syncs exam progress to the server for students who made a profile (name + code). Fails soft: offline or no profile
 // means progress simply stays in this browser. The device id is the same player id used by the leaderboard.
-import { playerId, savedCode } from '../lib/leaderboardApi';
+import { playerId, signedIn } from '../lib/leaderboardApi';
 import { readProgress, saveProgressLocal, mergeProgress, type Progress } from './examProgress';
 
 let timer = 0;
 let busy = false;
 
-const hasProfile = () => savedCode() !== '';
+const hasProfile = () => signedIn();
 
 async function send(progress: Progress, replace = false): Promise<Progress | null> {
   try {

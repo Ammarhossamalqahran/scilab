@@ -4,7 +4,7 @@ import { Avatar, AVATARS, DEFAULT_AVATAR } from '../data/avatars';
 import { FramedAvatar } from './FramedAvatar';
 import { FRAMES, earnedFrames, setServerEarned, selectedFrame, selectFrame, readVisits } from '../data/frames';
 import { readStats } from '../data/gameStats';
-import { createCode, savedAvatar, savedCode, savedNick, playerId, saveAvatar, saveNick, updateProfile, savedPhoto, refreshPhoto, removePhoto } from '../lib/leaderboardApi';
+import { savedAvatar, savedNick, playerId, saveAvatar, saveNick, updateProfile, savedPhoto, refreshPhoto, removePhoto } from '../lib/leaderboardApi';
 import { PhotoPicker } from './PhotoPicker';
 import { GoogleButton } from './GoogleButton';
 import { googleClientId, googleLinked, unlinkGoogle, signOutDevice } from '../lib/google';
@@ -19,7 +19,6 @@ export function ProfileButton() {
   const [name, setName] = useState('');
   const [msg, setMsg] = useState('');
   const [picking, setPicking] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [gOn, setGOn] = useState(false);      // site has a Google Client ID
   const [gLinked, setGLinked] = useState(false);
@@ -57,7 +56,6 @@ export function ProfileButton() {
   const earned = earnedFrames();
   const visits = readVisits();
   const stats = readStats();
-  const code = savedCode();
   const photo = savedPhoto();
   const shown = photo?.image || null;
 
@@ -66,7 +64,7 @@ export function ProfileButton() {
     if (!open || !nick) return;
     void googleClientId().then((id) => { setGOn(!!id); if (id) void googleLinked().then(setGLinked); });
   }, [open, nick]);
-  function show() { setName(nick); setMsg(''); setPicking(false); setCopied(false); setOpen(true); }
+  function show() { setName(nick); setMsg(''); setPicking(false); setOpen(true); }
   async function saveName() {
     const clean = name.trim().replace(/\s+/g, ' ');
     if (clean === nick) return;
@@ -80,13 +78,6 @@ export function ProfileButton() {
     saveAvatar(id); setPicking(false);
     if (nick) void updateProfile({ avatar: id });
   }
-  async function newCode() {
-    setBusy(true); setMsg('');
-    const r = await createCode(nick, avatar, { rotate: true });
-    setBusy(false);
-    if (!r.ok) setMsg(ar ? 'ماقدرناش نعمل كود جديد.' : 'Could not make a new code.');
-  }
-  async function copy() { try { await navigator.clipboard.writeText(code); setCopied(true); } catch { /* select by hand */ } }
 
   return (
     <>
@@ -145,10 +136,8 @@ export function ProfileButton() {
                   </div>
                   <div className="profile-stat"><span>{ar ? 'أحسن نتيجة' : 'Best score'}</span><b>{stats.best}</b></div>
                   <div className="profile-stat"><span>{ar ? 'عدد التحديات' : 'Challenges played'}</span><b>{stats.games}</b></div>
-                  <div className="profile-stat"><span>{ar ? 'كودك الشخصي' : 'Personal code'}</span><b dir="ltr">{code || (ar ? 'غير محفوظ على الجهاز' : 'not on this device')}</b></div>
+                  <div className="profile-stat"><span>{ar ? 'الحساب' : 'Account'}</span><b>{ar ? 'حساب جوجل' : 'Google account'}</b></div>
                   <div className="profile-row">
-                    {code && <button type="button" className="button" onClick={copy}>{copied ? (ar ? 'اتنسخ' : 'Copied') : (ar ? 'انسخ الكود' : 'Copy code')}</button>}
-                    <button type="button" className="quiet-button" onClick={newCode} disabled={busy}>{ar ? 'كود جديد' : 'New code'}</button>
                   </div>
                   {gOn && (
                     <div className="profile-google">
@@ -159,13 +148,12 @@ export function ProfileButton() {
                       <small className="winner-note">{ar ? 'بنحفظ بصمة مشفرة لمعرّف حسابك بس، من غير إيميل أو اسم. بتفيدك تدخل من أي جهاز.' : 'We keep only a hashed account id, no email or name. It lets you sign in from any device.'}</small>
                     </div>
                   )}
-                  <small className="winner-note">{ar ? 'الكود بينقل اسمك ونتايجك لجهاز تاني. كود جديد بيلغي القديم.' : 'The code moves your name and scores to another device. A new code replaces the old one.'}</small>
+                  <small className="winner-note">{ar ? 'حسابك هو حساب جوجل: نتايجك وتقدمك بيرجعوا معاك على أي جهاز تدخل منه بنفس الحساب.' : 'Your account is your Google account: your scores and progress follow you to any device you sign in on.'}</small>
                   {!outAsk && <button type="button" className="quiet-button" onClick={() => { setOutAsk(true); window.setTimeout(() => document.getElementById('signout-confirm')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50); }}>{ar ? 'تسجيل الخروج' : 'Sign out'}</button>}
                   {outAsk && (
                     <div className="profile-google" role="alertdialog" id="signout-confirm">
                       <b>{ar ? 'تسجيل الخروج من الجهاز ده؟' : 'Sign out of this device?'}</b>
-                      <small className="winner-note">{ar ? 'هيتمسح من الجهاز ده: اسمك، شخصيتك، الكود الشخصي، وجلسة المالك لو كنت داخل بيها. اللي هيفضل: نتايجك على السيرفر، وتقدمك في التدريب والفلاش كاردز، واللغة والوضع. ترجع بالكود الشخصي أو بحساب جوجل لو كان مربوط.' : 'This removes from this device: your name, character, personal code and any owner session. Kept: your scores on the server, your practice and flashcard progress, language and theme. Come back with your personal code or your linked Google account.'}</small>
-                      {!gLinked && <small className="winner-note"><b>{ar ? `انسخ الكود الأول، من غيره ومن غير جوجل مش هترجع لاسمك: ${code || '—'}` : `Copy your code first. Without it or Google you cannot get this name back: ${code || '—'}`}</b></small>}
+                      <small className="winner-note">{ar ? 'هيتمسح من الجهاز ده: اسمك، شخصيتك، وجلسة المالك لو كنت داخل بيها. اللي هيفضل: نتايجك على السيرفر، وتقدمك في التدريب والفلاش كاردز، واللغة والوضع. ترجع بحساب جوجل.' : 'This removes from this device: your name, character, personal code and any owner session. Kept: your scores on the server, your practice and flashcard progress, language and theme. Come back with your personal code or your linked Google account.'}</small>
                       <div className="profile-row">
                         <button type="button" className="button button-primary" onClick={() => void signOutDevice()}>{ar ? 'اخرج' : 'Sign out'}</button>
                         <button type="button" className="quiet-button" onClick={() => setOutAsk(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>

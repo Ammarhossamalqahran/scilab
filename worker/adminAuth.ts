@@ -1,7 +1,7 @@
 import type { D1Database } from './types';
 import { ipHash, ensureSchema } from './leaderboard';
 import { verifyIdClaims } from './google';
-import { hashCode } from './code';
+import { hashCode } from './hash';
 
 // Owner sign-in with Google. The browser sends a Google ID token; here it is verified (Google's signing
 // keys, our Client ID, the nonce this browser started, expiry), the email must be verified by Google, and

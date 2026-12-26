@@ -2,6 +2,7 @@ import type { D1Database } from './types';
 import { notifyAdmin } from './adminPush';
 import { ensureSchema, ipHash } from './leaderboard';
 import { validSession } from './adminAuth';
+import { requireSession } from './session';
 
 // The owner's own photo needs no review: true only for a live server-verified owner session on the owner-marked profile.
 async function isOwnerPlayer(db: D1Database, request: Request, player: string, now: number): Promise<boolean> {
@@ -56,8 +57,10 @@ export async function handlePhoto(request: Request, db: D1Database, url: URL, no
 
   // The player's own photo and its status (pending / approved / rejected).
   if (url.pathname === '/api/photo/mine' && request.method === 'GET') {
-    const player = url.searchParams.get('player') ?? '';
-    if (!PLAYER_RE.test(player)) return json({ error: 'bad_request' }, 400);
+    const claimed = url.searchParams.get('player') ?? '';
+    const auth = await requireSession(request, db, claimed, now);
+    if ('response' in auth) return auth.response;
+    const player = auth.player;
     let row = await db.prepare('SELECT data, status FROM photos WHERE player_id = ?').bind(player).first<{ data: string; status: string }>();
     if (!row) return json({ status: 'none' });
     if (row.status === 'pending' && await isOwnerPlayer(db, request, player, now)) { await db.prepare("UPDATE photos SET status = 'approved' WHERE player_id = ? AND status = 'pending'").bind(player).run(); row = { ...row, status: 'approved' }; }
@@ -71,8 +74,10 @@ export async function handlePhoto(request: Request, db: D1Database, url: URL, no
     if ((n?.n ?? 0) >= 10) return json({ error: 'rate_limited' }, 429);
     await db.prepare("INSERT INTO code_rl (kind, ip, at) VALUES ('photo', ?, ?)").bind(ip, now).run();
     const body = await request.json().catch(() => null) as { player?: unknown; image?: unknown; remove?: unknown } | null;
-    const player = typeof body?.player === 'string' && PLAYER_RE.test(body.player) ? body.player : '';
-    if (!player) return json({ error: 'bad_request' }, 400);
+    const claimed = typeof body?.player === 'string' && PLAYER_RE.test(body.player) ? body.player : '';
+    const auth = await requireSession(request, db, claimed, now);
+    if ('response' in auth) return auth.response;
+    const player = auth.player;
     const exists = await db.prepare('SELECT id FROM players WHERE id = ?').bind(player).first();
     if (!exists) return json({ error: 'no_profile' }, 404);
     if (body?.remove === true) {

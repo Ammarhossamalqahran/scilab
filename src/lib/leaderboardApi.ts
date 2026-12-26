@@ -19,14 +19,16 @@ export function playerId(): string {
 export function savedNick(): string { return readStored(nickKey); }
 export function saveNick(nick: string) { writeStored(nickKey, nick); changed(); }
 const avatarKey = 'scilab-avatar';
-const codeKey = 'scilab-code';
+// Signed in means the browser holds a server session cookie. The flag here only tells the UI which
+// screen to show; it grants nothing, and the server never trusts it.
+const signedKey = 'scilab-signed-in';
+export function signedIn(): boolean { return readStored(signedKey) === '1'; }
+export function markSignedIn(): void { writeStored(signedKey, '1'); changed(); }
+export function markSignedOut(): void { writeStored(signedKey, ''); changed(); }
 // Tells the profile button and dialog to re-read the saved profile.
 export const changed = () => { try { window.dispatchEvent(new Event('scilab-profile-changed')); } catch { /* ignored */ } };
 export function savedAvatar(): string { return readStored(avatarKey); }
 export function saveAvatar(id: string) { writeStored(avatarKey, id); changed(); }
-// The personal code is kept on this device so the profile can show it again (the server only keeps a hash).
-export function savedCode(): string { return readStored(codeKey); }
-export function saveCode(code: string) { writeStored(codeKey, code); changed(); }
 
 async function call(path: string, init?: RequestInit, extra?: Record<string, string>) {
   const res = await fetch(path, { ...init, headers: { 'content-type': 'application/json', ...extra } });
@@ -66,39 +68,6 @@ export async function checkNick(nick: string): Promise<'free' | 'taken' | 'unkno
     if (!r.ok) return 'unknown';
     return r.data.available ? 'free' : 'taken';
   } catch { return 'unknown'; }
-}
-
-// code is null when the player already had one: the server keeps the first code, so there is nothing
-// new to show and the code they saved stays valid. rotate asks for a new code on purpose.
-// nick is the name the player row holds now; when kept is true and it differs from the typed name the
-// screen has to say so instead of showing one name while the code hands back another.
-export type CodeResult = { ok: true; code: string | null; kept: boolean; nick: string } | { ok: false; reason: 'nick_taken' | 'bad_nick' | 'rate_limited' | 'other' };
-// Registers the name on the server (if new) and returns a personal recovery code, shown once.
-export async function createCode(nick: string, avatar?: string, opts?: { rotate?: boolean }): Promise<CodeResult> {
-  try {
-    const r = await call('/api/code/create', { method: 'POST', body: JSON.stringify({ player: playerId(), nick, avatar: avatar || undefined, rotate: opts?.rotate || undefined }) });
-    if (r.ok && typeof r.data.code === 'string') { saveCode(r.data.code); return { ok: true, code: r.data.code, kept: false, nick: typeof r.data.nick === 'string' ? r.data.nick : nick }; }
-    if (r.ok && r.data.kept === true) return { ok: true, code: null, kept: true, nick: typeof r.data.nick === 'string' ? r.data.nick : nick };
-    const e = r.data.error;
-    return { ok: false, reason: e === 'nick_taken' || e === 'bad_nick' || e === 'rate_limited' ? e : 'other' };
-  } catch { return { ok: false, reason: 'other' }; }
-}
-// persisted is false when the browser refused storage: the player is signed in for this page load only,
-// so the caller must not reload the page (a reload would drop the identity it just restored).
-export type RestoreResult = { ok: true; nick: string; persisted: boolean } | { ok: false; reason: 'bad_code' | 'rate_limited' | 'other' };
-// Puts this device on the player the code belongs to (name, scores, pending winner message).
-export async function restoreCode(code: string): Promise<RestoreResult> {
-  try {
-    const r = await call('/api/code/restore', { method: 'POST', body: JSON.stringify({ code }) });
-    if (r.ok && typeof r.data.player === 'string' && typeof r.data.nick === 'string') {
-      const persisted = writeStored(playerKey, r.data.player);
-      saveNick(r.data.nick);
-      saveCode(code.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{5})(.{5})$/, '$1-$2'));
-      if (typeof r.data.avatar === 'string') saveAvatar(r.data.avatar);
-      return { ok: true, nick: r.data.nick, persisted };
-    }
-    return { ok: false, reason: r.data.error === 'bad_code' ? 'bad_code' : r.data.error === 'rate_limited' ? 'rate_limited' : 'other' };
-  } catch { return { ok: false, reason: 'other' }; }
 }
 
 export type ProfileResult = { ok: true; nick: string } | { ok: false; reason: 'nick_taken' | 'bad_nick' | 'no_profile' | 'rate_limited' | 'other' };

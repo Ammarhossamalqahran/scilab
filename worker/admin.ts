@@ -1,7 +1,6 @@
 import type { D1Database } from './types';
 import { ensureSchema, ipHash } from './leaderboard';
 import { pushOne } from './push';
-import { nickForCode } from './code';
 import { listPhotos, decidePhoto } from './photo';
 import { listOpinions, decideOpinion } from './opinions';
 import { validSession, SESSION_PREFIX } from './adminAuth';
@@ -97,7 +96,7 @@ export async function handleAdminCode(request: Request, db: D1Database, adminKey
   const denied = await authorize(request, db, adminKey, now);
   if (denied) return denied;
   const body = await request.json().catch(() => null) as { code?: unknown } | null;
-  const nick = typeof body?.code === 'string' ? await nickForCode(db, body.code) : null;
+  const nick = null; // recovery codes are gone: there is nothing to look up
   return nick ? json({ nick }) : json({ error: 'no_match' }, 404);
 }
 

@@ -1,6 +1,7 @@
 import type { D1Database } from './types';
 import { notifyAdmin } from './adminPush';
 import { ensureSchema, ipHash } from './leaderboard';
+import { requireSession } from './session';
 import { ensurePhotoSchema } from './photo';
 
 // Student opinions. A registered player (same id as the leaderboard) can send one opinion. It stays
@@ -42,8 +43,10 @@ export async function handleOpinion(request: Request, db: D1Database, url: URL, 
 
   // The player's own latest opinion status.
   if (url.pathname === '/api/opinion/mine' && request.method === 'GET') {
-    const player = url.searchParams.get('player') ?? '';
-    if (!PLAYER_RE.test(player)) return json({ error: 'bad_request' }, 400);
+    const claimed = url.searchParams.get('player') ?? '';
+    const auth = await requireSession(request, db, claimed, now);
+    if ('response' in auth) return auth.response;
+    const player = auth.player;
     const row = await db.prepare('SELECT status FROM opinions WHERE player_id = ? ORDER BY created DESC LIMIT 1').bind(player).first<{ status: string }>();
     return json({ status: row?.status ?? 'none' });
   }
@@ -54,8 +57,10 @@ export async function handleOpinion(request: Request, db: D1Database, url: URL, 
     if ((n?.n ?? 0) >= PER_IP_PER_HOUR) return json({ error: 'rate_limited' }, 429);
     await db.prepare("INSERT INTO code_rl (kind, ip, at) VALUES ('opinion', ?, ?)").bind(ip, now).run();
     const body = await request.json().catch(() => null) as { player?: unknown; text?: unknown } | null;
-    const player = typeof body?.player === 'string' && PLAYER_RE.test(body.player) ? body.player : '';
-    if (!player) return json({ error: 'bad_request' }, 400);
+    const claimed = typeof body?.player === 'string' && PLAYER_RE.test(body.player) ? body.player : '';
+    const auth = await requireSession(request, db, claimed, now);
+    if ('response' in auth) return auth.response;
+    const player = auth.player;
     const exists = await db.prepare('SELECT id FROM players WHERE id = ?').bind(player).first();
     if (!exists) return json({ error: 'no_profile' }, 404);
     const text = cleanOpinion(body?.text);
@@ -72,9 +77,12 @@ export async function handleOpinion(request: Request, db: D1Database, url: URL, 
   if (url.pathname === '/api/feedback' && request.method === 'POST') {
     const ip = await ipHash(request);
     const n = await db.prepare("SELECT COUNT(*) AS n FROM code_rl WHERE kind = 'feedback' AND ip = ? AND at > ?").bind(ip, now - 3600_000).first<{ n: number }>();
-    if ((n?.n ?? 0) >= 10) return json({ error: 'rate_limited' }, 429);
+    if ((n?.n ?? 0) >= 5) return json({ error: 'rate_limited' }, 429);
+    const body = await request.json().catch(() => null) as { text?: unknown; contact?: unknown; website?: unknown } | null;
+    // Honeypot: the form carries a field a person never fills. A filled one is a bot, and the answer is
+    // the same "ok" it would get, so it does not learn that it was caught. Nothing is stored.
+    if (typeof body?.website === 'string' && body.website.trim() !== '') return json({ ok: true, status: 'pending' });
     await db.prepare("INSERT INTO code_rl (kind, ip, at) VALUES ('feedback', ?, ?)").bind(ip, now).run();
-    const body = await request.json().catch(() => null) as { text?: unknown; contact?: unknown } | null;
     const text = typeof body?.text === 'string' ? body.text.replace(/\s+/g, ' ').trim() : '';
     if (text.length < 1 || text.length > 1000) return json({ error: 'bad_text' }, 400);
     const contact = typeof body?.contact === 'string' ? body.contact.trim().slice(0, 120) : '';

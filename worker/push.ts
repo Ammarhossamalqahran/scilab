@@ -1,4 +1,13 @@
 import type { D1Database } from './types';
+import { requireSession } from './session';
+
+// Only the real push services: an endpoint on anything else is refused, so the server can never be
+// pointed at an arbitrary URL.
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /\.push\.apple\.com$/, /\.mozilla\.com$/, /\.notify\.windows\.com$/];
+export function isPushEndpoint(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 500) return false;
+  try { const u = new URL(value); return u.protocol === 'https:' && PUSH_HOSTS.some((re) => re.test(u.hostname)); } catch { return false; }
+}
 import { takeAdminEvents } from './adminPush';
 
 // Web push reminders. No secrets are handled by hand: the Worker creates its own VAPID signing key
@@ -76,11 +85,13 @@ export async function handlePush(request: Request, db: D1Database, url: URL): Pr
     return json({ kind: row?.v === 'monthly' ? 'monthly' : 'daily', lang });
   }
   if (url.pathname === '/api/push/test' && request.method === 'POST') {
-    // Sends one month-end push to the caller's own subscription only. No secret is needed because it
-    // can only reach an endpoint the caller already holds, and it is throttled globally.
+    // One push, and only to an endpoint already stored for the signed-in player: a stranger cannot use
+    // the site as a way to send a notification to an address of their choosing.
     const body = await request.json().catch(() => null) as { endpoint?: unknown } | null;
-    if (!body || !validEndpoint(body.endpoint)) return json({ error: 'bad_subscription' }, 400);
-    const own = await db.prepare('SELECT endpoint FROM push_subs WHERE endpoint = ?').bind(body.endpoint).first<{ endpoint: string }>();
+    if (!body || !validEndpoint(body.endpoint) || !isPushEndpoint(body.endpoint)) return json({ error: 'bad_subscription' }, 400);
+    const auth = await requireSession(request, db);
+    if ('response' in auth) return auth.response;
+    const own = await db.prepare('SELECT endpoint FROM push_subs WHERE endpoint = ? AND player_id = ?').bind(body.endpoint, auth.player).first<{ endpoint: string }>();
     if (!own) return json({ error: 'not_subscribed' }, 404);
     const last = await db.prepare("SELECT v FROM kv WHERE k = 'last_test'").first<{ v: string }>();
     if (last && Date.now() - Number(last.v) < 20_000) return json({ error: 'slow_down' }, 429);
@@ -91,9 +102,12 @@ export async function handlePush(request: Request, db: D1Database, url: URL): Pr
   }
   if (url.pathname === '/api/push/subscribe' && request.method === 'POST') {
     const body = await request.json().catch(() => null) as { endpoint?: unknown; player?: unknown; lang?: unknown } | null;
-    if (!body || !validEndpoint(body.endpoint)) return json({ error: 'bad_subscription' }, 400);
+    if (!body || !validEndpoint(body.endpoint) || !isPushEndpoint(body.endpoint)) return json({ error: 'bad_subscription' }, 400);
     const lang = body.lang === 'en' || body.lang === 'ar' ? body.lang : null;
-    const player = typeof body.player === 'string' && /^[0-9a-f-]{36}$/.test(body.player) ? body.player : null;
+    const claimed = typeof body.player === 'string' ? body.player : '';
+    const auth = await requireSession(request, db, claimed);
+    if ('response' in auth) return auth.response;
+    const player: string | null = auth.player;
     const n = await db.prepare('SELECT COUNT(*) AS n FROM push_subs').first<{ n: number }>();
     if ((n?.n ?? 0) >= MAX_SUBS) return json({ error: 'full' }, 503);
     await db.prepare('INSERT INTO push_subs (endpoint, created, player_id, lang) VALUES (?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET player_id = COALESCE(excluded.player_id, push_subs.player_id), lang = COALESCE(excluded.lang, push_subs.lang)').bind(body.endpoint, Date.now(), player, lang).run();

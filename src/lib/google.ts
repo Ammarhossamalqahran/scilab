@@ -73,7 +73,7 @@ export async function completeGoogleFromHash(): Promise<void> {
     const r = await post('/api/google/signin', { credential, nonce: pending.nonce, ...(pending.mode === 'welcome' ? { create: true } : {}) });
     if (typeof r.data.admin === 'string') setAdminSession(r.data.admin); // server-verified owner account
     if (r.ok && typeof r.data.player === 'string' && typeof r.data.nick === 'string') {
-      try { window.localStorage.setItem('scilab-player-id', r.data.player); } catch { /* ignored */ }
+      try { window.localStorage.setItem('scilab-player-id', r.data.player); window.localStorage.setItem('scilab-signed-in', '1'); } catch { /* ignored */ }
       saveNick(r.data.nick);
       if (typeof r.data.avatar === 'string') saveAvatar(r.data.avatar);
       if (pending.mode === 'welcome') { try { window.localStorage.setItem('scilab-welcome', 'named'); } catch { /* ignored */ } }
@@ -109,7 +109,7 @@ export async function unlinkGoogle(): Promise<boolean> {
 export async function signOutDevice(): Promise<void> {
   await endOwnerSession();
   try {
-    for (const k of ['scilab-nickname', 'scilab-avatar', 'scilab-code', 'scilab-player-id', 'scilab-photo', 'scilab-frame-synced', 'scilab-frame', 'scilab-owner-silent-at', 'scilab-owner-check-at', PENDING, RESULT]) window.localStorage.removeItem(k);
+    for (const k of ['scilab-nickname', 'scilab-avatar', 'scilab-player-id', 'scilab-photo', 'scilab-frame-synced', 'scilab-frame', 'scilab-owner-silent-at', 'scilab-owner-check-at', PENDING, RESULT]) window.localStorage.removeItem(k);
     window.sessionStorage.clear();
   } catch { /* ignored */ }
   window.location.assign('/');

@@ -11,7 +11,7 @@ import { specimens } from '../data/scientificData';
 import { PrintNotes } from '../components/PrintNotes';
 import { specimenMedia } from '../data/specimenMedia';
 import { recordResult } from '../data/flashcards';
-import { savedCode } from '../lib/leaderboardApi';
+import { signedIn } from '../lib/leaderboardApi';
 import { resetSyncedProgress } from '../data/progressSync';
 import { readProgress, recordAnswer, saveProgress, saveProgressLocal, totals, weakPoints, type Progress } from '../data/examProgress';
 import { MicroscopeCanvas } from '../microscope/MicroscopeCanvas';
@@ -70,7 +70,7 @@ function ExamMicroscope({ imageSrc, locale, pan, onPan }: { imageSrc?: string; l
 function ProgressPanel({ progress, lang, onReset }: { progress: Progress; lang: 'en' | 'ar'; onReset: () => void }) {
   const ar = lang === 'ar';
   const sum = totals(progress);
-  if (!sum.attempts) return <div className="exam-progress"><p>{savedCode() ? (ar ? 'تقدمك هيظهر هنا بعد أول إجابة. بيتحفظ على جهازك وعلى حسابك (الاسم والكود) عشان يرجع لو غيّرت الجهاز.' : 'Your progress shows here after your first answer. It is saved on this device and on your profile (name and code), so it comes back on a new device.') : (ar ? 'تقدمك هيظهر هنا بعد أول إجابة. بيتحفظ على جهازك بس. اعمل اسم وكود من الملف الشخصي لو عايزه يرجع على جهاز تاني.' : 'Your progress shows here after your first answer. It is saved on this device only. Make a name and code in your profile if you want it on another device.')}</p></div>;
+  if (!sum.attempts) return <div className="exam-progress"><p>{signedIn() ? (ar ? 'تقدمك هيظهر هنا بعد أول إجابة. بيتحفظ على جهازك وعلى حسابك في مجهرك، فبيرجع لو غيّرت الجهاز.' : 'Your progress shows here after your first answer. It is saved on this device and on your account, so it comes back on a new device.') : (ar ? 'تقدمك هيظهر هنا بعد أول إجابة. بيتحفظ على جهازك بس. سجّل بجوجل من البروفايل لو عايزه يرجع على جهاز تاني.' : 'Your progress shows here after your first answer. It is saved on this device only. Sign in with Google from your profile if you want it on another device.')}</p></div>;
   const pct = Math.round((sum.right / sum.attempts) * 100);
   const weak = weakPoints(progress);
   return (

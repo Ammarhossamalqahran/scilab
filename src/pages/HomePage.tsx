@@ -1,11 +1,26 @@
 import { LOGO_SRC } from '../brand';
 import { Link } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
-import { specimenCount, slideImages } from '../data/siteSummary';
+import { specimenCount, slideThumbs } from '../data/siteSummary';
 import { StudentOpinions } from '../components/StudentOpinions';
-import { lazy, Suspense } from 'react';
+import { lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 const RequestBox = lazy(() => import('../components/RequestBox').then((m) => ({ default: m.RequestBox })));
 import { DailyGoalCard } from '../components/DailyGoalCard';
+
+// Below-the-fold blocks mount when they come near the viewport, so the first load carries the
+// slide the student is looking at and nothing else.
+function Deferred({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || shown) return;
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) setShown(true); }, { rootMargin: '400px' });
+    io.observe(node);
+    return () => io.disconnect();
+  }, [shown]);
+  return <div ref={ref}>{shown ? children : null}</div>;
+}
 
 const featuredSlides = [
   { id: 'kidney-cortex', label: { en: 'Kidney cortex', ar: 'قشرة الكلية' } },
@@ -55,7 +70,7 @@ export function HomePage() {
             <div className="preview-images">
               {featuredSlides.map((slide) => (
                 <Link key={slide.id} to={`/microscope?slide=${slide.id}`} className="preview-slide" aria-label={`${slide.label[locale]} — ${isArabic ? 'افتح الميكروسكوب' : 'open microscope'}`}>
-                  <img src={slideImages[slide.id]} alt="" loading="lazy" />
+                  <img src={slideThumbs[slide.id]} alt="" loading="lazy" />
                   <span>{slide.label[locale]}</span>
                 </Link>
               ))}
@@ -73,15 +88,15 @@ export function HomePage() {
         </div>
         <div className="module-grid">
           <Link to="/microscope" className="module-card module-card--microscope">
-            <img className="module-card-photo" src={slideImages['blood-smear']} alt="" loading="lazy" />
+            <img className="module-card-photo" src={slideThumbs['blood-smear']} alt="" loading="lazy" />
             <div className="module-card-bottom"><div><h3>{t('microscopeTitle')}</h3><p>{t('microscopeDescription')}</p></div><ArrowMark /></div>
           </Link>
           <Link to="/exams" className="module-card module-card--exam">
-            <img className="module-card-photo" src={slideImages['sickle-cell-smear']} alt="" loading="lazy" />
+            <img className="module-card-photo" src={slideThumbs['sickle-cell-smear']} alt="" loading="lazy" />
             <div className="module-card-bottom"><div><h3>{t('examRoomTitle')}</h3><p>{t('examRoomDescription')}</p></div><ArrowMark /></div>
           </Link>
           <Link to="/schemas" className="module-card module-card--schemas">
-            <img className="module-card-photo" src={slideImages['leaf-stomata']} alt="" loading="lazy" />
+            <img className="module-card-photo" src={slideThumbs['leaf-stomata']} alt="" loading="lazy" />
             <div className="module-card-bottom"><div><h3>{t('schemasTitle')}</h3><p>{t('schemasDescription')}</p></div><ArrowMark /></div>
           </Link>
         </div>
@@ -98,7 +113,7 @@ export function HomePage() {
         </ul>
       </section>
 
-      <Suspense fallback={null}><RequestBox /></Suspense>
+      <Deferred><RequestBox /></Deferred>
 
       <section className="doctors-section" aria-labelledby="doctors-title">
         <div className="eyebrow eyebrow-muted">{isArabic ? 'آراء' : 'FEEDBACK'}</div>

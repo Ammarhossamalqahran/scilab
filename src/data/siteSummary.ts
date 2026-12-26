@@ -9,3 +9,11 @@ export const slideImages: Record<string, string> = {
   "plasmodium-257-33": "/specimens/plasmodium-257-33.webp",
   "sickle-cell-smear": "/specimens/sickle-cell-smear.webp"
 };
+export const slideThumbs: Record<string, string> = {
+  "blood-smear": "/thumbs/blood-smear.webp",
+  "compact-bone": "/thumbs/compact-bone.webp",
+  "kidney-cortex": "/thumbs/kidney-cortex.webp",
+  "leaf-stomata": "/thumbs/leaf-stomata.webp",
+  "plasmodium-257-33": "/thumbs/plasmodium-257-33.webp",
+  "sickle-cell-smear": "/thumbs/sickle-cell-smear.webp"
+};

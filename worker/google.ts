@@ -31,25 +31,32 @@ export async function verifyIdToken(token: unknown, clientId: string, now = Date
 }
 // Same checks, but returns the verified claims (the admin sign-in needs the email).
 export async function verifyIdClaims(token: unknown, clientId: string, now = Date.now(), fetchImpl: typeof fetch = fetch, nonce?: string): Promise<IdClaims | null> {
-  if (typeof token !== 'string' || !clientId || token.length > 4000) return null;
+  return (await verifyIdClaimsWhy(token, clientId, now, fetchImpl, nonce)).claims;
+}
+// Which check refused a token. Only ever written to D1 as a short code, so the next refused sign-in says why.
+export type VerifyWhy = 'shape' | 'alg' | 'key' | 'sig' | 'iss' | 'aud' | 'nonce' | 'exp' | 'sub' | 'jwks' | 'ok';
+export async function verifyIdClaimsWhy(token: unknown, clientId: string, now = Date.now(), fetchImpl: typeof fetch = fetch, nonce?: string): Promise<{ claims: IdClaims | null; why: VerifyWhy }> {
+  const fail = (why: VerifyWhy) => ({ claims: null, why });
+  if (typeof token !== 'string' || !clientId || token.length > 4000) return fail('shape');
   const parts = token.split('.');
-  if (parts.length !== 3) return null;
+  if (parts.length !== 3) return fail('shape');
   try {
     const header = JSON.parse(new TextDecoder().decode(b64uBytes(parts[0]))) as { alg?: string; kid?: string };
-    if (header.alg !== 'RS256' || !header.kid) return null;
-    const jwk = (await googleKeys(fetchImpl, now)).find((k) => k.kid === header.kid);
-    if (!jwk) return null;
+    if (header.alg !== 'RS256' || !header.kid) return fail('alg');
+    let jwk: Jwk | undefined;
+    try { jwk = (await googleKeys(fetchImpl, now)).find((k) => k.kid === header.kid); } catch { return fail('jwks'); }
+    if (!jwk) return fail('key');
     const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
     const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64uBytes(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
-    if (!ok) return null;
+    if (!ok) return fail('sig');
     const c = JSON.parse(new TextDecoder().decode(b64uBytes(parts[1]))) as { iss?: string; aud?: string; exp?: number; sub?: string; nonce?: string; email?: string; email_verified?: boolean | string; given_name?: string; name?: string };
-    if (c.iss !== 'accounts.google.com' && c.iss !== 'https://accounts.google.com') return null;
-    if (c.aud !== clientId) return null;
-    if (nonce !== undefined && c.nonce !== nonce) return null; // ties the token to the sign-in this browser started
-    if (typeof c.exp !== 'number' || c.exp * 1000 < now) return null;
-    if (typeof c.sub !== 'string' || c.sub.length === 0 || c.sub.length >= 64) return null;
-    return { sub: c.sub, email: typeof c.email === 'string' ? c.email : undefined, email_verified: c.email_verified, given_name: typeof c.given_name === 'string' ? c.given_name : undefined, name: typeof c.name === 'string' ? c.name : undefined };
-  } catch { return null; }
+    if (c.iss !== 'accounts.google.com' && c.iss !== 'https://accounts.google.com') return fail('iss');
+    if (c.aud !== clientId) return fail('aud');
+    if (nonce !== undefined && c.nonce !== nonce) return fail('nonce'); // ties the token to the sign-in this browser started
+    if (typeof c.exp !== 'number' || c.exp * 1000 < now) return fail('exp');
+    if (typeof c.sub !== 'string' || c.sub.length === 0 || c.sub.length >= 64) return fail('sub');
+    return { claims: { sub: c.sub, email: typeof c.email === 'string' ? c.email : undefined, email_verified: c.email_verified, given_name: typeof c.given_name === 'string' ? c.given_name : undefined, name: typeof c.name === 'string' ? c.name : undefined }, why: 'ok' };
+  } catch { return fail('shape'); }
 }
 
 async function ensureGoogleSchema(db: D1Database): Promise<void> {
@@ -92,8 +99,9 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
   }
   // Sign in on a new device: find the player linked to this Google account.
   if (url.pathname === '/api/google/signin') {
-    const claims = nonce ? await verifyIdClaims(body?.credential, clientId, now, fetchImpl, nonce) : null;
-    if (!claims) { await noteFailure(nonce ? 'bad_token' : 'bad_nonce'); return json({ error: 'bad_token' }, 401); }
+    const checked = nonce ? await verifyIdClaimsWhy(body?.credential, clientId, now, fetchImpl, nonce) : { claims: null, why: 'nonce' as const };
+    const claims = checked.claims;
+    if (!claims) { await noteFailure(nonce ? checked.why : 'nonce'); return json({ error: 'bad_token' }, 401); }
     const sub = claims.sub;
     const row = await db.prepare('SELECT id, nick, avatar, frame FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null; frame: string | null }>();
     const admin = await ownerSessionFor(db, sub, now);

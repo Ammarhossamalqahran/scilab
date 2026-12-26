@@ -132,6 +132,7 @@ export function HomePage() {
         </div>
       </section>
 
+
       <StudentOpinions />
 
       <footer className="page-footer"><span>{isArabic ? 'كلية العلوم · عملي الأحياء' : 'Faculty of Science · Biology practical'}</span><span>{isArabic ? 'صور مجهرية تعليمية' : 'Photomicrographs for teaching'}</span></footer>

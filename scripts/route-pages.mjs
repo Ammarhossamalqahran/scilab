@@ -74,6 +74,9 @@ const staticStyle = `<style>
   .seo-item ul,.seo-item ol{padding-inline-start:22px;margin:8px 0}
   .seo-item li{margin:4px 0}
   .seo-links{display:flex;flex-wrap:wrap;gap:10px 18px;margin:24px 0 0;font-size:14px}
+  :root[data-theme="dark"] .seo-item{background:#0b0b0b;color:#e9e9e4}
+  :root[data-theme="dark"] .seo-item a{color:#8fd6b0}
+  :root[data-theme="dark"] .seo-en,:root[data-theme="dark"] .seo-crumbs,:root[data-theme="dark"] .seo-sub,:root[data-theme="dark"] .seo-credit{color:#9aa39d}
 </style>`;
 
 const shareImage = (src) => (src && src.startsWith('/') ? `${base}${src}` : src || `${base}/og-preview.jpg`);
@@ -138,18 +141,117 @@ const pages = {
   schemas: ['Labelled diagrams (schemas) | مجهرك / الرسومات المسمّاة', 'Study labelled biology diagrams and slide drawings for practical exams. / ادرس الرسومات المسمّاة وشرائح الرسم لامتحان العملي.'],
   path: ['Study path in 7 days | مجهرك / مسار المادة في ٧ أيام', 'Pick your subject and unit and get its slides split over seven days before the practical. / اختار مادتك والوحدة وخد شرائحها مقسومة على ٧ أيام قبل العملي.'],
 };
+// Each fixed route gets its own readable body, not just a title: a crawler, a link preview or a
+// browser with JavaScript off sees the real page instead of the app's loading skeleton. The app
+// replaces this block the moment React mounts, so a student sees the same page as before.
+const deptCounts = departments
+  .map((dept) => ({ ...dept, count: specimens.filter((specimen) => specimen.department === dept.id).length }))
+  .filter((dept) => dept.count > 0);
+const diagramCounts = diagramCategories
+  .map((category) => ({ ...category, count: diagrams.filter((diagram) => diagram.category === category.id).length }))
+  .filter((category) => category.count > 0);
+const sampleSpecimens = (count) => specimens.slice(0, count);
+const specimenList = (list) => `<ul>${list.map((specimen) => `<li><a href="/specimen/${esc(specimen.id)}">${esc(specimen.title.ar)}</a> — ${esc(specimen.subtitle.ar)}</li>`).join('')}</ul>`;
+const deptList = `<ul>${deptCounts.map((dept) => `<li>${esc(dept.ar)} — ${dept.count} شريحة</li>`).join('')}</ul>`;
+
+const fixed = {
+  microscope: {
+    h1: 'المجهر الافتراضي',
+    lead: `افتح شريحة مجهرية حقيقية في المتصفح، كبّرها على مراحل، وظبط البؤرة والإضاءة، واقرأ الملاحظات المكتوبة على الشريحة. ${specimens.length} شريحة جاهزة للفحص.`,
+    more: `<h2>الشرائح حسب القسم</h2>${deptList}<h2>جرّب شريحة</h2>${specimenList(sampleSpecimens(8))}`,
+  },
+  exams: {
+    h1: 'تدريب الامتحان العملي',
+    lead: 'أسئلة بنمط امتحان العملي على شرائح حقيقية: تكتب اسم التركيب اللي في الصورة، وتاخد نتيجتك في الآخر. الامتحانات اللي بيحطها الدكتور بتفتح بعد تثبيت إضافة مجهرك في المتصفح.',
+    more: `<h2>أنواع التدريب</h2><ul><li><a href="/spot">سبوت تيست</a> — شريحة كل مرة بوقت.</li><li><a href="/mock">امتحان شامل بالوقت</a> — خمس شرائح ونتيجة واحدة.</li><li><a href="/challenge">تحدي ٦٠ ثانية</a> — اعرف أكبر عدد في دقيقة.</li></ul>`,
+  },
+  study: {
+    h1: 'فلاش كاردز العينات',
+    lead: 'ذاكر الشرائح ببطاقات: تشوف الصورة، تحاول تفتكر الاسم والتركيب، وبعدها تشوف الإجابة.',
+    more: `<h2>من نفس الموقع</h2>${siteLinks('<a href="/path">مسار المادة</a>')}`,
+  },
+  daily: {
+    h1: 'عينة اليوم',
+    lead: 'كل يوم شريحة جديدة بتظهر في الصفحة الأولى، عشان تفضل شايف شرائح جديدة من غير ما تدور.',
+    more: `<h2>شرائح للبداية</h2>${specimenList(sampleSpecimens(6))}`,
+  },
+  compare: {
+    h1: 'مقارنة العينات',
+    lead: 'حط عينتين جنب بعض في نفس الشاشة وقارن الشكل والتركيب والتكبير، بدل ما تفتكر واحدة وتنسى التانية.',
+    more: `<h2>الشرائح حسب القسم</h2>${deptList}`,
+  },
+  challenge: {
+    h1: 'تحدي الـ ٦٠ ثانية',
+    lead: 'دقيقة واحدة، وشرائح بتظهر ورا بعضها: اكتب الاسم الصح لأكبر عدد تقدر عليه، واسمك يطلع في لوحة الشرف.',
+    more: `<h2>الشرائح حسب القسم</h2>${deptList}`,
+  },
+  spot: {
+    h1: 'سبوت تيست',
+    lead: 'زي العملي بالظبط: شريحة كل مرة، وقت محدد، وبعد ما تخلص تشوف نتيجتك والأسماء اللي غلطت فيها.',
+    more: `<h2>جرّب شريحة</h2>${specimenList(sampleSpecimens(6))}`,
+  },
+  mock: {
+    h1: 'امتحان عملي شامل بالوقت',
+    lead: 'خمس شرائح وخمس دقايق للورقة كلها، أنواع أسئلة مختلفة، ونتيجة واحدة في الآخر — أقرب حاجة لامتحان العملي.',
+    more: `<h2>قبل ما تبدأ</h2><ul><li><a href="/spot">سبوت تيست</a> للتدريب السريع.</li><li><a href="/path">مسار المادة</a> لو معاك أسبوع قبل الامتحان.</li></ul>`,
+  },
+  schemas: {
+    h1: 'الرسومات المسمّاة',
+    lead: `${diagrams.length} رسم ولوحة مسمّاة لأجزاء الجسم والأنسجة والأجهزة، كل واحدة بتراكيبها ووظيفة كل تركيب.`,
+    more: `<h2>الأقسام</h2><ul>${diagramCounts.map((category) => `<li>${esc(category.title.ar)} — ${category.count} رسم</li>`).join('')}</ul><h2>رسومات للبداية</h2><ul>${diagrams.slice(0, 8).map((diagram) => `<li><a href="/schemas/${esc(diagram.id)}">${esc(diagram.title.ar)}</a></li>`).join('')}</ul>`,
+  },
+};
+
+const fixedBody = (route, title, description) => {
+  const page = fixed[route];
+  if (!page) return `<main class="seo-item" dir="rtl" lang="ar"><h1>${esc(title)}</h1><p>${esc(description)}</p>${siteLinks()}</main>`;
+  return `<main class="seo-item" dir="rtl" lang="ar">
+<nav class="seo-crumbs"><a href="/">مجهرك</a> › ${esc(page.h1)}</nav>
+<h1>${esc(page.h1)}</h1>
+<p>${esc(page.lead)}</p>
+${page.more}
+${siteLinks()}
+</main>`;
+};
+
 for (const [route, [title, desc]] of Object.entries(pages)) {
-  const out = html
-    .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
-    .replace(/(<meta property="og:title" content=")[^"]*/, `$1${esc(title)}`)
-    .replace(/(<meta name="twitter:title" content=")[^"]*/, `$1${esc(title)}`)
-    .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(desc)}`)
-    .replace(/(<meta property="og:description" content=")[^"]*/, `$1${esc(desc)}`)
-    .replace(/(<meta name="twitter:description" content=")[^"]*/, `$1${esc(desc)}`)
-    .replace(/(<meta property="og:url" content=")[^"]*/, `$1${pageUrl(`/${route}`)}`)
-    .replace(/(<link rel="canonical" href=")[^"]*/, `$1${pageUrl(`/${route}`)}`);
-  writePage(`/${route}`, out);
+  if (route === 'path') continue; // the study-path page below has its own, longer body
+  writePage(`/${route}`, buildPage({
+    route: `/${route}`,
+    title,
+    description: desc,
+    jsonLd: jsonLdFor({ route: `/${route}`, title, description: desc, about: 'Web application' }),
+    body: fixedBody(route, title, desc),
+  }));
 }
+
+// ---- the home page: the same, with the site's own entry points ----
+const homeTitle = 'مجهرك | المجهر الافتراضي والامتحانات العملية';
+const homeDescription = clip('مجهرك: مجهر افتراضي مجاني لطلبة كلية العلوم — شرائح مجهرية حقيقية، رسومات مسمّاة، وتدريب على امتحان العملي بالعربي والإنجليزي.', 155);
+writePage('/', buildPage({
+  route: '/',
+  title: homeTitle,
+  description: homeDescription,
+  jsonLd: jsonLdFor({ route: '/', title: homeTitle, description: homeDescription, about: 'Virtual biology lab' }),
+  body: `<main class="seo-item" dir="rtl" lang="ar">
+<h1>مجهرك — المجهر الافتراضي والامتحانات العملية</h1>
+<p class="seo-en" lang="en" dir="ltr">Mijharak — a free virtual biology lab</p>
+<p>مجهرك موقع مجاني لطلبة كلية العلوم: تفتح شريحة مجهرية حقيقية، تكبّرها وتظبط البؤرة، تذاكر عليها، وتتدرب على أسئلة العملي. المحتوى بالعربي والإنجليزي.</p>
+<h2>ابدأ من هنا</h2>
+<ul>
+<li><a href="/microscope">المجهر الافتراضي</a> — ${specimens.length} شريحة مجهرية.</li>
+<li><a href="/schemas">الرسومات المسمّاة</a> — ${diagrams.length} رسم ولوحة.</li>
+<li><a href="/exams">تدريب الامتحان العملي</a> — أسئلة بنمط العملي ونتيجة في الآخر.</li>
+<li><a href="/path">مسار المادة في ٧ أيام</a> — لو معاك أسبوع قبل الامتحان.</li>
+<li><a href="/spot">سبوت تيست</a> · <a href="/mock">امتحان شامل بالوقت</a> · <a href="/challenge">تحدي ٦٠ ثانية</a></li>
+</ul>
+<h2>الشرائح حسب القسم</h2>
+${deptList}
+<h2>جرّب شريحة</h2>
+${specimenList(sampleSpecimens(8))}
+${siteLinks()}
+</main>`,
+}));
 
 // ---- the study path page: its own title and real content, not just the app shell ----
 const pathTitle = 'مسار المادة في ٧ أيام | مجهرك';

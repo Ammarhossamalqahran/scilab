@@ -37,11 +37,14 @@ export function StudentOpinions() {
     setBusy(false);
   }
 
+  // No published opinions means no section at all: an empty "be the first" block reads worse than
+  // nothing on the home page. It comes back on its own as soon as one opinion is approved.
+  if (list.length === 0) return null;
+
   return (
     <section className="student-section" aria-labelledby="student-title">
       <div className="eyebrow eyebrow-muted">{ar ? 'الطلبة' : 'STUDENTS'}</div>
       <h2 id="student-title">{ar ? 'آراء الطلبة' : 'Student opinions'}</h2>
-      {list.length === 0 && <p className="student-empty">{ar ? 'لسه مفيش آراء معروضة. كن أول واحد.' : 'No opinions shown yet. Be the first.'}</p>}
       <div className="student-list">
         {list.map((o, i) => (
           <figure key={`${o.nick}-${o.at}-${i}`} className="student-quote">

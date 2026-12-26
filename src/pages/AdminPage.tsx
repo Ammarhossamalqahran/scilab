@@ -7,7 +7,7 @@ type Row = { nick: string; score: number; correct?: number; games?: number; last
 type Msg = { nick: string; created: number; seen_at: number | null };
 type Photo = { nick: string; pub: string; status: string; updated: number; image: string };
 type Data = { month: string; thisMonth: Row[]; archive: Row[]; messages?: Msg[] };
-type Visits = { today: string; todayPlayers: number; totalPlayers: number; series: { day: string; players: number }[]; players: { nick: string; days: number; current: number; best: number; last: string }[] };
+type Visits = { today: string; todayPlayers: number; totalPlayers: number; withAccount: number; series: { day: string; players: number }[]; players: { nick: string; days: number; current: number; best: number; last: string }[] };
 const KEY = 'scilab-admin-key';
 // A US-format date and time is Latin digits with a comma and a Latin AM/PM, so inside an Arabic sentence
 // the browser reorders it and the cell reads like "PM 6:35:49 ,11/27/2026". bdi with dir="ltr" isolates
@@ -216,7 +216,8 @@ export function AdminPage() {
           <h2>{ar ? 'الزيارات والسلاسل' : 'Visits and streaks'} <button className="quiet-button" onClick={() => void loadVisits()}>{ar ? 'تحديث' : 'Refresh'}</button></h2>
           {!visits ? <p>{ar ? 'بجيب الزيارات...' : 'Loading visits...'}</p> : (
             <>
-              <p>{ar ? `النهاردة ${visits.todayPlayers} زائر، و${visits.totalPlayers} لاعب زار الموقع قبل كده.` : `${visits.todayPlayers} today, ${visits.totalPlayers} players have visited.`}</p>
+              <p>{ar ? `النهاردة ${visits.todayPlayers} زائر. الموقع اتفتح من ${visits.totalPlayers} متصفح قبل كده، منهم ${visits.withAccount} لسه عندهم حساب.` : `${visits.todayPlayers} today. The site has been opened from ${visits.totalPlayers} browsers, and ${visits.withAccount} of them still have an account.`}</p>
+              <small>{ar ? 'الرقم الكبير عدد المتصفحات اللي فتحت الموقع، مش عدد الطلبة الحاليين. الجدول تحت بيعرض اللي لسه عندهم حساب بس.' : 'The big number is browsers that opened the site, not current students. The table lists only those who still have an account.'}</small>
               <div className="visit-bars" aria-hidden="true">
                 {visits.series.map((d) => (
                   <span key={d.day} className="visit-bar" title={`${d.day} · ${d.players}`}>

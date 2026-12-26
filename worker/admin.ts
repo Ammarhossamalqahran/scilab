@@ -172,14 +172,16 @@ export async function handleAdminVisits(request: Request, db: D1Database, adminK
     perDay.set(r.day, (perDay.get(r.day) ?? 0) + 1);
   }
   const at = (d: string) => Date.parse(`${d}T00:00:00Z`);
-  const players = [...perPlayer.entries()].map(([id, days]) => {
+  // Only players who still have an account are listed by name: the rest are browsers from before accounts existed.
+  const named = [...perPlayer.entries()].filter(([id]) => nickOf.has(id));
+  const players = named.map(([id, days]) => {
     let best = 0; let run = 0; let prev = 0;
     for (const d of days) { const t = at(d); run = prev && t - prev === DAY ? run + 1 : 1; if (run > best) best = run; prev = t; }
     const last = days[days.length - 1];
     const current = at(today) - at(last) <= DAY ? run : 0;
-    return { nick: nickOf.get(id) ?? '—', days: days.length, current, best, last };
+    return { nick: nickOf.get(id) as string, days: days.length, current, best, last };
   }).sort((a, b) => b.current - a.current || b.best - a.best || b.days - a.days);
   const series: { day: string; players: number }[] = [];
   for (let i = 13; i >= 0; i--) { const d = cairoDay(now - i * DAY); series.push({ day: d, players: perDay.get(d) ?? 0 }); }
-  return json({ today, todayPlayers: perDay.get(today) ?? 0, totalPlayers: perPlayer.size, series, players: players.slice(0, 25) });
+  return json({ today, todayPlayers: perDay.get(today) ?? 0, totalPlayers: perPlayer.size, withAccount: named.length, series, players: players.slice(0, 25) });
 }

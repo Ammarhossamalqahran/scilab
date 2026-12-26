@@ -1,22 +1,24 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactElement } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { ErrorScreen } from '../components/ErrorScreen';
 import { RouteTitle } from './RouteTitle';
 import { AppShell } from '../components/AppShell';
 import { HomePage } from '../pages/HomePage';
-import { MicroscopePage } from '../pages/MicroscopePage';
-import { SpecimenPage } from '../pages/SpecimenPage';
-import { ExamPage } from '../pages/ExamPage';
-import { StudyPage } from '../pages/StudyPage';
-import { DailyPage } from '../pages/DailyPage';
-import { ChallengePage } from '../pages/ChallengePage';
-import { ChallengesPage } from '../pages/ChallengesPage';
-import { TrueFalsePage } from '../pages/TrueFalsePage';
-import { SurvivalPage } from '../pages/SurvivalPage';
-import { DepartmentPage } from '../pages/DepartmentPage';
-import { SpotPage } from '../pages/SpotPage';
 
-
+// The home page ships in the entry because it is the first thing a student sees. Everything else
+// is its own chunk: opening the microscope should not download the exam room, and the other way
+// round. Same routes, same behaviour, a much smaller first load.
+const MicroscopePage = lazy(() => import('../pages/MicroscopePage').then((m) => ({ default: m.MicroscopePage })));
+const SpecimenPage = lazy(() => import('../pages/SpecimenPage').then((m) => ({ default: m.SpecimenPage })));
+const ExamPage = lazy(() => import('../pages/ExamPage').then((m) => ({ default: m.ExamPage })));
+const StudyPage = lazy(() => import('../pages/StudyPage').then((m) => ({ default: m.StudyPage })));
+const DailyPage = lazy(() => import('../pages/DailyPage').then((m) => ({ default: m.DailyPage })));
+const ChallengePage = lazy(() => import('../pages/ChallengePage').then((m) => ({ default: m.ChallengePage })));
+const ChallengesPage = lazy(() => import('../pages/ChallengesPage').then((m) => ({ default: m.ChallengesPage })));
+const TrueFalsePage = lazy(() => import('../pages/TrueFalsePage').then((m) => ({ default: m.TrueFalsePage })));
+const SurvivalPage = lazy(() => import('../pages/SurvivalPage').then((m) => ({ default: m.SurvivalPage })));
+const DepartmentPage = lazy(() => import('../pages/DepartmentPage').then((m) => ({ default: m.DepartmentPage })));
+const SpotPage = lazy(() => import('../pages/SpotPage').then((m) => ({ default: m.SpotPage })));
 const SchemasPage = lazy(() => import('../pages/SchemasPage').then((m) => ({ default: m.SchemasPage })));
 const SchemaStudyPage = lazy(() => import('../pages/SchemaStudyPage').then((m) => ({ default: m.SchemaStudyPage })));
 const ComparePage = lazy(() => import('../pages/ComparePage').then((m) => ({ default: m.ComparePage })));
@@ -31,6 +33,8 @@ const SyllabusPathPage = lazy(() => import('../pages/SyllabusPathPage').then((m)
 const MockPage = lazy(() => import('../pages/MockPage').then((m) => ({ default: m.MockPage })));
 const ExamHubPage = lazy(() => import('../pages/ExamHubPage').then((m) => ({ default: m.ExamHubPage })));
 
+const wait = (page: ReactElement) => <Suspense fallback={null}>{page}</Suspense>;
+
 export function App() {
   return (
     <>
@@ -38,30 +42,30 @@ export function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
-        <Route path="microscope" element={<MicroscopePage />} />
-        <Route path="specimen/:specimenId" element={<SpecimenPage />} />
-        <Route path="exams" element={<ExamPage />} />
-        <Route path="study" element={<StudyPage />} />
-        <Route path="plan" element={<Suspense fallback={null}><PlanPage /></Suspense>} />
-        <Route path="path" element={<Suspense fallback={null}><SyllabusPathPage /></Suspense>} />
-        <Route path="daily" element={<DailyPage />} />
-        <Route path="compare" element={<Suspense fallback={null}><ComparePage /></Suspense>} />
-        <Route path="frames" element={<Suspense fallback={null}><FramesPage /></Suspense>} />
-        <Route path="body" element={<Suspense fallback={null}><BodyPage /></Suspense>} />
-        <Route path="learn" element={<Suspense fallback={null}><LearnPage /></Suspense>} />
-        <Route path="viva" element={<Suspense fallback={null}><VivaPage /></Suspense>} />
-        <Route path="spot" element={<SpotPage />} />
-        <Route path="mock" element={<Suspense fallback={null}><MockPage /></Suspense>} />
-        <Route path="exam" element={<Suspense fallback={null}><ExamHubPage /></Suspense>} />
-        <Route path="notes-quiz" element={<Suspense fallback={null}><NoteQuizPage /></Suspense>} />
-        <Route path="challenges" element={<ChallengesPage />} />
-        <Route path="challenge" element={<ChallengePage />} />
-        <Route path="challenge/true-false" element={<TrueFalsePage />} />
-        <Route path="challenge/survival" element={<SurvivalPage />} />
-        <Route path="challenge/department" element={<DepartmentPage />} />
-        <Route path="admin" element={<Suspense fallback={null}><AdminPage /></Suspense>} />
-        <Route path="schemas" element={<Suspense fallback={null}><SchemasPage /></Suspense>} />
-        <Route path="schemas/:diagramId" element={<Suspense fallback={null}><SchemaStudyPage /></Suspense>} />
+        <Route path="microscope" element={wait(<MicroscopePage />)} />
+        <Route path="specimen/:specimenId" element={wait(<SpecimenPage />)} />
+        <Route path="exams" element={wait(<ExamPage />)} />
+        <Route path="study" element={wait(<StudyPage />)} />
+        <Route path="plan" element={wait(<PlanPage />)} />
+        <Route path="path" element={wait(<SyllabusPathPage />)} />
+        <Route path="daily" element={wait(<DailyPage />)} />
+        <Route path="compare" element={wait(<ComparePage />)} />
+        <Route path="frames" element={wait(<FramesPage />)} />
+        <Route path="body" element={wait(<BodyPage />)} />
+        <Route path="learn" element={wait(<LearnPage />)} />
+        <Route path="viva" element={wait(<VivaPage />)} />
+        <Route path="spot" element={wait(<SpotPage />)} />
+        <Route path="mock" element={wait(<MockPage />)} />
+        <Route path="exam" element={wait(<ExamHubPage />)} />
+        <Route path="notes-quiz" element={wait(<NoteQuizPage />)} />
+        <Route path="challenges" element={wait(<ChallengesPage />)} />
+        <Route path="challenge" element={wait(<ChallengePage />)} />
+        <Route path="challenge/true-false" element={wait(<TrueFalsePage />)} />
+        <Route path="challenge/survival" element={wait(<SurvivalPage />)} />
+        <Route path="challenge/department" element={wait(<DepartmentPage />)} />
+        <Route path="admin" element={wait(<AdminPage />)} />
+        <Route path="schemas" element={wait(<SchemasPage />)} />
+        <Route path="schemas/:diagramId" element={wait(<SchemaStudyPage />)} />
         <Route path="*" element={<ErrorScreen kind="notFound" />} />
       </Route>
     </Routes>

@@ -1,11 +1,11 @@
 import { LOGO_SRC } from '../brand';
 import { Link } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
-import { specimens } from '../data/scientificData';
+import { specimenCount, slideImages } from '../data/siteSummary';
 import { StudentOpinions } from '../components/StudentOpinions';
-import { RequestBox } from '../components/RequestBox';
+import { lazy, Suspense } from 'react';
+const RequestBox = lazy(() => import('../components/RequestBox').then((m) => ({ default: m.RequestBox })));
 import { DailyGoalCard } from '../components/DailyGoalCard';
-import { specimenMedia } from '../data/specimenMedia';
 
 const featuredSlides = [
   { id: 'kidney-cortex', label: { en: 'Kidney cortex', ar: 'قشرة الكلية' } },
@@ -22,7 +22,7 @@ export function HomePage() {
   const { t, locale } = usePreferences();
   const isArabic = locale === 'ar';
   // One numeral system across the site: Latin digits, the same as the timers, scores and counts.
-  const slideCount = new Intl.NumberFormat('en-US').format(specimens.length);
+  const slideCount = new Intl.NumberFormat('en-US').format(specimenCount);
 
   return (
     <div className="page page-home">
@@ -55,7 +55,7 @@ export function HomePage() {
             <div className="preview-images">
               {featuredSlides.map((slide) => (
                 <Link key={slide.id} to={`/microscope?slide=${slide.id}`} className="preview-slide" aria-label={`${slide.label[locale]} — ${isArabic ? 'افتح الميكروسكوب' : 'open microscope'}`}>
-                  <img src={specimenMedia[slide.id].src} alt="" loading="lazy" />
+                  <img src={slideImages[slide.id]} alt="" loading="lazy" />
                   <span>{slide.label[locale]}</span>
                 </Link>
               ))}
@@ -73,15 +73,15 @@ export function HomePage() {
         </div>
         <div className="module-grid">
           <Link to="/microscope" className="module-card module-card--microscope">
-            <img className="module-card-photo" src={specimenMedia['blood-smear'].src} alt="" loading="lazy" />
+            <img className="module-card-photo" src={slideImages['blood-smear']} alt="" loading="lazy" />
             <div className="module-card-bottom"><div><h3>{t('microscopeTitle')}</h3><p>{t('microscopeDescription')}</p></div><ArrowMark /></div>
           </Link>
           <Link to="/exams" className="module-card module-card--exam">
-            <img className="module-card-photo" src={specimenMedia['sickle-cell-smear'].src} alt="" loading="lazy" />
+            <img className="module-card-photo" src={slideImages['sickle-cell-smear']} alt="" loading="lazy" />
             <div className="module-card-bottom"><div><h3>{t('examRoomTitle')}</h3><p>{t('examRoomDescription')}</p></div><ArrowMark /></div>
           </Link>
           <Link to="/schemas" className="module-card module-card--schemas">
-            <img className="module-card-photo" src={specimenMedia['leaf-stomata'].src} alt="" loading="lazy" />
+            <img className="module-card-photo" src={slideImages['leaf-stomata']} alt="" loading="lazy" />
             <div className="module-card-bottom"><div><h3>{t('schemasTitle')}</h3><p>{t('schemasDescription')}</p></div><ArrowMark /></div>
           </Link>
         </div>
@@ -98,7 +98,7 @@ export function HomePage() {
         </ul>
       </section>
 
-      <RequestBox />
+      <Suspense fallback={null}><RequestBox /></Suspense>
 
       <section className="doctors-section" aria-labelledby="doctors-title">
         <div className="eyebrow eyebrow-muted">{isArabic ? 'آراء' : 'FEEDBACK'}</div>

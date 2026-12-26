@@ -194,7 +194,7 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
       }
       return json({ role: me.role, quizzes: out });
     }
-    const rows = await db.prepare("SELECT q.id, q.title, q.rounds, q.questions, q.created, q.seconds, (SELECT COUNT(*) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.round = q.rounds AND a.account_id = ?) AS mine FROM quizzes q WHERE q.open = 1 AND q.status = 'published' ORDER BY q.created DESC").bind(me.id).all<{ id: string; title: string; rounds: number; questions: string; created: number; mine: number }>();
+    const rows = await db.prepare("SELECT q.id, q.title, q.rounds, q.questions, q.created, q.seconds, (SELECT COUNT(*) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.round = q.rounds AND a.account_id = ? AND a.submitted IS NOT NULL) AS mine FROM quizzes q WHERE q.open = 1 AND q.status = 'published' ORDER BY q.created DESC").bind(me.id).all<{ id: string; title: string; rounds: number; questions: string; created: number; mine: number }>();
     return json({ role: me.role, quizzes: rows.results.map((r) => ({ id: r.id, title: r.title, count: approvedOnly(JSON.parse(r.questions) as Question[]).length, created: r.created, seconds: (r as { seconds?: number }).seconds ?? 900, taken: r.mine > 0 })).filter((q) => q.count > 0) });
   }
 

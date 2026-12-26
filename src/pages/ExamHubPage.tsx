@@ -152,7 +152,12 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
 
   async function start(quiz: QuizCard) {
     setErr(''); setBusy(true);
-    const state = await checkExtension();
+    let state: GateState = 'missing';
+    try {
+      state = await checkExtension();
+    } catch {
+      state = 'missing';
+    }
     if (state !== 'ready') {
       setGate(state);
       setPending(quiz);

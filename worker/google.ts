@@ -73,6 +73,8 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
   const player = typeof body?.player === 'string' && PLAYER_RE.test(body.player) ? body.player : '';
   const nonce = typeof body?.nonce === 'string' && /^[0-9a-f]{32}$/.test(body.nonce) ? body.nonce : null;
   const hashSub = async (sub: string) => hashCode(db, `google:${sub}`);
+  // Why the last sign-in was refused, readable in D1. A code and a timestamp only: no token, no identity.
+  const noteFailure = async (code: string) => { await db.prepare("INSERT INTO kv (k, v) VALUES ('google_last', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(`${url.pathname} ${code} ${now}`).run().catch(() => undefined); };
 
   // Link this player (name) to a Google account.
   if (url.pathname === '/api/google/link') {
@@ -91,7 +93,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
   // Sign in on a new device: find the player linked to this Google account.
   if (url.pathname === '/api/google/signin') {
     const claims = nonce ? await verifyIdClaims(body?.credential, clientId, now, fetchImpl, nonce) : null;
-    if (!claims) return json({ error: 'bad_token' }, 401);
+    if (!claims) { await noteFailure(nonce ? 'bad_token' : 'bad_nonce'); return json({ error: 'bad_token' }, 401); }
     const sub = claims.sub;
     const row = await db.prepare('SELECT id, nick, avatar, frame FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null; frame: string | null }>();
     const admin = await ownerSessionFor(db, sub, now);
@@ -112,7 +114,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
       }
       return json({ error: 'nick_taken', admin }, 409);
     }
-    if (!row) return json({ error: 'no_account', admin }, 404);
+    if (!row) { await noteFailure('no_account'); return json({ error: 'no_account', admin }, 404); }
     await adoptOldPlayer(db, row.id, body?.adopt, now).catch(() => undefined);
     const session = await startSession(db, row.id, now);
     return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin }), session.cookie);

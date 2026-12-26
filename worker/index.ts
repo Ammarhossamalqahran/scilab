@@ -49,6 +49,11 @@ export default {
       if (url.pathname === '/api/progress') return await handleProgress(request, env.DB, url);
       if (url.pathname.startsWith('/api/inbox')) return await handleInbox(request, env.DB, url);
       if (url.pathname === '/api/ask') return await handleAsk(request, env);
+      if (url.pathname === '/api/diag/session') { // temporary: proves the session table and writer work against this D1
+        const { startSession } = await import('./session');
+        try { const s = await startSession(env.DB, '00000000-0000-0000-0000-000000000000'); return new Response(JSON.stringify({ ok: true, cookie: s.cookie.length }), { headers: { 'content-type': 'application/json' } }); }
+        catch (e) { return new Response(JSON.stringify({ ok: false, error: e instanceof Error ? `${e.name}: ${e.message}` : 'unknown' }), { status: 500, headers: { 'content-type': 'application/json' } }); }
+      }
       if (url.pathname.startsWith('/api/push/')) return await handlePush(request, env.DB, url);
       return await handleLeaderboard(request, env.DB, url);
     } catch (e) {

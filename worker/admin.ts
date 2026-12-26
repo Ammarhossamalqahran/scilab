@@ -1,4 +1,5 @@
 import type { D1Database } from './types';
+import { cairoDay } from './frames';
 import { ensureSchema, ipHash } from './leaderboard';
 import { pushOne } from './push';
 import { listPhotos, decidePhoto } from './photo';
@@ -147,4 +148,38 @@ export async function handleAdminRole(request: Request, db: D1Database, adminKey
   const role = body?.role === 'doctor' ? 'doctor' : body?.role === 'student' ? 'student' : null;
   if (!email || !role) return json({ error: 'bad_request' }, 400);
   return (await setExamRole(db, email, role)) ? json({ ok: true }) : json({ error: 'no_account' }, 404);
+}
+
+// GET /api/admin/visits: how many different players opened the site each day, and each player's visit streak.
+// Read from visit_days, which /api/visit writes with the server's own Cairo day.
+export async function handleAdminVisits(request: Request, db: D1Database, adminKey: string | undefined, now = Date.now()): Promise<Response> {
+  const denied = await authorize(request, db, adminKey, now);
+  if (denied) return denied;
+  await ensureSchema(db);
+  const DAY = 86400_000;
+  const today = cairoDay(now);
+  const [visits, nicks] = await Promise.all([
+    db.prepare('SELECT player_id, day FROM visit_days ORDER BY player_id, day').all<{ player_id: string; day: string }>().catch(() => ({ results: [] })),
+    db.prepare('SELECT id, nick FROM players').all<{ id: string; nick: string }>().catch(() => ({ results: [] })),
+  ]);
+  const nickOf = new Map((nicks.results ?? []).map((r) => [r.id, r.nick]));
+  const perPlayer = new Map<string, string[]>();
+  const perDay = new Map<string, number>();
+  for (const r of visits.results ?? []) {
+    if (!r?.player_id || !r?.day) continue;
+    const list = perPlayer.get(r.player_id);
+    if (list) { if (list[list.length - 1] !== r.day) list.push(r.day); } else perPlayer.set(r.player_id, [r.day]);
+    perDay.set(r.day, (perDay.get(r.day) ?? 0) + 1);
+  }
+  const at = (d: string) => Date.parse(`${d}T00:00:00Z`);
+  const players = [...perPlayer.entries()].map(([id, days]) => {
+    let best = 0; let run = 0; let prev = 0;
+    for (const d of days) { const t = at(d); run = prev && t - prev === DAY ? run + 1 : 1; if (run > best) best = run; prev = t; }
+    const last = days[days.length - 1];
+    const current = at(today) - at(last) <= DAY ? run : 0;
+    return { nick: nickOf.get(id) ?? '—', days: days.length, current, best, last };
+  }).sort((a, b) => b.current - a.current || b.best - a.best || b.days - a.days);
+  const series: { day: string; players: number }[] = [];
+  for (let i = 13; i >= 0; i--) { const d = cairoDay(now - i * DAY); series.push({ day: d, players: perDay.get(d) ?? 0 }); }
+  return json({ today, todayPlayers: perDay.get(today) ?? 0, totalPlayers: perPlayer.size, series, players: players.slice(0, 25) });
 }

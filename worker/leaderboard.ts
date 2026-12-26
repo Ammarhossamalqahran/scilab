@@ -117,6 +117,9 @@ export async function handleLeaderboard(request: Request, db: D1Database, url: U
   }
 
   if (url.pathname === '/api/game/start' && request.method === 'POST') {
+    // Browsing is open to everyone, but a scored game is an action: no ticket without a Google session.
+    const gate = await requireSession(request, db, undefined, now);
+    if ('response' in gate) return gate.response;
     const ip = await ipHash(request);
     const recent = await db.prepare('SELECT COUNT(*) AS n FROM games WHERE ip = ? AND started > ?').bind(ip, now - 600_000).first<{ n: number }>();
     if ((recent?.n ?? 0) >= STARTS_PER_10_MIN) return json({ error: 'rate_limited' }, 429);

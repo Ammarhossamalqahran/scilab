@@ -25,6 +25,19 @@ const signedKey = 'scilab-signed-in';
 export function signedIn(): boolean { return readStored(signedKey) === '1'; }
 export function markSignedIn(): void { writeStored(signedKey, '1'); changed(); }
 export function markSignedOut(): void { writeStored(signedKey, ''); changed(); }
+// The site browses open, but every scored action needs a Google session. Ask the server, because the
+// cookie is the only truth; when it says no, open the sign-in dialog instead of starting the action.
+export async function ensureSignedIn(): Promise<boolean> {
+  try {
+    // /api/me/best is session-gated and cheap: it answers 200 only for a live session, and unlike the
+    // Google endpoints it has no per-IP rate limit, so opening a game page often cannot lock anyone out.
+    const r = await call(`/api/me/best?player=${playerId()}`);
+    if (r.ok) { markSignedIn(); return true; }
+  } catch { /* fall through to the dialog */ }
+  markSignedOut();
+  try { window.dispatchEvent(new Event('scilab-open-welcome')); } catch { /* ignored */ }
+  return false;
+}
 // Tells the profile button and dialog to re-read the saved profile.
 export const changed = () => { try { window.dispatchEvent(new Event('scilab-profile-changed')); } catch { /* ignored */ } };
 export function savedAvatar(): string { return readStored(avatarKey); }

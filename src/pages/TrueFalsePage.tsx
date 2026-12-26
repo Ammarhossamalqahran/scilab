@@ -7,7 +7,7 @@ import { pickFresh } from '../lib/recentSeen';
 import { specimenMedia } from '../data/specimenMedia';
 import { recordResult } from '../data/flashcards';
 import { LeaderboardBoard } from '../components/LeaderboardBoard';
-import { startTicket, submitScore, savedNick, saveNick } from '../lib/leaderboardApi';
+import { startTicket, submitScore, savedNick, saveNick, ensureSignedIn } from '../lib/leaderboardApi';
 
 // True/false sprint: a slide and a name, is the name right? 45 seconds. Its own leaderboard: the server issues a
 // ticket for this mode and checks the score against this mode's rules (see worker/leaderboard.ts).
@@ -60,7 +60,9 @@ export function TrueFalsePage() {
   const [sub, setSub] = useState<'idle' | 'sending' | 'done' | 'taken' | 'badnick' | 'limited' | 'failed' | 'noticket'>('idle');
   const [rank, setRank] = useState<number | null>(null);
 
-  function start() { ref.current = { score: 0, streak: 0, correct: 0, streakBest: 0 }; setScore(0); setStreak(0); setCorrect(0); setFb(null); setLeft(SECONDS); setQ(makeQ(lang)); setSub('idle'); ticketRef.current = null; void startTicket('tf').then((t) => { ticketRef.current = t; }); setPhase('play'); }
+  async function start() {
+    if (!(await ensureSignedIn())) return;
+    ref.current = { score: 0, streak: 0, correct: 0, streakBest: 0 }; setScore(0); setStreak(0); setCorrect(0); setFb(null); setLeft(SECONDS); setQ(makeQ(lang)); setSub('idle'); ticketRef.current = null; void startTicket('tf').then((t) => { ticketRef.current = t; }); setPhase('play'); }
 
   async function submit() {
     const clean = nick.trim().replace(/\s+/g, ' ');

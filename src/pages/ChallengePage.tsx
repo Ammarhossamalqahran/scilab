@@ -6,7 +6,7 @@ import { specimens } from '../data/scientificData';
 import { pickFresh } from '../lib/recentSeen';
 import { specimenMedia } from '../data/specimenMedia';
 import { LeaderboardBoard } from '../components/LeaderboardBoard';
-import { startTicket, submitScore, savedNick, saveNick } from '../lib/leaderboardApi';
+import { startTicket, submitScore, savedNick, saveNick, ensureSignedIn } from '../lib/leaderboardApi';
 import { recordResult } from '../data/flashcards';
 import { readStats, recordGame, badges, DOCTOR_SCORE, type Stats } from '../data/gameStats';
 import { BadgeEmblem } from '../components/BadgeEmblem';
@@ -55,8 +55,10 @@ export function ChallengePage() {
   const [weekRank, setWeekRank] = useState<number | null>(null);
 
   const start = useCallback(() => {
+    void ensureSignedIn().then((ok) => { if (!ok) return;
     ref.current = { score: 0, streak: 0, best: 0, correct: 0 };
     setScore(0); setStreak(0); setBestStreak(0); setCorrect(0); setFeedback(null); setLeft(SECONDS); setQ(makeQuestion(lang)); setSubmitState('idle'); ticketRef.current = null; const getTicket = (tries: number) => { void startTicket().then((t) => { if (t) ticketRef.current = t; else if (tries > 0) window.setTimeout(() => { if (!ticketRef.current) getTicket(tries - 1); }, 3000); }); }; getTicket(3); setPhase('play');
+    });
   }, [lang]);
 
   useEffect(() => {

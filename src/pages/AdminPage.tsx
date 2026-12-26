@@ -7,6 +7,7 @@ type Row = { nick: string; score: number; correct?: number; games?: number; last
 type Msg = { nick: string; created: number; seen_at: number | null };
 type Photo = { nick: string; pub: string; status: string; updated: number; image: string };
 type Data = { month: string; thisMonth: Row[]; archive: Row[]; messages?: Msg[] };
+type Visits = { today: string; todayPlayers: number; totalPlayers: number; series: { day: string; players: number }[]; players: { nick: string; days: number; current: number; best: number; last: string }[] };
 const KEY = 'scilab-admin-key';
 // A US-format date and time is Latin digits with a comma and a Latin AM/PM, so inside an Arabic sentence
 // the browser reorders it and the cell reads like "PM 6:35:49 ,11/27/2026". bdi with dir="ltr" isolates
@@ -125,6 +126,15 @@ export function AdminPage() {
     void loadPhotos();
   }
   useEffect(() => { if (data) { void loadPhotos(); void loadOpins(); } }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [visits, setVisits] = useState<Visits | null>(null);
+  async function loadVisits() {
+    try {
+      const res = await fetch('/api/admin/visits', { headers: { 'x-admin-key': key } });
+      const body = await res.json().catch(() => ({})) as Visits & { error?: string };
+      if (res.ok && Array.isArray(body.series)) setVisits(body);
+    } catch { /* the block just stays empty */ }
+  }
+  useEffect(() => { if (data) void loadVisits(); }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const copy = (rows: Row[]) => navigator.clipboard?.writeText(rows.map((r, i) => `${i + 1}\t${r.nick}\t${r.score}`).join('\n')).catch(() => undefined);
 
   return (
@@ -203,6 +213,24 @@ export function AdminPage() {
               </div>
             ))}
           </div>
+          <h2>{ar ? 'الزيارات والسلاسل' : 'Visits and streaks'} <button className="quiet-button" onClick={() => void loadVisits()}>{ar ? 'تحديث' : 'Refresh'}</button></h2>
+          {!visits ? <p>{ar ? 'بجيب الزيارات...' : 'Loading visits...'}</p> : (
+            <>
+              <p>{ar ? `النهاردة ${visits.todayPlayers} زائر، و${visits.totalPlayers} لاعب زار الموقع قبل كده.` : `${visits.todayPlayers} today, ${visits.totalPlayers} players have visited.`}</p>
+              <div className="visit-bars" aria-hidden="true">
+                {visits.series.map((d) => (
+                  <span key={d.day} className="visit-bar" title={`${d.day} · ${d.players}`}>
+                    <i style={{ height: `${visits.series.reduce((m, x) => Math.max(m, x.players), 0) ? Math.max(6, Math.round((d.players / visits.series.reduce((m, x) => Math.max(m, x.players), 0)) * 100)) : 6}%` }} />
+                    <em>{d.players}</em>
+                  </span>
+                ))}
+              </div>
+              <small>{ar ? 'آخر 14 يوم. الرقم تحت كل عمود عدد اللاعبين.' : 'Last 14 days. The number under each bar is players.'}</small>
+              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{ar ? 'الاسم' : 'Name'}</th><th>{ar ? 'أيام' : 'Days'}</th><th>{ar ? 'السلسلة الحالية' : 'Streak'}</th><th>{ar ? 'أطول سلسلة' : 'Best'}</th><th>{ar ? 'آخر زيارة' : 'Last visit'}</th></tr></thead>
+                <tbody>{visits.players.map((v) => <tr key={v.nick}><td>{v.nick}</td><td>{v.days}</td><td>{v.current}</td><td>{v.best}</td><td><bdi dir="ltr">{v.last}</bdi></td></tr>)}</tbody></table></div>
+              {visits.players.length === 0 && <p>{ar ? 'مفيش زيارات لسه.' : 'No visits yet.'}</p>}
+            </>
+          )}
           <h2>{ar ? `الشهر الحالي (${data.month})` : `This month (${data.month})`} <button className="quiet-button" onClick={() => copy(data.thisMonth)}>{ar ? 'نسخ' : 'Copy'}</button> <button className="quiet-button" onClick={() => void load()}>{ar ? 'تحديث' : 'Refresh'}</button></h2>
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>#</th><th>{ar ? 'الاسم' : 'Name'}</th><th>{ar ? 'أحسن نتيجة' : 'Best'}</th><th>{ar ? 'ألعاب' : 'Games'}</th><th>{ar ? 'آخر لعب' : 'Last played'}</th><th /></tr></thead>
             <tbody>{data.thisMonth.map((r, i) => <tr key={`${r.nick}-${i}`}><td>{i + 1}</td><td>{r.nick}</td><td>{r.score}</td><td>{r.games}</td><td><Fmt t={r.last_at} /></td><td>{msgBtn(r.nick)}</td></tr>)}</tbody></table></div>

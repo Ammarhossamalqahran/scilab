@@ -7,7 +7,7 @@ import { pickFresh } from '../lib/recentSeen';
 import { specimenMedia } from '../data/specimenMedia';
 import { recordResult } from '../data/flashcards';
 import { LeaderboardBoard } from '../components/LeaderboardBoard';
-import { startTicket, submitScore, savedNick, saveNick } from '../lib/leaderboardApi';
+import { startTicket, submitScore, savedNick, saveNick, ensureSignedIn } from '../lib/leaderboardApi';
 
 // Survival: three lives, ten seconds per slide, no clock on the whole game. A wrong answer or a timeout costs a life.
 // Scoring matches the 60-second game (+10, streak bonus up to +10). The run ends at 3 lives lost or 60 right answers.
@@ -62,7 +62,8 @@ export function SurvivalPage() {
   const [sub, setSub] = useState<'idle' | 'sending' | 'done' | 'taken' | 'badnick' | 'limited' | 'failed' | 'noticket'>('idle');
   const [rank, setRank] = useState<number | null>(null);
 
-  function start() {
+  async function start() {
+    if (!(await ensureSignedIn())) return;
     ref.current = { score: 0, streak: 0, correct: 0, streakBest: 0, lives: LIVES };
     setScore(0); setStreak(0); setCorrect(0); setLives(LIVES); setFb(null); setLeft(PER_Q); setQ(makeQ(lang)); setSub('idle'); ticketRef.current = null;
     void startTicket('survival').then((t) => { ticketRef.current = t; });

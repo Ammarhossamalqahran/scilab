@@ -1,7 +1,7 @@
 import type { Env } from './types';
 import { handleLeaderboard, purgeLeaderboard } from './leaderboard';
 import { handleAdminGoogle } from './adminAuth';
-import { handleAdmin, handleAdminPush, handleAdminWinner, handleAdminCode, handleAdminPhotos, handleAdminPhotoDecision, handleAdminOpinions, handleAdminOpinionDecision } from './admin';
+import { handleAdmin, handleAdminPush, handleAdminWinner, handleAdminCode, handleAdminPhotos, handleAdminPhotoDecision, handleAdminOpinions, handleAdminOpinionDecision, handleAdminVisits } from './admin';
 import { handleAsk } from './ask';
 import { handleOpinion } from './opinions';
 import { handleInbox } from './inbox';
@@ -41,6 +41,7 @@ export default {
       if (url.pathname === '/api/admin/opinions' && request.method === 'GET') return await handleAdminOpinions(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/opinion' && request.method === 'POST') return await handleAdminOpinionDecision(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/accounts' && request.method === 'GET') return await handleAdminAccounts(request, env.DB, env.ADMIN_KEY);
+      if (url.pathname === '/api/admin/visits' && request.method === 'GET') return await handleAdminVisits(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/role' && request.method === 'POST') return await handleAdminRole(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/opinions' || url.pathname.startsWith('/api/opinion/') || url.pathname === '/api/opinion' || url.pathname === '/api/feedback') return await handleOpinion(request, env.DB, url);
       if (url.pathname.startsWith('/api/exam/')) return await handleExam(request, env.DB, url);

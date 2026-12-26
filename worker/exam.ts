@@ -22,7 +22,7 @@ const MAX_TITLE = 120;
 
 type Role = 'student' | 'doctor';
 type Account = { id: string; email: string; role: Role };
-type Question = { id: string; prompt: string; options: string[]; right: number };
+type Question = { id: string; prompt: string; options: string[]; right: number; image?: string | null; approved?: boolean };
 
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const b64 = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -53,11 +53,11 @@ export function ensureExamSchema(db: D1Database): Promise<void> {
   ready ??= db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS exam_accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL, email_lc TEXT NOT NULL UNIQUE, pw TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'student', created INTEGER NOT NULL)"),
     db.prepare('CREATE TABLE IF NOT EXISTS exam_sessions (h TEXT PRIMARY KEY, account_id TEXT NOT NULL, exp INTEGER NOT NULL)'),
-    db.prepare("CREATE TABLE IF NOT EXISTS quizzes (id TEXT PRIMARY KEY, doctor_id TEXT NOT NULL, title TEXT NOT NULL, pw TEXT NOT NULL, questions TEXT NOT NULL, rounds INTEGER NOT NULL DEFAULT 1, open INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL, seconds INTEGER NOT NULL DEFAULT 900)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS quizzes (id TEXT PRIMARY KEY, doctor_id TEXT NOT NULL, title TEXT NOT NULL, pw TEXT NOT NULL, questions TEXT NOT NULL, rounds INTEGER NOT NULL DEFAULT 1, open INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL, seconds INTEGER NOT NULL DEFAULT 900, status TEXT NOT NULL DEFAULT 'draft')"),
     db.prepare('CREATE TABLE IF NOT EXISTS quiz_attempts (id TEXT PRIMARY KEY, quiz_id TEXT NOT NULL, round INTEGER NOT NULL, account_id TEXT NOT NULL, started INTEGER NOT NULL, submitted INTEGER, score INTEGER, total INTEGER NOT NULL, events TEXT)'),
     db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS quiz_attempt_once ON quiz_attempts (quiz_id, round, account_id)'),
   ]).then(async () => {
-    for (const col of ['seconds INTEGER NOT NULL DEFAULT 900']) await db.prepare(`ALTER TABLE quizzes ADD COLUMN ${col}`).run().then(() => undefined, () => undefined);
+    for (const col of ['seconds INTEGER NOT NULL DEFAULT 900', "status TEXT NOT NULL DEFAULT 'draft'"]) await db.prepare(`ALTER TABLE quizzes ADD COLUMN ${col}`).run().then(() => undefined, () => undefined);
     await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN late INTEGER').run().then(() => undefined, () => undefined);
   }).catch((e) => { ready = null; throw e; });
   return ready;
@@ -91,23 +91,40 @@ async function currentAccount(request: Request, db: D1Database, now: number): Pr
 const cleanEmail = (v: unknown): string => (typeof v === 'string' ? v.trim().toLowerCase() : '');
 const validPassword = (v: unknown): v is string => typeof v === 'string' && v.length >= 8 && v.length <= 200;
 
-// Questions arrive already built by the doctor's page (prompt + four options + the right index), so the
-// server only has to keep them intact and score against them.
-function cleanQuestions(input: unknown): Question[] | null {
-  if (!Array.isArray(input) || input.length < 1 || input.length > MAX_QUESTIONS) return null;
-  const out: Question[] = [];
-  for (const raw of input) {
-    const q = raw as Partial<Question> | null;
-    if (!q || typeof q.prompt !== 'string' || !q.prompt.trim() || q.prompt.length > 400) return null;
-    if (!Array.isArray(q.options) || q.options.length !== 4 || q.options.some((o) => typeof o !== 'string' || !o.trim() || o.length > 200)) return null;
-    if (typeof q.right !== 'number' || !Number.isInteger(q.right) || q.right < 0 || q.right > 3) return null;
-    out.push({ id: String(q.id ?? out.length).slice(0, 60), prompt: q.prompt.trim(), options: q.options.map((o) => o.trim()), right: q.right });
+// A question the doctor wrote: the image it asks about (a picture already on the site, or one uploaded
+// from their device and kept as a data URL), the prompt, four options, which one is right, and whether
+// the doctor has approved it. Drafts are stored but never served to a student.
+const MAX_IMAGE_CHARS = 400_000; // ~300 KB of image data
+const MAX_QUIZ_CHARS = 1_500_000; // a whole quiz, so one row stays small
+const IMAGE_OK = /^(data:image\/(png|jpeg|jpg|webp);base64,|\/|https:\/\/)/;
+
+function cleanQuestion(input: unknown, fallbackId: string): Question | null {
+  const q = input as Partial<Question> | null;
+  if (!q || typeof q.prompt !== 'string' || !q.prompt.trim() || q.prompt.length > 400) return null;
+  if (!Array.isArray(q.options) || q.options.length !== 4 || q.options.some((o) => typeof o !== 'string' || !o.trim() || o.length > 200)) return null;
+  if (typeof q.right !== 'number' || !Number.isInteger(q.right) || q.right < 0 || q.right > 3) return null;
+  let image: string | null = null;
+  if (typeof q.image === 'string' && q.image) {
+    if (!IMAGE_OK.test(q.image) || q.image.length > MAX_IMAGE_CHARS) return null;
+    image = q.image;
   }
-  return out;
+  return { id: String(q.id ?? fallbackId).slice(0, 60), prompt: q.prompt.trim(), options: q.options.map((o) => o.trim()), right: q.right, image, approved: q.approved === true };
 }
 
-const quizRow = (r: { id: string; title: string; rounds: number; open: number; created: number; questions: string }) => ({
-  id: r.id, title: r.title, round: r.rounds, open: !!r.open, created: r.created, count: (JSON.parse(r.questions) as Question[]).length,
+function cleanQuestions(input: unknown): Question[] | null {
+  if (!Array.isArray(input) || input.length > MAX_QUESTIONS) return null;
+  const out: Question[] = [];
+  for (const raw of input) {
+    const q = cleanQuestion(raw, String(out.length));
+    if (!q) return null;
+    out.push(q);
+  }
+  return JSON.stringify(out).length > MAX_QUIZ_CHARS ? null : out;
+}
+
+const approvedOnly = (questions: Question[]) => questions.filter((q) => q.approved);
+const quizRow = (r: { id: string; title: string; rounds: number; open: number; created: number; questions: string; status?: string }) => ({
+  id: r.id, title: r.title, round: r.rounds, open: !!r.open, created: r.created, status: r.status ?? 'draft', count: approvedOnly(JSON.parse(r.questions) as Question[]).length,
 });
 
 export async function handleExam(request: Request, db: D1Database, url: URL, now = Date.now()): Promise<Response> {
@@ -171,33 +188,101 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
       }
       return json({ role: me.role, quizzes: out });
     }
-    const rows = await db.prepare('SELECT q.id, q.title, q.rounds, q.questions, q.created, q.seconds, (SELECT COUNT(*) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.round = q.rounds AND a.account_id = ?) AS mine FROM quizzes q WHERE q.open = 1 ORDER BY q.created DESC').bind(me.id).all<{ id: string; title: string; rounds: number; questions: string; created: number; mine: number }>();
-    return json({ role: me.role, quizzes: rows.results.map((r) => ({ id: r.id, title: r.title, count: (JSON.parse(r.questions) as Question[]).length, created: r.created, seconds: (r as { seconds?: number }).seconds ?? 900, taken: r.mine > 0 })) });
+    const rows = await db.prepare("SELECT q.id, q.title, q.rounds, q.questions, q.created, q.seconds, (SELECT COUNT(*) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.round = q.rounds AND a.account_id = ?) AS mine FROM quizzes q WHERE q.open = 1 AND q.status = 'published' ORDER BY q.created DESC").bind(me.id).all<{ id: string; title: string; rounds: number; questions: string; created: number; mine: number }>();
+    return json({ role: me.role, quizzes: rows.results.map((r) => ({ id: r.id, title: r.title, count: approvedOnly(JSON.parse(r.questions) as Question[]).length, created: r.created, seconds: (r as { seconds?: number }).seconds ?? 900, taken: r.mine > 0 })).filter((q) => q.count > 0) });
   }
 
-  // POST /api/exam/quizzes (doctor) {title, password, questions}
+  // POST /api/exam/quizzes (doctor) {title, password, seconds, questions?}: always starts as a draft.
+  // Questions sent with it are stored as drafts too; nothing reaches a student until it is published.
   if (path === '/quizzes' && request.method === 'POST') {
     if (!me) return json({ error: 'signed_out' }, 401);
     if (me.role !== 'doctor') return json({ error: 'not_doctor' }, 403);
     if (await rateLimited(db, request, 'exam_create', 30, 3600_000, now)) return json({ error: 'rate_limited' }, 429);
     const b = await body();
     const title = typeof b?.title === 'string' ? b.title.trim().slice(0, MAX_TITLE) : '';
-    const questions = cleanQuestions(b?.questions);
+    const questions = cleanQuestions(b?.questions ?? []);
     if (!title || !questions) return json({ error: 'bad_quiz' }, 400);
     if (!validPassword(b?.password)) return json({ error: 'short_password' }, 400);
     const seconds = Math.min(Math.max(Number(b?.seconds) || 900, 60), 7200);
     const id = crypto.randomUUID();
-    await db.prepare("INSERT INTO quizzes (id, doctor_id, title, pw, questions, rounds, open, created, seconds) VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?)")
+    await db.prepare("INSERT INTO quizzes (id, doctor_id, title, pw, questions, rounds, open, created, seconds, status) VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?, 'draft')")
       .bind(id, me.id, title, await hashPassword(b!.password as string), JSON.stringify(questions), now, seconds).run();
-    return json({ ok: true, quiz: { id, title, count: questions.length, round: 1, open: true, created: now, seconds } });
+    return json({ ok: true, quiz: { id, title, count: approvedOnly(questions).length, draftCount: questions.length, round: 1, open: true, created: now, seconds, status: 'draft' } });
   }
 
-  const quizMatch = path.match(/^\/quizzes\/([0-9a-f-]{36})(\/results|\/start|\/state)?$/);
+  const quizMatch = path.match(/^\/quizzes\/([0-9a-f-]{36})(\/[a-z]+(?:\/\d+\/[a-z]+)?)?$/);
   if (quizMatch) {
     const [, quizId, action = ''] = quizMatch;
-    const quiz = await db.prepare('SELECT id, doctor_id, title, pw, questions, rounds, open, created, seconds FROM quizzes WHERE id = ?')
-      .bind(quizId).first<{ id: string; doctor_id: string; title: string; pw: string; questions: string; rounds: number; open: number; created: number; seconds: number }>();
+    const quiz = await db.prepare('SELECT id, doctor_id, title, pw, questions, rounds, open, created, seconds, status FROM quizzes WHERE id = ?')
+      .bind(quizId).first<{ id: string; doctor_id: string; title: string; pw: string; questions: string; rounds: number; open: number; created: number; seconds: number; status: string }>();
     if (!quiz) return json({ error: 'no_quiz' }, 404);
+
+    const owns = () => me && me.role === 'doctor' && me.id === quiz.doctor_id;
+    const saveQuestions = async (questions: Question[]) => {
+      if (JSON.stringify(questions).length > MAX_QUIZ_CHARS) return false;
+      await db.prepare('UPDATE quizzes SET questions = ? WHERE id = ?').bind(JSON.stringify(questions), quiz.id).run();
+      return true;
+    };
+
+    // GET /api/exam/quizzes/:id (doctor): the whole quiz for the builder, drafts and right answers included.
+    if (action === '' && request.method === 'GET') {
+      if (!me) return json({ error: 'signed_out' }, 401);
+      if (!owns()) return json({ error: 'not_yours' }, 403);
+      return json({
+        quiz: { id: quiz.id, title: quiz.title, seconds: quiz.seconds ?? 900, status: quiz.status ?? 'draft', open: !!quiz.open, round: quiz.rounds },
+        questions: JSON.parse(quiz.questions) as Question[],
+      });
+    }
+
+    // POST /api/exam/quizzes/:id/question {index?, question}: add a question, or replace the one at index.
+    // It is saved as a draft unless the doctor already approved it in the form.
+    if (action === '/question' && request.method === 'POST') {
+      if (!me) return json({ error: 'signed_out' }, 401);
+      if (!owns()) return json({ error: 'not_yours' }, 403);
+      const b = await body();
+      const questions = JSON.parse(quiz.questions) as Question[];
+      const index = typeof b?.index === 'number' && Number.isInteger(b.index) && b.index >= 0 && b.index < questions.length ? b.index : null;
+      const clean = cleanQuestion(b?.question, crypto.randomUUID());
+      if (!clean) return json({ error: 'bad_question' }, 400);
+      if (index === null) {
+        if (questions.length >= MAX_QUESTIONS) return json({ error: 'too_many' }, 409);
+        questions.push(clean);
+      } else {
+        questions[index] = { ...clean, id: questions[index].id };
+      }
+      if (!(await saveQuestions(questions))) return json({ error: 'quiz_too_large' }, 413);
+      return json({ ok: true, questions, index: index ?? questions.length - 1 });
+    }
+
+    // POST /api/exam/quizzes/:id/question/:index/remove | approve {approved?: boolean}
+    const qAction = action.match(/^\/question\/(\d+)\/(remove|approve)$/);
+    if (qAction && request.method === 'POST') {
+      if (!me) return json({ error: 'signed_out' }, 401);
+      if (!owns()) return json({ error: 'not_yours' }, 403);
+      const questions = JSON.parse(quiz.questions) as Question[];
+      const i = Number(qAction[1]);
+      if (!Number.isInteger(i) || i < 0 || i >= questions.length) return json({ error: 'no_question' }, 404);
+      if (qAction[2] === 'remove') questions.splice(i, 1);
+      else {
+        const b = await body();
+        questions[i] = { ...questions[i], approved: b?.approved !== false };
+      }
+      if (!(await saveQuestions(questions))) return json({ error: 'quiz_too_large' }, 413);
+      return json({ ok: true, questions });
+    }
+
+    // POST /api/exam/quizzes/:id/publish {publish: boolean}: the only switch that lets a student see it,
+    // and it refuses while no question is approved.
+    if (action === '/publish' && request.method === 'POST') {
+      if (!me) return json({ error: 'signed_out' }, 401);
+      if (!owns()) return json({ error: 'not_yours' }, 403);
+      const b = await body();
+      const publish = b?.publish !== false;
+      const approved = approvedOnly(JSON.parse(quiz.questions) as Question[]).length;
+      if (publish && approved === 0) return json({ error: 'nothing_approved' }, 409);
+      await db.prepare('UPDATE quizzes SET status = ?, open = ? WHERE id = ?').bind(publish ? 'published' : 'draft', publish ? 1 : 0, quiz.id).run();
+      return json({ ok: true, status: publish ? 'published' : 'draft', approved });
+    }
 
     // POST /api/exam/quizzes/:id/state (doctor) {open?: boolean, reopen?: true}
     if (action === '/state' && request.method === 'POST') {
@@ -229,7 +314,7 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     if (action === '/start' && request.method === 'POST') {
       if (!me) return json({ error: 'signed_out' }, 401);
       if (me.role === 'doctor') return json({ error: 'doctor_cannot_take' }, 403);
-      if (!quiz.open) return json({ error: 'closed' }, 409);
+      if (!quiz.open || quiz.status !== 'published') return json({ error: 'closed' }, 409);
       if (await rateLimited(db, request, 'exam_start', 30, 600_000, now)) return json({ error: 'rate_limited' }, 429);
       const b = await body();
       if (typeof b?.password !== 'string' || !(await checkPassword(b.password, quiz.pw))) return json({ error: 'bad_quiz_password' }, 403);
@@ -243,10 +328,12 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
       }
       // The questions leave without `right`, in a shuffled order, and with each question's options
       // shuffled too, so the answer key is not in the page.
-      const order = (JSON.parse(quiz.questions) as Question[]).map((q, i) => ({ q, i })).sort(() => Math.random() - 0.5);
-      const questions = order.map(({ q }, i) => {
+      const approved = approvedOnly(JSON.parse(quiz.questions) as Question[]);
+      if (approved.length === 0) return json({ error: 'closed' }, 409);
+      const order = approved.sort(() => Math.random() - 0.5);
+      const questions = order.map((q, i) => {
         const options = q.options.map((_, idx) => idx).sort(() => Math.random() - 0.5);
-        return { n: i + 1, prompt: q.prompt, options: options.map((idx) => q.options[idx]) };
+        return { n: i + 1, prompt: q.prompt, options: options.map((idx) => q.options[idx]), image: q.image ?? null };
       });
       return json({ ok: true, attempt: id, title: quiz.title, seconds: quiz.seconds ?? 900, questions });
     }
@@ -264,7 +351,7 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     if (attempt.submitted) return json({ error: 'already_submitted', score: null }, 409);
     const b = await body();
     const answers = Array.isArray(b?.answers) ? b.answers : [];
-    const questions = JSON.parse(attempt.questions) as Question[];
+    const questions = approvedOnly(JSON.parse(attempt.questions) as Question[]);
     // The options were shuffled on the way out, so a plain index comparison would be wrong: the client
     // sends the chosen option's text, and it counts when it matches the stored right answer's text.
     let score = 0;

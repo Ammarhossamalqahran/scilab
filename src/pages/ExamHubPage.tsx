@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
-import { examApi, getExamToken, setExamToken, type Account, type Question, type QuizCard, type ResultRow } from '../lib/examApi';
+import { examApi, getExamToken, setExamToken, type Account, type Question, type QuizCard, type QuizFull, type ResultRow } from '../lib/examApi';
 import { checkExtension, type GateState } from '../lib/extensionGate';
-import { buildQuestions, slideChoices } from '../lib/examQuestions';
+import { slideChoices } from '../lib/examQuestions';
+import { specimenMedia } from '../data/specimenMedia';
 import { buildXlsx, downloadBlob } from '../lib/xlsx';
 
 // The exam room: one page for both sides. A student sees the quizzes a doctor opened and takes one with
@@ -280,45 +281,59 @@ function noteFor(row: ResultRow, ar: boolean): string {
 }
 
 function DoctorRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Account; quizzes: QuizCard[]; refresh: () => Promise<void>; onSignOut: () => void; ar: boolean }) {
-  const choices = useMemo(() => slideChoices(ar ? 'ar' : 'en'), [ar]);
+  const lang = ar ? 'ar' : 'en';
+  const choices = useMemo(() => slideChoices(lang), [lang]);
   const [title, setTitle] = useState('');
   const [code, setCode] = useState('');
-  const [picked, setPicked] = useState<string[]>([]);
   const [minutes, setMinutes] = useState(15);
-  const [search, setSearch] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState<{ quiz: QuizCard; rows: ResultRow[] } | null>(null);
+  const [editing, setEditing] = useState<QuizFull | null>(null);
+  const [results, setResults] = useState<{ quiz: QuizCard; rows: ResultRow[] } | null>(null);
 
-  const shown = choices.filter((c) => !search || c.title.toLowerCase().includes(search.toLowerCase())).slice(0, 60);
-
-  async function create(e: React.FormEvent) {
+  async function createDraft(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setMsg('');
     try {
-      const questions = buildQuestions(picked, ar ? 'ar' : 'en');
-      if (questions.length === 0) { setMsg(ar ? 'الشرائح اللي اخترتها ملهاش ملاحظات كفاية. اختار غيرها.' : 'The slides you picked have no study notes to ask from. Pick others.'); return; }
-      await examApi.create(title.trim(), code, Math.max(1, Math.min(120, minutes)) * 60, questions);
-      setTitle(''); setCode(''); setPicked([]);
-      setMsg(ar ? `الكويز اتفتح للطلبة · ${questions.length} سؤال.` : `Quiz open to students · ${questions.length} questions.`);
+      const res = await examApi.create(title.trim(), code, Math.max(1, Math.min(120, minutes)) * 60);
+      setTitle(''); setCode('');
+      setMsg(ar ? 'الكويز اتفتح كمسودة. اكتب الأسئلة واعتمدها، وبعدها انشره.' : 'The quiz is a draft. Write and approve the questions, then publish.');
       await refresh();
+      setEditing(await examApi.get(res.quiz.id));
     } catch (err) {
       const c = (err as { code?: string }).code ?? '';
       setMsg(c === 'short_password' ? (ar ? 'باسورد الكويز لازم ٨ حروف على الأقل.' : 'The quiz code needs at least 8 characters.') : (ar ? 'مش قادر أفتح الكويز. جرّب تاني.' : 'Could not open the quiz. Try again.'));
     } finally { setBusy(false); }
   }
 
-  async function results(quiz: QuizCard) {
+  async function open(id: string) {
+    setMsg('');
+    try { setEditing(await examApi.get(id)); } catch { setMsg(ar ? 'مش قادر أفتح الكويز.' : 'Could not open that quiz.'); }
+  }
+
+  async function results_(quiz: QuizCard) {
     const res = await examApi.results(quiz.id).catch(() => null);
-    if (res) setOpen({ quiz: res.quiz, rows: res.results });
+    if (res) setResults({ quiz: res.quiz, rows: res.results });
   }
 
   function exportXlsx(quiz: QuizCard, rows: ResultRow[]) {
     const sheet = [
-      [ar ? 'الإيميل' : 'Email', ar ? 'الدرجة' : 'Score', ar ? 'من' : 'Out of', ar ? 'خروج من الشاشة' : 'Full-screen exits', ar ? 'تغيير تاب' : 'Tab switches', ar ? 'وقت التسليم' : 'Handed in'],
-      ...rows.map((r) => [r.email, r.score, r.total, r.fullscreenExits, r.tabSwitches, new Date(r.submitted).toISOString().slice(0, 16).replace('T', ' ')]),
+      [ar ? 'الإيميل' : 'Email', ar ? 'الدرجة' : 'Score', ar ? 'من' : 'Out of', ar ? 'ملاحظة' : 'Note', ar ? 'وقت التسليم' : 'Handed in'],
+      ...rows.map((r) => [r.email, r.score, r.total, noteFor(r, ar), new Date(r.submitted).toISOString().slice(0, 16).replace('T', ' ')]),
     ];
     downloadBlob(buildXlsx(quiz.title.slice(0, 28) || 'results', sheet), `${(quiz.title || 'quiz').replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 40) || 'quiz'}-results.xlsx`);
+  }
+
+  if (editing) {
+    return (
+      <QuizBuilder
+        data={editing}
+        ar={ar}
+        choices={choices}
+        onBack={async () => { setEditing(null); await refresh(); }}
+        onChange={setEditing}
+      />
+    );
   }
 
   return (
@@ -328,31 +343,15 @@ function DoctorRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Acc
         <button type="button" className="link-button" onClick={onSignOut}>{ar ? 'خروج' : 'Sign out'}</button>
       </div>
 
-      <form className="exam-card" onSubmit={create}>
+      <form className="exam-card" onSubmit={createDraft}>
         <h2 className="chal-sub">{ar ? 'كويز جديد' : 'A new quiz'}</h2>
         <div className="exam-form">
           <label><span>{ar ? 'اسم الكويز' : 'Quiz name'}</span><input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} placeholder={ar ? 'عملي الأنسجة — الأسبوع الرابع' : 'Histology practical — week four'} /></label>
           <label><span>{ar ? 'باسورد الدخول (انت اللي بتكتبه)' : 'Entry password (you type it)'}</span><input value={code} onChange={(e) => setCode(e.target.value)} required minLength={8} dir="ltr" autoComplete="new-password" placeholder={ar ? '٨ حروف على الأقل' : 'At least 8 characters'} /></label>
           <label><span>{ar ? 'مدة الامتحان (دقايق)' : 'Time limit (minutes)'}</span><input type="number" min={1} max={120} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} dir="ltr" /></label>
         </div>
-        <p className="exam-hint">{ar ? 'الباسورد بيتخزن مشفّر ومش بيظهر لحد تاني، ولا حتى ليك بعد كده. لو نسيته، اعمل كويز جديد بباسورد جديد.' : 'The password is stored hashed and shown to nobody else, not even you afterwards. If you lose it, open a new quiz with a new one.'}</p>
-        <input className="exam-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={ar ? 'دوّر على شريحة' : 'Search slides'} />
-        <div className="exam-picks">
-          {shown.map((slide) => {
-            const on = picked.includes(slide.id);
-            return (
-              <button
-                type="button"
-                key={slide.id}
-                className={`exam-pick${on ? ' is-picked' : ''}`}
-                aria-pressed={on}
-                onClick={() => setPicked((prev) => (on ? prev.filter((id) => id !== slide.id) : [...prev, slide.id]))}
-              >{slide.title}</button>
-            );
-          })}
-        </div>
-        <p className="exam-hint">{ar ? `${picked.length} شريحة مختارة · كل شريحة بتعمل سؤال من ملاحظة المذاكرة بتاعتها.` : `${picked.length} slides picked · each one becomes a question from its study note.`}</p>
-        <button className="button button-primary" type="submit" disabled={busy || !title.trim() || code.length < 8 || picked.length === 0}>{busy ? (ar ? 'بجهز…' : 'Building…') : (ar ? 'افتح الكويز للطلبة' : 'Open the quiz to students')}</button>
+        <p className="exam-hint">{ar ? 'الباسورد بيتخزن مشفّر ومش بيظهر لحد تاني، ولا حتى ليك بعد كده. الكويز بيفضل مسودة لحد ما تعتمد الأسئلة وتنشره.' : 'The password is stored hashed and shown to nobody else, not even you afterwards. The quiz stays a draft until you approve its questions and publish it.'}</p>
+        <button className="button button-primary" type="submit" disabled={busy || !title.trim() || code.length < 8}>{busy ? (ar ? 'بجهز…' : 'Building…') : (ar ? 'افتح مسودة' : 'Start a draft')}</button>
         {msg && <p className="exam-msg" role="status">{msg}</p>}
       </form>
 
@@ -361,28 +360,29 @@ function DoctorRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Acc
         <article className="exam-card" key={quiz.id}>
           <div className="exam-card-head">
             <b>{quiz.title}</b>
-            <span>{quiz.count} · {quiz.attempts ?? 0} {ar ? 'تسليم' : 'handed in'}</span>
+            <span>{quiz.status === 'published' ? (ar ? 'منشور' : 'published') : (ar ? 'مسودة' : 'draft')} · {quiz.count} {ar ? 'سؤال معتمد' : 'approved'} · {quiz.attempts ?? 0} {ar ? 'تسليم' : 'handed in'}</span>
           </div>
           <div className="exam-actions">
-            <button className="button" type="button" onClick={() => results(quiz)}>{ar ? 'النتايج' : 'Results'}</button>
-            <button className="button" type="button" onClick={async () => { await examApi.state(quiz.id, { open: !quiz.open }); await refresh(); }}>{quiz.open ? (ar ? 'اقفل الكويز' : 'Close it') : (ar ? 'افتحه' : 'Open it')}</button>
+            <button className="button button-primary" type="button" onClick={() => void open(quiz.id)}>{ar ? 'الأسئلة' : 'Questions'}</button>
+            <button className="button" type="button" onClick={() => void results_(quiz)}>{ar ? 'النتايج' : 'Results'}</button>
+            <button className="button" type="button" onClick={async () => { await examApi.publish(quiz.id, quiz.status !== 'published'); await refresh(); }}>{quiz.status === 'published' ? (ar ? 'رجّعه مسودة' : 'Back to draft') : (ar ? 'انشره للطلبة' : 'Publish it')}</button>
             <button className="button" type="button" onClick={async () => { await examApi.state(quiz.id, { reopen: true }); await refresh(); }}>{ar ? 'محاولة تانية للكل' : 'Let everyone try again'}</button>
           </div>
         </article>
       ))}
 
-      {open && (
+      {results && (
         <section className="exam-card">
           <div className="exam-card-head">
-            <b>{open.quiz.title}</b>
-            <button type="button" className="link-button" onClick={() => setOpen(null)}>{ar ? 'اقفل' : 'Close'}</button>
+            <b>{results.quiz.title}</b>
+            <button type="button" className="link-button" onClick={() => setResults(null)}>{ar ? 'اقفل' : 'Close'}</button>
           </div>
-          {open.rows.length === 0 ? <p className="study-empty">{ar ? 'مفيش تسليمات لسه.' : 'No submissions yet.'}</p> : (
+          {results.rows.length === 0 ? <p className="study-empty">{ar ? 'مفيش تسليمات لسه.' : 'No submissions yet.'}</p> : (
             <>
               <table className="exam-table">
                 <thead><tr><th>{ar ? 'الإيميل' : 'Email'}</th><th>{ar ? 'الدرجة' : 'Score'}</th><th>{ar ? 'ملاحظة' : 'Note'}</th></tr></thead>
                 <tbody>
-                  {open.rows.map((row) => (
+                  {results.rows.map((row) => (
                     <tr key={`${row.email}-${row.submitted}`}>
                       <td dir="ltr">{row.email}</td>
                       <td>{row.score} / {row.total}</td>
@@ -391,11 +391,207 @@ function DoctorRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Acc
                   ))}
                 </tbody>
               </table>
-              <button className="button" type="button" onClick={() => exportXlsx(open.quiz, open.rows)}>{ar ? 'نزّل Excel' : 'Download Excel'}</button>
+              <button className="button" type="button" onClick={() => exportXlsx(results.quiz, results.rows)}>{ar ? 'نزّل Excel' : 'Download Excel'}</button>
             </>
           )}
         </section>
       )}
     </section>
   );
+}
+
+type BuilderProps = {
+  data: QuizFull;
+  ar: boolean;
+  choices: { id: string; title: string; department: string }[];
+  onBack: () => Promise<void>;
+  onChange: (next: QuizFull) => void;
+};
+
+// The builder: one question at a time, on a picture the doctor picks from the site or uploads from their
+// device. Every question is a draft until the doctor approves it, and the quiz itself only reaches
+// students after "انشره للطلبة" - which the server refuses while nothing is approved.
+function QuizBuilder({ data, ar, choices, onBack, onChange }: BuilderProps) {
+  const { quiz, questions } = data;
+  const [index, setIndex] = useState<number | null>(null);
+  const [image, setImage] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState('');
+  const [options, setOptions] = useState(['', '', '', '']);
+  const [right, setRight] = useState(0);
+  const [picker, setPicker] = useState(false);
+  const [search, setSearch] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const shown = choices.filter((c) => !search || c.title.toLowerCase().includes(search.toLowerCase())).slice(0, 48);
+  const approved = questions.filter((q) => q.approved).length;
+
+  function reset() {
+    setIndex(null); setImage(null); setPrompt(''); setOptions(['', '', '', '']); setRight(0); setMsg('');
+  }
+
+  function edit(i: number) {
+    const q = questions[i];
+    setIndex(i); setImage(q.image ?? null); setPrompt(q.prompt);
+    setOptions([...q.options]); setRight(q.right); setMsg('');
+  }
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setMsg(ar ? 'الملف لازم يكون صورة.' : 'That file is not an image.'); return; }
+    const dataUrl = await shrinkImage(file);
+    if (!dataUrl) { setMsg(ar ? 'الصورة كبيرة أوي. جرّب صورة أصغر.' : 'That image is too large. Try a smaller one.'); return; }
+    setImage(dataUrl); setPicker(false); setMsg('');
+  }
+
+  async function save(approve: boolean) {
+    if (!prompt.trim() || options.some((o) => !o.trim())) { setMsg(ar ? 'اكتب السؤال والأربع اختيارات.' : 'Write the question and all four options.'); return; }
+    setBusy(true); setMsg('');
+    try {
+      const res = await examApi.saveQuestion(quiz.id, { prompt, options, right, image, approved: approve }, index ?? undefined);
+      const questionsNext = res.questions;
+      if (approve && index === null) {
+        const saved = await examApi.approveQuestion(quiz.id, res.index, true);
+        onChange({ ...data, questions: saved.questions });
+      } else {
+        onChange({ ...data, questions: questionsNext });
+      }
+      reset();
+    } catch (err) {
+      const c = (err as { code?: string }).code ?? '';
+      setMsg(c === 'quiz_too_large' ? (ar ? 'الكويز كبر أوي بالصور. شيل صورة أو صغّرها.' : 'The quiz is too big with these images. Remove one or use a smaller picture.') : (ar ? 'مش قادر أحفظ السؤال.' : 'Could not save the question.'));
+    } finally { setBusy(false); }
+  }
+
+  async function toggleApprove(i: number) {
+    const res = await examApi.approveQuestion(quiz.id, i, !questions[i].approved).catch(() => null);
+    if (res) onChange({ ...data, questions: res.questions });
+  }
+
+  async function remove(i: number) {
+    const res = await examApi.removeQuestion(quiz.id, i).catch(() => null);
+    if (res) { onChange({ ...data, questions: res.questions }); reset(); }
+  }
+
+  async function publish(on: boolean) {
+    setMsg('');
+    try {
+      const res = await examApi.publish(quiz.id, on);
+      onChange({ ...data, quiz: { ...quiz, status: res.status === 'published' ? 'published' : 'draft' } });
+      setMsg(res.status === 'published' ? (ar ? 'الكويز بقى متاح للطلبة.' : 'The quiz is open to students now.') : (ar ? 'الكويز رجع مسودة، الطلبة مش هيشوفوه.' : 'The quiz is a draft again; students cannot see it.'));
+    } catch (err) {
+      const c = (err as { code?: string }).code ?? '';
+      setMsg(c === 'nothing_approved' ? (ar ? 'اعتمد سؤال واحد على الأقل قبل النشر.' : 'Approve at least one question before publishing.') : (ar ? 'مش قادر أنشر.' : 'Could not publish.'));
+    }
+  }
+
+  return (
+    <section className="exam-room">
+      <div className="exam-who">
+        <button type="button" className="link-button" onClick={() => void onBack()}>{ar ? 'رجوع' : 'Back'}</button>
+        <span>{quiz.title} · {quiz.status === 'published' ? (ar ? 'منشور' : 'published') : (ar ? 'مسودة' : 'draft')}</span>
+      </div>
+
+      <div className="exam-card">
+        <div className="exam-card-head">
+          <b>{ar ? `${approved} سؤال معتمد من ${questions.length}` : `${approved} approved of ${questions.length}`}</b>
+          <button className="button button-primary" type="button" disabled={approved === 0} onClick={() => void publish(quiz.status !== 'published')}>
+            {quiz.status === 'published' ? (ar ? 'رجّعه مسودة' : 'Back to draft') : (ar ? 'انشره للطلبة' : 'Publish it')}
+          </button>
+        </div>
+        <p className="exam-hint">{ar ? 'الطلبة مش بيشوفوا أي سؤال غير معتمد. النشر بيفتح الكويز، وإلغاؤه بيقفله.' : 'Students never see an unapproved question. Publishing opens the quiz; switching back closes it.'}</p>
+        {msg && <p className="exam-msg" role="status">{msg}</p>}
+      </div>
+
+      <form className="exam-card" onSubmit={(e) => { e.preventDefault(); void save(false); }}>
+        <h2 className="chal-sub">{index === null ? (ar ? 'سؤال جديد' : 'A new question') : (ar ? `تعديل السؤال ${index + 1}` : `Editing question ${index + 1}`)}</h2>
+        <div className="exam-image-pick">
+          {image ? <img className="exam-image-preview" src={image} alt="" /> : <div className="exam-image-empty">{ar ? 'مفيش صورة' : 'No picture yet'}</div>}
+          <div className="exam-actions">
+            <button className="button" type="button" onClick={() => setPicker((p) => !p)}>{ar ? 'اختار من شرائح الموقع' : 'Pick a site slide'}</button>
+            <label className="button exam-upload">
+              {ar ? 'ارفع صورة من جهازك' : 'Upload from your device'}
+              <input type="file" accept="image/*" onChange={(e) => void upload(e.target.files?.[0])} />
+            </label>
+            {image && <button className="button" type="button" onClick={() => setImage(null)}>{ar ? 'شيل الصورة' : 'Remove'}</button>}
+          </div>
+        </div>
+        {picker && (
+          <div className="exam-picker">
+            <input className="exam-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={ar ? 'دوّر على شريحة' : 'Search slides'} />
+            <div className="exam-pick-grid">
+              {shown.map((slide) => {
+                const src = specimenMedia[slide.id]?.src;
+                if (!src) return null;
+                return (
+                  <button key={slide.id} type="button" className={`exam-pick-thumb${image === src ? ' is-picked' : ''}`} onClick={() => { setImage(src); setPicker(false); }}>
+                    <img src={src} alt="" /><span>{slide.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        <label className="exam-field"><span>{ar ? 'السؤال' : 'Question'}</span><textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} maxLength={400} placeholder={ar ? 'الشريحة دي بتوضح إيه؟' : 'What does this slide show?'} /></label>
+        {options.map((option, i) => (
+          <label className="exam-option" key={i}>
+            <input type="radio" name="right" checked={right === i} onChange={() => setRight(i)} aria-label={ar ? 'الإجابة الصح' : 'The right answer'} />
+            <input value={option} onChange={(e) => setOptions((prev) => prev.map((o, idx) => (idx === i ? e.target.value : o)))} maxLength={200} placeholder={ar ? `اختيار ${i + 1}` : `Option ${i + 1}`} />
+          </label>
+        ))}
+        <div className="exam-actions">
+          <button className="button" type="submit" disabled={busy}>{ar ? 'احفظ كمسودة' : 'Save as draft'}</button>
+          <button className="button button-primary" type="button" disabled={busy} onClick={() => void save(true)}>{ar ? 'احفظ واعتمد' : 'Save and approve'}</button>
+          {index !== null && <button className="button" type="button" onClick={reset}>{ar ? 'إلغاء التعديل' : 'Cancel edit'}</button>}
+        </div>
+        {msg && <p className="exam-msg" role="alert">{msg}</p>}
+      </form>
+
+      <h2 className="chal-sub">{ar ? 'الأسئلة' : 'Questions'}</h2>
+      {questions.length === 0 ? <p className="study-empty">{ar ? 'لسه مفيش أسئلة. اكتب أول سؤال فوق.' : 'No questions yet. Write the first one above.'}</p> : questions.map((q, i) => (
+        <article className={`exam-card${q.approved ? '' : ' is-draft'}`} key={q.id ?? i}>
+          <div className="exam-card-head">
+            <b>{i + 1}. {q.prompt}</b>
+            <span>{q.approved ? (ar ? 'معتمد' : 'approved') : (ar ? 'مسودة' : 'draft')}</span>
+          </div>
+          {q.image && <img className="exam-q-image" src={q.image} alt="" />}
+          <ol className="exam-q-options">{q.options.map((o, idx) => <li key={idx} className={idx === q.right ? 'is-right' : ''}>{o}</li>)}</ol>
+          <div className="exam-actions">
+            <button className="button" type="button" onClick={() => edit(i)}>{ar ? 'عدّل' : 'Edit'}</button>
+            <button className="button" type="button" onClick={() => void toggleApprove(i)}>{q.approved ? (ar ? 'شيل الاعتماد' : 'Un-approve') : (ar ? 'اعتمد' : 'Approve')}</button>
+            <button className="quiet-button" type="button" onClick={() => void remove(i)}>{ar ? 'احذف' : 'Delete'}</button>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+// Uploaded pictures are resized in the browser before they are sent: a phone photo of a slide does not
+// need to be 4 MB for a question, and the quiz is stored as one small row.
+async function shrinkImage(file: File): Promise<string | null> {
+  const raw = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('read_failed'));
+    reader.readAsDataURL(file);
+  }).catch(() => null);
+  if (!raw) return null;
+  if (raw.length <= 300_000) return raw;
+  const img = await new Promise<HTMLImageElement | null>((resolve) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => resolve(null);
+    el.src = raw;
+  });
+  if (!img) return null;
+  const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const out = canvas.toDataURL('image/jpeg', 0.78);
+  return out.length <= 380_000 ? out : null;
 }

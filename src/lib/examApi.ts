@@ -5,8 +5,10 @@ import { readStored, writeStored } from './sessionStore';
 const KEY = 'scilab-exam-session';
 export type Role = 'student' | 'doctor';
 export type Account = { email: string; role: Role };
-export type QuizCard = { id: string; title: string; count: number; created: number; taken?: boolean; attempts?: number; best?: number | null; average?: number | null; round?: number; open?: boolean; seconds?: number };
-export type Question = { n: number; prompt: string; options: string[] };
+export type QuizCard = { id: string; title: string; count: number; created: number; taken?: boolean; attempts?: number; best?: number | null; average?: number | null; round?: number; open?: boolean; seconds?: number; status?: 'draft' | 'published'; draftCount?: number };
+export type Question = { n: number; prompt: string; options: string[]; image?: string | null };
+export type EditQuestion = { id?: string; prompt: string; options: string[]; right: number; image?: string | null; approved?: boolean };
+export type QuizFull = { quiz: { id: string; title: string; seconds: number; status: 'draft' | 'published'; open: boolean; round: number }; questions: EditQuestion[] };
 export type ResultRow = { email: string; score: number; total: number; submitted: number; round: number; tabSwitches: number; fullscreenExits: number; late?: boolean };
 
 export const getExamToken = (): string => readStored(KEY);
@@ -30,8 +32,13 @@ export const examApi = {
   logout: () => call<{ ok: true }>('/logout', {}),
   me: () => call<{ account: Account }>('/me'),
   quizzes: () => call<{ role: Role; quizzes: QuizCard[] }>('/quizzes'),
-  create: (title: string, password: string, seconds: number, questions: { id: string; prompt: string; options: string[]; right: number }[]) =>
+  create: (title: string, password: string, seconds: number, questions: EditQuestion[] = []) =>
     call<{ quiz: QuizCard }>('/quizzes', { title, password, seconds, questions }),
+  get: (id: string) => call<QuizFull>(`/quizzes/${id}`),
+  saveQuestion: (id: string, question: EditQuestion, index?: number) => call<{ questions: EditQuestion[]; index: number }>(`/quizzes/${id}/question`, { question, index }),
+  removeQuestion: (id: string, index: number) => call<{ questions: EditQuestion[] }>(`/quizzes/${id}/question/${index}/remove`, {}),
+  approveQuestion: (id: string, index: number, approved: boolean) => call<{ questions: EditQuestion[] }>(`/quizzes/${id}/question/${index}/approve`, { approved }),
+  publish: (id: string, publish: boolean) => call<{ status: string; approved: number }>(`/quizzes/${id}/publish`, { publish }),
   state: (id: string, patch: { open?: boolean; reopen?: boolean }) => call<{ round: number; open: boolean }>(`/quizzes/${id}/state`, patch),
   results: (id: string) => call<{ quiz: QuizCard; results: ResultRow[] }>(`/quizzes/${id}/results`),
   start: (id: string, password: string) => call<{ attempt: string; title: string; seconds: number; questions: Question[] }>(`/quizzes/${id}/start`, { password }),

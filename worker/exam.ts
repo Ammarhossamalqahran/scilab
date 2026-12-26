@@ -180,7 +180,7 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
   if (path === '/quizzes' && request.method === 'GET') {
     if (!me) return json({ error: 'signed_out' }, 401);
     if (me.role === 'doctor') {
-      const rows = await db.prepare('SELECT id, title, rounds, open, created, questions, seconds FROM quizzes WHERE doctor_id = ? ORDER BY created DESC').bind(me.id).all<{ id: string; title: string; rounds: number; open: number; created: number; questions: string }>();
+      const rows = await db.prepare('SELECT id, title, rounds, open, created, questions, seconds, status FROM quizzes WHERE doctor_id = ? ORDER BY created DESC').bind(me.id).all<{ id: string; title: string; rounds: number; open: number; created: number; questions: string }>();
       const out = [];
       for (const r of rows.results) {
         const stats = await db.prepare('SELECT COUNT(*) AS n, MAX(score) AS best, AVG(score) AS avg FROM quiz_attempts WHERE quiz_id = ? AND round = ? AND submitted IS NOT NULL').bind(r.id, r.rounds).first<{ n: number; best: number | null; avg: number | null }>();

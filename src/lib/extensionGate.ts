@@ -6,6 +6,9 @@
 // extension id or the message channel happens here only.
 export const EXTENSION_ID = 'mijharak-exam-guard';
 export const EXTENSION_VERSION = '1.0.0';
+// Where the install button sends a student. The extension is shipped as a folder in the repo for now, so
+// this is that folder; swap it for the Chrome Web Store listing the day it is published, here only.
+export const EXTENSION_INSTALL_URL = 'https://github.com/Ammarhossamalqahran/scilab/tree/main/extension';
 const CHANNEL = 'mijharak-exam-extension';
 const MARKER_ATTR = 'data-mijharak-ext';
 
@@ -33,4 +36,19 @@ export async function checkExtension(timeoutMs = 1200): Promise<GateState> {
   });
   if (answered === null) return document.documentElement.hasAttribute(MARKER_ATTR) ? 'stale' : 'missing';
   return answered ? 'ready' : 'stale';
+}
+
+// While the install card is showing, keep asking: the moment the extension answers, the student is let in
+// without reloading the page. Returns a stop function.
+export function waitForExtension(onReady: () => void, intervalMs = 1500): () => void {
+  let stopped = false;
+  const tick = async () => {
+    if (stopped) return;
+    const state = await checkExtension(900);
+    if (stopped) return;
+    if (state === 'ready') { onReady(); return; }
+    window.setTimeout(tick, intervalMs);
+  };
+  window.setTimeout(tick, intervalMs);
+  return () => { stopped = true; };
 }

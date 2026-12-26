@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
 import { examApi, getExamToken, setExamToken, type Account, type Question, type QuizCard, type QuizFull, type ResultRow } from '../lib/examApi';
-import { checkExtension, type GateState } from '../lib/extensionGate';
+import { checkExtension, waitForExtension, EXTENSION_INSTALL_URL, type GateState } from '../lib/extensionGate';
 import { slideChoices } from '../lib/examQuestions';
 import { specimenMedia } from '../data/specimenMedia';
 import { buildXlsx, downloadBlob } from '../lib/xlsx';
@@ -102,6 +102,8 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [gate, setGate] = useState<GateState | null>(null);
+  const [pending, setPending] = useState<QuizCard | null>(null);
+  const [gateReady, setGateReady] = useState(false);
   const [paper, setPaper] = useState<{ attempt: string; title: string; seconds: number; questions: Question[] } | null>(null);
   const [answers, setAnswers] = useState<(string | null)[]>([]);
   const [index, setIndex] = useState(0);
@@ -150,10 +152,31 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
 
   async function start(quiz: QuizCard) {
     setErr(''); setBusy(true);
-    try {
-      const state = await checkExtension();
+    const state = await checkExtension();
+    if (state !== 'ready') {
       setGate(state);
-      if (state !== 'ready') { setBusy(false); return; }
+      setPending(quiz);
+      setBusy(false);
+      return;
+    }
+    await begin(quiz);
+  }
+
+  // The gate is showing: keep asking the extension until it answers, then walk the student straight in.
+  useEffect(() => {
+    if (!pending || (gate !== 'missing' && gate !== 'stale')) return;
+    const stop = waitForExtension(() => {
+      setGateReady(true);
+      const quiz = pending;
+      setGate(null); setPending(null);
+      if (quiz) void begin(quiz);
+    });
+    return stop;
+  }, [pending, gate]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function begin(quiz: QuizCard) {
+    setBusy(true);
+    try {
       const res = await examApi.start(quiz.id, code);
       setPaper({ attempt: res.attempt, title: res.title, seconds: res.seconds, questions: res.questions });
       setAnswers(res.questions.map(() => null));
@@ -162,6 +185,7 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
       setLeft(res.seconds);
       setCode('');
       events.current = { tab: 0, fullscreen: 0 };
+      setGateReady(false);
       document.documentElement.requestFullscreen?.().catch(() => undefined);
     } catch (e) {
       const c = (e as { code?: string }).code ?? '';
@@ -202,6 +226,11 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
         <div className="exam-progress">{index + 1} / {paper.questions.length} · {answered} {ar ? 'متجاوب' : 'answered'}</div>
         <article className="exam-q" key={question.n}>
           <p className="exam-q-prompt"><b>{question.n}.</b> {question.prompt}</p>
+          {question.images && question.images.length > 0 && (
+            <div className="exam-q-images">
+              {question.images.map((src, i) => <img key={i} src={src} alt="" loading="lazy" />)}
+            </div>
+          )}
           <div className="chal-options">
             {question.options.map((option) => (
               <button
@@ -254,16 +283,18 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
         </article>
       ))}
 
-      {gate === 'missing' && (
+      {(gate === 'missing' || gate === 'stale') && (
         <div className="exam-gate" role="alert">
-          <b>{ar ? 'لازم تثبّت إضافة الامتحان الأول.' : 'Install the exam extension first.'}</b>
-          <p>{ar ? 'الامتحان مش هيفتح من غير الإضافة. نزّلها من صفحة الإضافة عند صاحب الموقع، وفعّلها في كروم، وبعدها ارجع هنا وابدأ تاني.' : 'The exam will not open without it. Install the extension from the owner’s extension page, switch it on in Chrome, then come back and start again.'}</p>
-        </div>
-      )}
-      {gate === 'stale' && (
-        <div className="exam-gate" role="alert">
-          <b>{ar ? 'الإضافة موجودة بس قديمة.' : 'The extension is there but out of date.'}</b>
-          <p>{ar ? 'حدّثها لآخر نسخة من صفحة الإضافة وبعدها ابدأ.' : 'Update it to the latest version from the extension page, then start again.'}</p>
+          <b>{gate === 'stale' ? (ar ? 'الإضافة موجودة بس قديمة.' : 'The extension is there but out of date.') : (ar ? 'ثبّت إضافة الامتحان الأول.' : 'Install the exam extension first.')}</b>
+          <ol className="exam-gate-steps">
+            <li>{ar ? 'افتح صفحة الإضافة من الزرار اللي تحت ونزّل الفولدر.' : 'Open the extension page below and download the folder.'}</li>
+            <li>{ar ? 'في كروم اكتب ' : 'In Chrome open '}<code dir="ltr">chrome://extensions</code>{ar ? ' وشغّل Developer mode من فوق على اليمين.' : ' and switch on Developer mode (top right).'}</li>
+            <li>{ar ? 'دوس Load unpacked واختار الفولدر اللي نزّلته. الإضافة هتفضل متثبتة بعد كده.' : 'Press Load unpacked and pick the folder you downloaded. It stays installed after that.'}</li>
+          </ol>
+          <a className="button button-primary" href={EXTENSION_INSTALL_URL} target="_blank" rel="noreferrer noopener">{ar ? 'افتح صفحة الإضافة' : 'Open the extension page'}</a>
+          <p className="exam-gate-watch" aria-live="polite">
+            {gateReady ? (ar ? 'متأكدين إن الإكستنشن شغال — بنجهز الورقة.' : 'The extension is answering — opening your paper.') : (ar ? 'بندوّر على الإضافة… أول ما تتثبت هتدخل لوحدك من غير ما تعمل ريفريش.' : 'Looking for the extension… the moment it is installed you get in by yourself, no refresh.')}
+          </p>
         </div>
       )}
       {err && <p className="exam-msg" role="alert">{err}</p>}
@@ -414,7 +445,7 @@ type BuilderProps = {
 function QuizBuilder({ data, ar, choices, onBack, onChange }: BuilderProps) {
   const { quiz, questions } = data;
   const [index, setIndex] = useState<number | null>(null);
-  const [image, setImage] = useState<string | null>(null);
+  const [images, setImages] = useState<string[]>([]);
   const [prompt, setPrompt] = useState('');
   const [options, setOptions] = useState(['', '', '', '']);
   const [right, setRight] = useState(0);
@@ -427,28 +458,32 @@ function QuizBuilder({ data, ar, choices, onBack, onChange }: BuilderProps) {
   const approved = questions.filter((q) => q.approved).length;
 
   function reset() {
-    setIndex(null); setImage(null); setPrompt(''); setOptions(['', '', '', '']); setRight(0); setMsg('');
+    setIndex(null); setImages([]); setPrompt(''); setOptions(['', '', '', '']); setRight(0); setMsg('');
   }
 
   function edit(i: number) {
     const q = questions[i];
-    setIndex(i); setImage(q.image ?? null); setPrompt(q.prompt);
+    setIndex(i); setImages([...(q.images ?? [])]); setPrompt(q.prompt);
     setOptions([...q.options]); setRight(q.right); setMsg('');
   }
 
-  async function upload(file: File | undefined) {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) { setMsg(ar ? 'الملف لازم يكون صورة.' : 'That file is not an image.'); return; }
-    const dataUrl = await shrinkImage(file);
-    if (!dataUrl) { setMsg(ar ? 'الصورة كبيرة أوي. جرّب صورة أصغر.' : 'That image is too large. Try a smaller one.'); return; }
-    setImage(dataUrl); setPicker(false); setMsg('');
+  async function upload(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const added: string[] = [];
+    for (const file of Array.from(files).slice(0, 6)) {
+      if (!file.type.startsWith('image/')) { setMsg(ar ? 'الملف لازم يكون صورة.' : 'That file is not an image.'); continue; }
+      const dataUrl = await shrinkImage(file);
+      if (!dataUrl) { setMsg(ar ? 'صورة كبيرة أوي. جرّب صورة أصغر.' : 'One image is too large. Try a smaller one.'); continue; }
+      added.push(dataUrl);
+    }
+    if (added.length) { setImages((prev) => [...prev, ...added].slice(0, 6)); setPicker(false); setMsg(''); }
   }
 
   async function save(approve: boolean) {
     if (!prompt.trim() || options.some((o) => !o.trim())) { setMsg(ar ? 'اكتب السؤال والأربع اختيارات.' : 'Write the question and all four options.'); return; }
     setBusy(true); setMsg('');
     try {
-      const res = await examApi.saveQuestion(quiz.id, { prompt, options, right, image, approved: approve }, index ?? undefined);
+      const res = await examApi.saveQuestion(quiz.id, { prompt, options, right, images, approved: approve }, index ?? undefined);
       const questionsNext = res.questions;
       if (approve && index === null) {
         const saved = await examApi.approveQuestion(quiz.id, res.index, true);
@@ -506,15 +541,25 @@ function QuizBuilder({ data, ar, choices, onBack, onChange }: BuilderProps) {
       <form className="exam-card" onSubmit={(e) => { e.preventDefault(); void save(false); }}>
         <h2 className="chal-sub">{index === null ? (ar ? 'سؤال جديد' : 'A new question') : (ar ? `تعديل السؤال ${index + 1}` : `Editing question ${index + 1}`)}</h2>
         <div className="exam-image-pick">
-          {image ? <img className="exam-image-preview" src={image} alt="" /> : <div className="exam-image-empty">{ar ? 'مفيش صورة' : 'No picture yet'}</div>}
+          {images.length === 0 ? <div className="exam-image-empty">{ar ? 'مفيش صور' : 'No pictures yet'}</div> : (
+            <div className="exam-image-strip">
+              {images.map((src, i) => (
+                <figure className="exam-image-item" key={`${i}-${src.slice(-12)}`}>
+                  <img className="exam-image-preview" src={src} alt="" />
+                  <button type="button" className="exam-image-remove" onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))} aria-label={ar ? 'شيل الصورة' : 'Remove this picture'}>×</button>
+                  <figcaption>{i + 1}</figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
           <div className="exam-actions">
-            <button className="button" type="button" onClick={() => setPicker((p) => !p)}>{ar ? 'اختار من شرائح الموقع' : 'Pick a site slide'}</button>
+            <button className="button" type="button" onClick={() => setPicker((p) => !p)} disabled={images.length >= 6}>{ar ? 'اختار من شرائح الموقع' : 'Pick a site slide'}</button>
             <label className="button exam-upload">
-              {ar ? 'ارفع صورة من جهازك' : 'Upload from your device'}
-              <input type="file" accept="image/*" onChange={(e) => void upload(e.target.files?.[0])} />
+              {ar ? 'ارفع صور من جهازك' : 'Upload from your device'}
+              <input type="file" accept="image/*" multiple onChange={(e) => void upload(e.target.files)} />
             </label>
-            {image && <button className="button" type="button" onClick={() => setImage(null)}>{ar ? 'شيل الصورة' : 'Remove'}</button>}
           </div>
+          <p className="exam-hint">{ar ? `${images.length} صورة من ٦ كحد أقصى. الترتيب اللي شايفه هو ترتيبها في ورقة الطالب.` : `${images.length} of 6 pictures at most, in the order the student sees them.`}</p>
         </div>
         {picker && (
           <div className="exam-picker">
@@ -524,7 +569,7 @@ function QuizBuilder({ data, ar, choices, onBack, onChange }: BuilderProps) {
                 const src = specimenMedia[slide.id]?.src;
                 if (!src) return null;
                 return (
-                  <button key={slide.id} type="button" className={`exam-pick-thumb${image === src ? ' is-picked' : ''}`} onClick={() => { setImage(src); setPicker(false); }}>
+                  <button key={slide.id} type="button" className={`exam-pick-thumb${images.includes(src) ? ' is-picked' : ''}`} onClick={() => { setImages((prev) => (prev.includes(src) || prev.length >= 6 ? prev : [...prev, src])); setPicker(false); }}>
                     <img src={src} alt="" /><span>{slide.title}</span>
                   </button>
                 );
@@ -554,7 +599,11 @@ function QuizBuilder({ data, ar, choices, onBack, onChange }: BuilderProps) {
             <b>{i + 1}. {q.prompt}</b>
             <span>{q.approved ? (ar ? 'معتمد' : 'approved') : (ar ? 'مسودة' : 'draft')}</span>
           </div>
-          {q.image && <img className="exam-q-image" src={q.image} alt="" />}
+          {q.images && q.images.length > 0 && (
+            <div className="exam-q-images">
+              {q.images.map((src, idx) => <img key={idx} className="exam-q-image" src={src} alt="" />)}
+            </div>
+          )}
           <ol className="exam-q-options">{q.options.map((o, idx) => <li key={idx} className={idx === q.right ? 'is-right' : ''}>{o}</li>)}</ol>
           <div className="exam-actions">
             <button className="button" type="button" onClick={() => edit(i)}>{ar ? 'عدّل' : 'Edit'}</button>

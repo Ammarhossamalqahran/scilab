@@ -2271,3 +2271,15 @@ body.timed-round .remind-banner { display: none; }
 .exam-q-options { margin: 0 0 10px; padding-inline-start: 20px; font-size: 13px; line-height: 1.8; }
 .exam-q-options .is-right { font-weight: 650; color: var(--ink); }
 .exam-card.is-draft { border-style: dashed; }
+
+.exam-image-strip { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.exam-image-item { position: relative; margin: 0; }
+.exam-image-item figcaption { position: absolute; inset-inline-start: 4px; bottom: 4px; min-width: 18px; height: 18px; display: grid; place-items: center; border-radius: 9px; background: rgba(0,0,0,.62); color: #fff; font-size: 11px; }
+.exam-image-remove { position: absolute; inset-inline-end: 4px; top: 4px; width: 26px; height: 26px; border-radius: 13px; border: 0; background: rgba(0,0,0,.66); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+.exam-q-images { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.exam-q-images img { width: 100%; max-width: 240px; border-radius: 8px; border: 1px solid var(--line-strong); }
+
+.exam-gate-steps { margin: 8px 0 10px; padding-inline-start: 20px; font-size: 12px; line-height: 1.9; color: var(--ink-soft); }
+.exam-gate-steps code { padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 10%, transparent); font-size: 12px; }
+.exam-gate .button { margin-bottom: 8px; }
+.exam-gate-watch { margin: 0; color: var(--muted); font-size: 12px; }

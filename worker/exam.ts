@@ -22,7 +22,7 @@ const MAX_TITLE = 120;
 
 type Role = 'student' | 'doctor';
 type Account = { id: string; email: string; role: Role };
-type Question = { id: string; prompt: string; options: string[]; right: number; image?: string | null; approved?: boolean };
+type Question = { id: string; prompt: string; options: string[]; right: number; images?: string[]; approved?: boolean };
 
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const b64 = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -91,10 +91,11 @@ async function currentAccount(request: Request, db: D1Database, now: number): Pr
 const cleanEmail = (v: unknown): string => (typeof v === 'string' ? v.trim().toLowerCase() : '');
 const validPassword = (v: unknown): v is string => typeof v === 'string' && v.length >= 8 && v.length <= 200;
 
-// A question the doctor wrote: the image it asks about (a picture already on the site, or one uploaded
-// from their device and kept as a data URL), the prompt, four options, which one is right, and whether
+// A question the doctor wrote: the pictures it asks about (ones already on the site, or ones uploaded
+// from their device and kept as data URLs), the prompt, four options, which one is right, and whether
 // the doctor has approved it. Drafts are stored but never served to a student.
-const MAX_IMAGE_CHARS = 400_000; // ~300 KB of image data
+const MAX_IMAGES = 6;
+const MAX_IMAGE_CHARS = 400_000; // ~300 KB per picture
 const MAX_QUIZ_CHARS = 1_500_000; // a whole quiz, so one row stays small
 const IMAGE_OK = /^(data:image\/(png|jpeg|jpg|webp);base64,|\/|https:\/\/)/;
 
@@ -103,12 +104,17 @@ function cleanQuestion(input: unknown, fallbackId: string): Question | null {
   if (!q || typeof q.prompt !== 'string' || !q.prompt.trim() || q.prompt.length > 400) return null;
   if (!Array.isArray(q.options) || q.options.length !== 4 || q.options.some((o) => typeof o !== 'string' || !o.trim() || o.length > 200)) return null;
   if (typeof q.right !== 'number' || !Number.isInteger(q.right) || q.right < 0 || q.right > 3) return null;
-  let image: string | null = null;
-  if (typeof q.image === 'string' && q.image) {
-    if (!IMAGE_OK.test(q.image) || q.image.length > MAX_IMAGE_CHARS) return null;
-    image = q.image;
+  // A question can carry several pictures; the old single `image` field is read as a one-picture list so
+  // anything saved before this change keeps working.
+  const incoming = Array.isArray(q.images) ? q.images : typeof (q as { image?: unknown }).image === 'string' ? [(q as { image?: unknown }).image] : [];
+  if (incoming.length > MAX_IMAGES) return null;
+  const images: string[] = [];
+  for (const candidate of incoming) {
+    if (typeof candidate !== 'string' || !candidate) continue;
+    if (!IMAGE_OK.test(candidate) || candidate.length > MAX_IMAGE_CHARS) return null;
+    images.push(candidate);
   }
-  return { id: String(q.id ?? fallbackId).slice(0, 60), prompt: q.prompt.trim(), options: q.options.map((o) => o.trim()), right: q.right, image, approved: q.approved === true };
+  return { id: String(q.id ?? fallbackId).slice(0, 60), prompt: q.prompt.trim(), options: q.options.map((o) => o.trim()), right: q.right, images, approved: q.approved === true };
 }
 
 function cleanQuestions(input: unknown): Question[] | null {
@@ -333,7 +339,7 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
       const order = approved.sort(() => Math.random() - 0.5);
       const questions = order.map((q, i) => {
         const options = q.options.map((_, idx) => idx).sort(() => Math.random() - 0.5);
-        return { n: i + 1, prompt: q.prompt, options: options.map((idx) => q.options[idx]), image: q.image ?? null };
+        return { n: i + 1, prompt: q.prompt, options: options.map((idx) => q.options[idx]), images: q.images ?? [] };
       });
       return json({ ok: true, attempt: id, title: quiz.title, seconds: quiz.seconds ?? 900, questions });
     }

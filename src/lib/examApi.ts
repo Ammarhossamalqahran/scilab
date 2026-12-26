@@ -6,8 +6,8 @@ const KEY = 'scilab-exam-session';
 export type Role = 'student' | 'doctor';
 export type Account = { email: string; role: Role };
 export type QuizCard = { id: string; title: string; count: number; created: number; taken?: boolean; attempts?: number; best?: number | null; average?: number | null; round?: number; open?: boolean; seconds?: number; status?: 'draft' | 'published'; draftCount?: number };
-export type Question = { n: number; prompt: string; options: string[]; image?: string | null };
-export type EditQuestion = { id?: string; prompt: string; options: string[]; right: number; image?: string | null; approved?: boolean };
+export type Question = { n: number; prompt: string; options: string[]; images?: string[] };
+export type EditQuestion = { id?: string; prompt: string; options: string[]; right: number; images?: string[]; approved?: boolean };
 export type QuizFull = { quiz: { id: string; title: string; seconds: number; status: 'draft' | 'published'; open: boolean; round: number }; questions: EditQuestion[] };
 export type ResultRow = { email: string; score: number; total: number; submitted: number; round: number; tabSwitches: number; fullscreenExits: number; late?: boolean };
 

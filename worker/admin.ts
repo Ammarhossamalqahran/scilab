@@ -6,6 +6,7 @@ import { listPhotos, decidePhoto } from './photo';
 import { listOpinions, decideOpinion } from './opinions';
 import { validSession, SESSION_PREFIX } from './adminAuth';
 import { addAdminDevice, removeAdminDevice } from './adminPush';
+import { listExamAccounts, setExamRole } from './exam';
 
 // Owner-only view of the leaderboard, for picking giveaway winners. Protected by ADMIN_KEY, a secret
 // set in the Cloudflare dashboard (never in the repo). Without it the endpoint stays closed.
@@ -129,4 +130,22 @@ export async function handleAdminOpinionDecision(request: Request, db: D1Databas
   if (denied) return denied;
   const body = await request.json().catch(() => null) as { id?: unknown; action?: unknown } | null;
   return await decideOpinion(db, body?.id, body?.action) ? json({ ok: true }) : json({ error: 'not_found' }, 404);
+}
+
+// GET /api/admin/accounts: every registered exam email with its role, so the owner can promote a doctor.
+export async function handleAdminAccounts(request: Request, db: D1Database, adminKey: string | undefined, now = Date.now()): Promise<Response> {
+  const denied = await authorize(request, db, adminKey, now);
+  if (denied) return denied;
+  return json({ accounts: await listExamAccounts(db) });
+}
+
+// POST /api/admin/role {email, role: 'doctor' | 'student'}: the only way a doctor account exists.
+export async function handleAdminRole(request: Request, db: D1Database, adminKey: string | undefined, now = Date.now()): Promise<Response> {
+  const denied = await authorize(request, db, adminKey, now);
+  if (denied) return denied;
+  const body = await request.json().catch(() => null) as { email?: unknown; role?: unknown } | null;
+  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const role = body?.role === 'doctor' ? 'doctor' : body?.role === 'student' ? 'student' : null;
+  if (!email || !role) return json({ error: 'bad_request' }, 400);
+  return (await setExamRole(db, email, role)) ? json({ ok: true }) : json({ error: 'no_account' }, 404);
 }

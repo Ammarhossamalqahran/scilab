@@ -2195,7 +2195,8 @@ body.timed-round .remind-banner { display: none; }
   .print-export h1 { margin: 0 0 4px; font-size: 22px; }
   .print-export h2 { margin: 16px 0 6px; font-size: 15px; }
   .print-export-meta { margin: 0 0 10px; font-size: 12px; color: #444; }
-  .print-export-notes { white-space: pre-wrap; unicode-bidi: plaintext; font: 12px/1.6 inherit; }
+  .print-export-notes { font: 12px/1.6 inherit; }
+  .print-export-notes p { margin: 0; white-space: pre-wrap; unicode-bidi: plaintext; }
   .print-export ol { padding-inline-start: 20px; font-size: 12px; line-height: 1.6; }
   .print-export li { margin-bottom: 4px; }
   .print-export-foot { margin-top: 18px; font-size: 11px; color: #666; }
@@ -2211,3 +2212,35 @@ body.timed-round .remind-banner { display: none; }
 .daily-goal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .daily-goal-set { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .daily-goal-set select { min-height: 40px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-raised); color: var(--ink); font: inherit; font-size: 13px; }
+
+/* --- Exam room: faculty quizzes with a doctor code ------------------------- */
+.exam-card { margin: 0 0 14px; padding: 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); }
+.exam-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin-bottom: 8px; }
+.exam-card-head span { color: var(--muted); font-size: 12px; }
+.exam-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.exam-tab { min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-raised); color: var(--ink-soft); font: inherit; font-size: 13px; cursor: pointer; }
+.exam-tab.is-active { border-color: var(--accent); color: var(--ink); font-weight: 650; }
+.exam-form { display: grid; gap: 10px; margin-bottom: 10px; }
+.exam-form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.exam-form input, .exam-join input, .exam-search { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-raised); color: var(--ink); font: inherit; font-size: 14px; }
+.exam-hint { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.exam-msg { margin: 8px 0 0; font-size: 13px; line-height: 1.6; }
+.exam-who { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; color: var(--muted); font-size: 12px; }
+.exam-join { display: flex; flex-wrap: wrap; gap: 8px; }
+.exam-join input { flex: 1 1 180px; }
+.exam-gate { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface-raised); }
+.exam-gate b { display: block; margin-bottom: 4px; font-size: 14px; }
+.exam-gate p { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.7; }
+.exam-done { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-raised); font-size: 14px; }
+.exam-paper-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 14px; }
+.exam-paper-head span { color: var(--muted); font-size: 12px; }
+.exam-q { margin: 0 0 14px; padding: 12px 0 0; border-top: 1px solid var(--line); }
+.exam-q-prompt { margin: 0 0 8px; font-size: 14px; line-height: 1.7; }
+.exam-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.exam-picks { display: flex; flex-wrap: wrap; gap: 6px; max-height: 260px; overflow: auto; margin: 8px 0; padding: 2px; }
+.exam-pick { min-height: 38px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-raised); color: var(--ink-soft); font: inherit; font-size: 12px; cursor: pointer; }
+.exam-pick.is-picked { border-color: var(--accent); color: var(--ink); font-weight: 650; }
+.exam-search { width: 100%; margin-bottom: 4px; }
+.exam-table { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 13px; }
+.exam-table th, .exam-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: start; }
+.exam-table th { color: var(--muted); font-size: 12px; font-weight: 600; }

@@ -35,6 +35,23 @@ export function AdminPage() {
     setBusy(false);
   }
   useEffect(() => { if (key.startsWith('gs.')) void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [accounts, setAccounts] = useState<{ email: string; role: 'student' | 'doctor'; created: number; quizzes: number }[]>([]);
+  const [roleMsg, setRoleMsg] = useState('');
+  async function loadAccounts() {
+    try {
+      const res = await fetch('/api/admin/accounts', { headers: { 'x-admin-key': key } });
+      const body = await res.json().catch(() => ({})) as { accounts?: { email: string; role: 'student' | 'doctor'; created: number; quizzes: number }[] };
+      setAccounts(Array.isArray(body.accounts) ? body.accounts : []);
+    } catch { setRoleMsg(ar ? 'مفيش اتصال.' : 'No connection.'); }
+  }
+  async function setRole(email: string, role: 'student' | 'doctor') {
+    setRoleMsg('');
+    try {
+      const res = await fetch('/api/admin/role', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ email, role }) });
+      if (!res.ok) { setRoleMsg(ar ? 'مش قادر أغير الدور.' : 'Could not change the role.'); return; }
+      await loadAccounts();
+    } catch { setRoleMsg(ar ? 'مفيش اتصال.' : 'No connection.'); }
+  }
   const [alerts, setAlerts] = useState<AlertState>('off');
   const [alertErr, setAlertErr] = useState('');
   useEffect(() => { if (data) void alertState().then(setAlerts); }, [data]);
@@ -146,6 +163,18 @@ export function AdminPage() {
             <input value={chk} onChange={(e) => setChk(e.target.value)} placeholder="ABCDE-FGHIJ" dir="ltr" autoComplete="off" />
             <div><button className="button" onClick={checkCode} disabled={chk.replace(/[^A-Za-z0-9]/g, '').length < 10}>{ar ? 'اعرف الاسم' : 'Find name'}</button> {chkRes}</div>
           </div>
+          <h2>{ar ? 'حسابات الامتحانات' : 'Exam accounts'} <button className="quiet-button" onClick={() => void loadAccounts()}>{ar ? 'اعرض / تحديث' : 'Show / refresh'}</button></h2>
+          {roleMsg && <p className="admin-error" role="alert">{roleMsg}</p>}
+          {accounts.length === 0 ? <p>{ar ? 'اضغط اعرض عشان تشوف المسجلين.' : 'Press Show to list who registered.'}</p> : (
+            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{ar ? 'الإيميل' : 'Email'}</th><th>{ar ? 'الدور' : 'Role'}</th><th>{ar ? 'كويزات' : 'Quizzes'}</th><th /></tr></thead>
+              <tbody>{accounts.map((a) => (
+                <tr key={a.email}><td dir="ltr">{a.email}</td><td>{a.role === 'doctor' ? (ar ? 'دكتور' : 'doctor') : (ar ? 'طالب' : 'student')}</td><td>{a.quizzes}</td><td>
+                  {a.role === 'student'
+                    ? <button className="quiet-button" onClick={() => void setRole(a.email, 'doctor')}>{ar ? 'خليه دكتور' : 'Make doctor'}</button>
+                    : <button className="quiet-button" onClick={() => void setRole(a.email, 'student')}>{ar ? 'رجّعه طالب' : 'Back to student'}</button>}
+                </td></tr>
+              ))}</tbody></table></div>
+          )}
           <h2>{ar ? 'آراء الطلبة' : 'Student opinions'} <button className="quiet-button" onClick={() => void loadOpins()}>{ar ? 'تحديث' : 'Refresh'}</button></h2>
           {opins.length === 0 && <p>{ar ? 'مفيش آراء.' : 'No opinions.'}</p>}
           {opins.map((o) => (

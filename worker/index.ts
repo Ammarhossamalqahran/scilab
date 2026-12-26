@@ -11,6 +11,8 @@ import { handlePhoto } from './photo';
 import { handleGoogle } from './google';
 import { handleCode, nickForCode } from './code';
 import { handlePush, sendDaily, isLastDayOfMonth } from './push';
+import { handleExam } from './exam';
+import { handleAdminAccounts, handleAdminRole } from './admin';
 
 const MONTHLY_CRON = '0 3 1 * *'; // keep in sync with wrangler.jsonc
 const MONTH_END_CRON = '0 18 28-31 * *'; // fires on days 28-31, only the real last day sends
@@ -40,7 +42,10 @@ export default {
       if (url.pathname === '/api/admin/photo' && request.method === 'POST') return await handleAdminPhotoDecision(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/opinions' && request.method === 'GET') return await handleAdminOpinions(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/opinion' && request.method === 'POST') return await handleAdminOpinionDecision(request, env.DB, env.ADMIN_KEY);
+      if (url.pathname === '/api/admin/accounts' && request.method === 'GET') return await handleAdminAccounts(request, env.DB, env.ADMIN_KEY);
+      if (url.pathname === '/api/admin/role' && request.method === 'POST') return await handleAdminRole(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/opinions' || url.pathname.startsWith('/api/opinion/') || url.pathname === '/api/opinion' || url.pathname === '/api/feedback') return await handleOpinion(request, env.DB, url);
+      if (url.pathname.startsWith('/api/exam/')) return await handleExam(request, env.DB, url);
       if (url.pathname.startsWith('/api/google/')) return await handleGoogle(request, env.DB, url, env.GOOGLE_CLIENT_ID);
       if (url.pathname === '/api/profile') return await handleProfile(request, env.DB);
       if (url.pathname === '/api/progress') return await handleProgress(request, env.DB, url);

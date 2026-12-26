@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Mijharak exam guard",
+  "version": "1.0.0",
+  "description": "Opens the exam room on Mijharak. The quiz page will not start without this extension installed and switched on.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mijharak.amarhossam0000.workers.dev/*",
+        "http://localhost:3000/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

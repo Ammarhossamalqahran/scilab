@@ -30,6 +30,7 @@ const NoteQuizPage = lazy(() => import('../pages/NoteQuizPage').then((m) => ({ d
 const BodyPage = lazy(() => import('../pages/BodyPage').then((m) => ({ default: m.BodyPage })));
 const SyllabusPathPage = lazy(() => import('../pages/SyllabusPathPage').then((m) => ({ default: m.SyllabusPathPage })));
 const MockPage = lazy(() => import('../pages/MockPage').then((m) => ({ default: m.MockPage })));
+const ExamHubPage = lazy(() => import('../pages/ExamHubPage').then((m) => ({ default: m.ExamHubPage })));
 
 export function App() {
   return (
@@ -53,6 +54,7 @@ export function App() {
         <Route path="viva" element={<Suspense fallback={null}><VivaPage /></Suspense>} />
         <Route path="spot" element={<SpotPage />} />
         <Route path="mock" element={<Suspense fallback={null}><MockPage /></Suspense>} />
+        <Route path="exam" element={<Suspense fallback={null}><ExamHubPage /></Suspense>} />
         <Route path="notes-quiz" element={<Suspense fallback={null}><NoteQuizPage /></Suspense>} />
         <Route path="challenges" element={<ChallengesPage />} />
         <Route path="challenge" element={<ChallengePage />} />

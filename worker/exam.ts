@@ -29,7 +29,7 @@ const b64 = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 
-const PBKDF2_ROUNDS = 120_000;
+const PBKDF2_ROUNDS = 100_000; // Workers rejects PBKDF2 above 100,000 iterations (NotSupportedError)
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
@@ -128,7 +128,7 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     try {
       await db.prepare("INSERT INTO exam_accounts (id, email, email_lc, pw, role, created) VALUES (?, ?, ?, ?, 'student', ?)")
         .bind(id, email, email, await hashPassword(b!.password as string), now).run();
-    } catch (e) { return json({ error: 'email_taken', detail: e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 160) : String(e).slice(0, 160) }, 409); }
+    } catch { return json({ error: 'email_taken' }, 409); }
     const token = await sessionToken(db, id, now);
     return json({ ok: true, token, account: { email, role: 'student' } });
   }

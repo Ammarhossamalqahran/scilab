@@ -303,6 +303,26 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
     );
   }
 
+  // No extension, no room: this screen replaces the exam rather than sitting under it.
+  if (gate === 'missing' || gate === 'stale') {
+    return (
+      <section className="exam-room exam-gate-screen">
+        <div className="exam-gate" role="alert">
+          <b>{gate === 'stale' ? (ar ? 'إضافة الامتحان قديمة.' : 'Your exam extension is out of date.') : (ar ? 'الامتحان بيفتح بإضافة مجهرك.' : 'The exam opens with the Mijharak extension.')}</b>
+          <p>{gate === 'stale'
+            ? (ar ? 'ثبّت النسخة الجديدة من نفس الصفحة، وبعدها هتدخل لوحدك.' : 'Install the new version from the same page, then you are let in by yourself.')
+            : (ar ? 'ثبّتها مرة واحدة، وبعدها كل امتحان بيفتح بيها. من غيرها مفيش دخول.' : 'Install it once and every exam opens with it. Without it there is no entry.')}</p>
+          <a className="button button-primary" href={EXTENSION_INSTALL_URL} target="_blank" rel="noreferrer noopener">{ar ? 'ثبّت الإضافة' : 'Install the extension'}</a>
+          <button type="button" className="button" onClick={() => { setGate(null); void checkExtension().then(setGate); }}>{ar ? 'ثبّتها خلاص؟ جرّب تاني' : 'Installed it? Check again'}</button>
+          <p className="exam-gate-watch" aria-live="polite">
+            {gateReady ? (ar ? 'الإضافة شغالة — بنجهز الورقة.' : 'The extension is answering — opening your paper.') : (ar ? 'بندوّر على الإضافة… أول ما تتثبت هتدخل لوحدك.' : 'Looking for the extension… once it is installed you are let in by yourself.')}
+          </p>
+        </div>
+        {err && <p className="exam-msg" role="alert">{err}</p>}
+      </section>
+    );
+  }
+
   return (
     <section className="exam-room">
       <div className="exam-who">
@@ -332,20 +352,6 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
         </article>
       ))}
 
-      {(gate === 'missing' || gate === 'stale') && (
-        <div className="exam-gate" role="alert">
-          <b>{gate === 'stale' ? (ar ? 'الإضافة موجودة بس قديمة.' : 'The extension is there but out of date.') : (ar ? 'ثبّت إضافة الامتحان الأول.' : 'Install the exam extension first.')}</b>
-          <ol className="exam-gate-steps">
-            <li>{ar ? 'افتح صفحة الإضافة من الزرار اللي تحت ونزّل الفولدر.' : 'Open the extension page below and download the folder.'}</li>
-            <li>{ar ? 'في كروم اكتب ' : 'In Chrome open '}<code dir="ltr">chrome://extensions</code>{ar ? ' وشغّل Developer mode من فوق على اليمين.' : ' and switch on Developer mode (top right).'}</li>
-            <li>{ar ? 'دوس Load unpacked واختار الفولدر اللي نزّلته. الإضافة هتفضل متثبتة بعد كده.' : 'Press Load unpacked and pick the folder you downloaded. It stays installed after that.'}</li>
-          </ol>
-          <a className="button button-primary" href={EXTENSION_INSTALL_URL} target="_blank" rel="noreferrer noopener">{ar ? 'افتح صفحة الإضافة' : 'Open the extension page'}</a>
-          <p className="exam-gate-watch" aria-live="polite">
-            {gateReady ? (ar ? 'متأكدين إن الإكستنشن شغال — بنجهز الورقة.' : 'The extension is answering — opening your paper.') : (ar ? 'بندوّر على الإضافة… أول ما تتثبت هتدخل لوحدك من غير ما تعمل ريفريش.' : 'Looking for the extension… the moment it is installed you get in by yourself, no refresh.')}
-          </p>
-        </div>
-      )}
       {err && <p className="exam-msg" role="alert">{err}</p>}
     </section>
   );

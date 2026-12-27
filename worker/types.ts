@@ -8,4 +8,6 @@ export interface D1PreparedStatement {
 }
 export interface D1Database { prepare(sql: string): D1PreparedStatement; batch(statements: D1PreparedStatement[]): Promise<D1Result[]> }
 export interface AiBinding { run(model: string, input: unknown): Promise<{ response?: string }> }
-export interface Env { DB?: D1Database; AI?: AiBinding; ADMIN_KEY?: string; GOOGLE_CLIENT_ID?: string; MS_CLIENT_ID?: string; MS_CLIENT_SECRET?: string; MS_TENANT?: string; MS_REDIRECT?: string; ASSETS: { fetch(request: Request): Promise<Response> } }
+export interface Env {
+  // Extension gate for the exam: 'off', 'warn' (default) or 'enforce'. See worker/exam.ts.
+  EXAM_GATE?: string; DB?: D1Database; AI?: AiBinding; ADMIN_KEY?: string; GOOGLE_CLIENT_ID?: string; MS_CLIENT_ID?: string; MS_CLIENT_SECRET?: string; MS_TENANT?: string; MS_REDIRECT?: string; ASSETS: { fetch(request: Request): Promise<Response> } }

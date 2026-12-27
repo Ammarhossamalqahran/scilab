@@ -7,7 +7,7 @@ export type QuizCard = { id: string; title: string; count: number; created: numb
 export type Question = { n: number; prompt: string; options: string[]; images?: string[] };
 export type EditQuestion = { id?: string; prompt: string; options: string[]; right: number; images?: string[]; approved?: boolean };
 export type QuizFull = { quiz: { id: string; title: string; seconds: number; status: 'draft' | 'published'; open: boolean; round: number }; questions: EditQuestion[] };
-export type ResultRow = { email: string; score: number; total: number; submitted: number; round: number; tabSwitches: number; fullscreenExits: number; late?: boolean };
+export type ResultRow = { email: string; score: number; total: number; submitted: number; round: number; tabSwitches: number; fullscreenExits: number; copyAttempts?: number; pasteAttempts?: number; devtoolsOpen?: boolean; pasteBlocked?: boolean; late?: boolean };
 
 
 async function call<T>(path: string, body?: unknown, method: 'GET' | 'POST' = body === undefined ? 'GET' : 'POST'): Promise<T> {
@@ -35,7 +35,10 @@ export const examApi = {
   publish: (id: string, publish: boolean) => call<{ status: string; approved: number }>(`/quizzes/${id}/publish`, { publish }),
   state: (id: string, patch: { open?: boolean; reopen?: boolean }) => call<{ round: number; open: boolean }>(`/quizzes/${id}/state`, patch),
   results: (id: string) => call<{ quiz: QuizCard; results: ResultRow[] }>(`/quizzes/${id}/results`),
-  start: (id: string, password: string) => call<{ attempt: string; title: string; seconds: number; questions: Question[] }>(`/quizzes/${id}/start`, { password }),
+  start: (id: string, password: string, gate?: { nonce: string; sig: string; pub: string } | null, client?: { tz: string; lang: string; webrtc: string[] }) =>
+    call<{ attempt: string; title: string; seconds: number; questions: Question[] }>(`/quizzes/${id}/start`, { password, ...(gate ? { gate } : {}), ...(client ? { client } : {}) }),
+  beat: (attempt: string, gate: { nonce: string; sig: string; pub: string } | null, events: Record<string, unknown>) =>
+    call<{ ok: true; next: number }>(`/attempts/${attempt}/beat`, { gate, events }),
   submit: (attempt: string, answers: (string | null)[], events: { tab: number; fullscreen: number }) =>
     call<{ score: number; total: number }>(`/attempts/${attempt}/submit`, { answers, events }),
 };

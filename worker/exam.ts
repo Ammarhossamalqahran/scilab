@@ -57,9 +57,16 @@ export function ensureExamSchema(db: D1Database): Promise<void> {
     db.prepare("CREATE TABLE IF NOT EXISTS quizzes (id TEXT PRIMARY KEY, doctor_id TEXT NOT NULL, title TEXT NOT NULL, pw TEXT NOT NULL, questions TEXT NOT NULL, rounds INTEGER NOT NULL DEFAULT 1, open INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL, seconds INTEGER NOT NULL DEFAULT 900, status TEXT NOT NULL DEFAULT 'draft')"),
     db.prepare('CREATE TABLE IF NOT EXISTS quiz_attempts (id TEXT PRIMARY KEY, quiz_id TEXT NOT NULL, round INTEGER NOT NULL, account_id TEXT NOT NULL, started INTEGER NOT NULL, submitted INTEGER, score INTEGER, total INTEGER NOT NULL, events TEXT)'),
     db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS quiz_attempt_once ON quiz_attempts (quiz_id, round, account_id)'),
+    // The exam extension proves itself with a keypair it makes on install. The server pins the public key
+    // to the account on first use, and each start needs a fresh single-use nonce signed by that key.
+    db.prepare('CREATE TABLE IF NOT EXISTS exam_gate_keys (player TEXT PRIMARY KEY, pub TEXT NOT NULL, created INTEGER NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS exam_gate_nonces (nonce TEXT PRIMARY KEY, player TEXT NOT NULL, quiz TEXT NOT NULL, expires INTEGER NOT NULL)'),
   ]).then(async () => {
     for (const col of ['seconds INTEGER NOT NULL DEFAULT 900', "status TEXT NOT NULL DEFAULT 'draft'"]) await db.prepare(`ALTER TABLE quizzes ADD COLUMN ${col}`).run().then(() => undefined, () => undefined);
     await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN late INTEGER').run().then(() => undefined, () => undefined);
+    // The guard's paper trail on one attempt: the last signed heartbeat and the flags it reported.
+    await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN last_beat INTEGER').run().then(() => undefined, () => undefined);
+    await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN flags TEXT').run().then(() => undefined, () => undefined);
   }).catch((e) => { ready = null; throw e; });
   return ready;
 }
@@ -130,7 +137,103 @@ const quizRow = (r: { id: string; title: string; rounds: number; open: number; c
   id: r.id, title: r.title, round: r.rounds, open: !!r.open, created: r.created, status: r.status ?? 'draft', count: approvedOnly(JSON.parse(r.questions) as Question[]).length,
 });
 
-export async function handleExam(request: Request, db: D1Database, url: URL, now = Date.now()): Promise<Response> {
+// ---- extension gate -------------------------------------------------------------------------------
+// The page's own check is decoration: anyone can call /start with curl. Here the server asks for a
+// signature over a nonce it issued for this account and this quiz, made by a key the extension keeps in
+// its own storage. The key is pinned per account, so a signature copied from another student is useless.
+// It is a real lock on the direct API call. It is not proctoring: a student who opens their own extension
+// storage can lift the private key.
+function b64urlToBytes(s: string): Uint8Array | null {
+  if (typeof s !== 'string' || !s || s.length > 4096) return null;
+  try {
+    const b = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+    const out = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out;
+  } catch { return null; }
+}
+
+// ---- network guard --------------------------------------------------------------------------------
+// Cloudflare tells the Worker which network the request came from. A maintained list of VPN and hosting
+// networks is refused at the door. This catches the ordinary case, not a determined one: a residential
+// proxy, a self-hosted exit, or a provider not on the list still gets through.
+const VPN_ASNS = new Set([
+  9009, 212238, 202425, 206092, 51852, 136787, 8100, 29802, 3223, 46475, 63023, 397423, 209103, 200373, 61317, 174, 49505,
+]);
+const VPN_ORG = /(nordvpn|expressvpn|surfshark|proton\s?vpn|mullvad|windscribe|private internet access|pia vpn|ipvanish|cyberghost|hotspot shield|purevpn|torguard|datacamp|m247|digitalocean|hetzner|ovh|vultr|linode|contabo|choopa|leaseweb|psychz|colocrossing|hostwinds|oracle cloud|amazon data services)/i;
+
+type CfProps = { asn?: number; asOrganization?: string; country?: string; colo?: string; city?: string };
+
+function networkVerdict(request: Request, client: { tz?: unknown; lang?: unknown; webrtc?: unknown } | null): { block: boolean; reason: string; flags: Record<string, unknown> } {
+  const cf = ((request as Request & { cf?: CfProps }).cf ?? {}) as CfProps;
+  const asn = typeof cf.asn === 'number' ? cf.asn : 0;
+  const org = typeof cf.asOrganization === 'string' ? cf.asOrganization : '';
+  const country = typeof cf.country === 'string' ? cf.country : '';
+  const flags: Record<string, unknown> = { asn, org: org.slice(0, 60), country, colo: cf.colo ?? '' };
+  let block = false;
+  let reason = '';
+  if (asn && VPN_ASNS.has(asn)) { block = true; reason = 'vpn_asn'; }
+  else if (org && VPN_ORG.test(org)) { block = true; reason = 'vpn_org'; }
+  // Timezone and language that do not fit the IP country are a flag, not a refusal: a student abroad is
+  // not cheating, and phones report odd locales.
+  const tz = typeof client?.tz === 'string' ? client.tz : '';
+  const lang = typeof client?.lang === 'string' ? client.lang : '';
+  const EG = /^(africa\/cairo|egypt)$/i;
+  if (country === 'EG' && tz && !EG.test(tz)) flags.tzMismatch = tz.slice(0, 40);
+  if (country === 'EG' && lang && !/^ar/i.test(lang) && !/^en/i.test(lang)) flags.langMismatch = lang.slice(0, 12);
+  // The extension asks WebRTC what the browser thinks its own addresses are. A public address that is not
+  // the one Cloudflare saw means something sits in between; no address at all means WebRTC was blocked.
+  const ips = Array.isArray(client?.webrtc) ? (client?.webrtc as unknown[]).filter((v): v is string => typeof v === 'string').slice(0, 8) : [];
+  const pub = (request.headers.get('cf-connecting-ip') ?? '').trim();
+  const isPublic = (ip: string) => !!ip && !/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1|fe80:|fc|fd)/i.test(ip);
+  const publicIps = ips.filter(isPublic);
+  if (ips.length === 0) flags.webrtcNone = true;
+  if (pub && publicIps.some((ip) => ip !== pub)) flags.webrtcMismatch = publicIps.slice(0, 2).join(',');
+  return { block, reason, flags };
+}
+
+const randomHex = (bytes: number) => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+async function verifyGateSignature(pubB64: string, message: string, sigB64: string): Promise<boolean> {
+  const pub = b64urlToBytes(pubB64);
+  const sig = b64urlToBytes(sigB64);
+  if (!pub || !sig) return false;
+  try {
+    const key = await crypto.subtle.importKey('spki', pub, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, new TextEncoder().encode(message));
+  } catch { return false; }
+}
+
+type GateProof = { nonce?: unknown; sig?: unknown; pub?: unknown };
+
+async function checkBeatSignature(db: D1Database, player: string, attemptId: string, proof: GateProof | null, now: number): Promise<{ ok: boolean; reason: string }> {
+  if (!proof || typeof proof.nonce !== 'string' || typeof proof.sig !== 'string' || typeof proof.pub !== 'string' || !proof.sig || !proof.pub) return { ok: false, reason: 'missing' };
+  const nonce = proof.nonce;
+  const row = await db.prepare('SELECT player, quiz, expires FROM exam_gate_nonces WHERE nonce = ?').bind(nonce).first<{ player: string; quiz: string; expires: number }>();
+  await db.prepare('DELETE FROM exam_gate_nonces WHERE nonce = ?').bind(nonce).run().catch(() => undefined);
+  if (!row || row.player !== player || row.quiz !== `beat:${attemptId}` || row.expires < now) return { ok: false, reason: 'nonce' };
+  const pinned = await db.prepare('SELECT pub FROM exam_gate_keys WHERE player = ?').bind(player).first<{ pub: string }>();
+  if (pinned && pinned.pub !== proof.pub) return { ok: false, reason: 'key' };
+  if (!(await verifyGateSignature(proof.pub, `${nonce}:beat:${attemptId}:${player}`, proof.sig))) return { ok: false, reason: 'sig' };
+  if (!pinned) await db.prepare('INSERT INTO exam_gate_keys (player, pub, created) VALUES (?, ?, ?) ON CONFLICT(player) DO NOTHING').bind(player, proof.pub, now).run().catch(() => undefined);
+  return { ok: true, reason: '' };
+}
+
+async function checkGate(db: D1Database, player: string, quizId: string, proof: GateProof | null, now: number): Promise<{ ok: boolean; reason: string }> {
+  if (!proof || typeof proof.nonce !== 'string' || typeof proof.sig !== 'string' || typeof proof.pub !== 'string' || !proof.sig || !proof.pub) return { ok: false, reason: 'missing' };
+  const nonce = proof.nonce;
+  const row = await db.prepare('SELECT player, quiz, expires FROM exam_gate_nonces WHERE nonce = ?').bind(nonce).first<{ player: string; quiz: string; expires: number }>();
+  // A nonce is spent whether or not it checks out, so a captured one cannot be tried again.
+  await db.prepare('DELETE FROM exam_gate_nonces WHERE nonce = ?').bind(nonce).run().catch(() => undefined);
+  if (!row || row.player !== player || row.quiz !== quizId || row.expires < now) return { ok: false, reason: 'nonce' };
+  const pinned = await db.prepare('SELECT pub FROM exam_gate_keys WHERE player = ?').bind(player).first<{ pub: string }>();
+  if (pinned && pinned.pub !== proof.pub) return { ok: false, reason: 'key' };
+  if (!(await verifyGateSignature(proof.pub, `${nonce}:${quizId}:${player}`, proof.sig))) return { ok: false, reason: 'sig' };
+  if (!pinned) await db.prepare('INSERT INTO exam_gate_keys (player, pub, created) VALUES (?, ?, ?) ON CONFLICT(player) DO NOTHING').bind(player, proof.pub, now).run().catch(() => undefined);
+  return { ok: true, reason: '' };
+}
+
+export async function handleExam(request: Request, db: D1Database, url: URL, now = Date.now(), gateMode = 'enforce'): Promise<Response> {
   await ensureExamSchema(db);
   const path = url.pathname.replace(/^\/api\/exam/, '');
   const body = async () => (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -148,6 +251,19 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
   // GET /api/exam/me
   if (path === '/me' && request.method === 'GET') {
     return me ? json({ account: { email: me.email, role: me.role } }) : json({ error: 'signed_out' }, 401);
+  }
+
+  // GET /api/exam/gate/challenge?quiz=<id>: a single-use nonce for the extension to sign. Bound to this
+  // account and this quiz, good for two minutes, spent the moment it is presented.
+  if (path === '/gate/challenge' && request.method === 'GET') {
+    if (!me) return json({ error: 'signed_out' }, 401);
+    const attempt = url.searchParams.get('attempt') ?? '';
+    const quiz = attempt ? `beat:${attempt}` : (url.searchParams.get('quiz') ?? '');
+    const nonce = randomHex(32);
+    const expires = now + 120_000;
+    await db.prepare('INSERT INTO exam_gate_nonces (nonce, player, quiz, expires) VALUES (?, ?, ?, ?)').bind(nonce, me.id, quiz, expires).run();
+    await db.prepare('DELETE FROM exam_gate_nonces WHERE expires < ?').bind(now).run().catch(() => undefined);
+    return json({ nonce, expires });
   }
 
   // GET /api/exam/quizzes: a student sees open quizzes (title and length only); a doctor sees their own.
@@ -273,13 +389,21 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     if (action === '/results' && request.method === 'GET') {
       if (!me) return json({ error: 'signed_out' }, 401);
       if (me.role !== 'doctor' || me.id !== quiz.doctor_id) return json({ error: 'not_yours' }, 403);
-      const rows = await db.prepare('SELECT a.id, a.round, a.started, a.submitted, a.score, a.total, a.events, a.late, p.email FROM quiz_attempts a LEFT JOIN players p ON p.id = a.account_id WHERE a.quiz_id = ? AND a.submitted IS NOT NULL ORDER BY a.submitted DESC')
-        .bind(quiz.id).all<{ id: string; round: number; started: number; submitted: number; score: number; total: number; events: string | null; late: number | null; email: string }>();
+      const rows = await db.prepare('SELECT a.id, a.round, a.started, a.submitted, a.score, a.total, a.events, a.late, a.flags, p.email FROM quiz_attempts a LEFT JOIN players p ON p.id = a.account_id WHERE a.quiz_id = ? AND a.submitted IS NOT NULL ORDER BY a.submitted DESC')
+        .bind(quiz.id).all<{ id: string; round: number; started: number; submitted: number; score: number; total: number; events: string | null; late: number | null; flags: string | null; email: string }>();
       return json({
         quiz: { id: quiz.id, title: quiz.title, count: (JSON.parse(quiz.questions) as Question[]).length, round: quiz.rounds, open: !!quiz.open, seconds: quiz.seconds ?? 900 },
         results: rows.results.map((r) => {
           const ev = r.events ? (JSON.parse(r.events) as { tab?: number; fullscreen?: number }) : {};
-          return { email: r.email, score: r.score, total: r.total, submitted: r.submitted, round: r.round, tabSwitches: ev.tab ?? 0, fullscreenExits: ev.fullscreen ?? 0, late: !!r.late };
+          let fl: Record<string, unknown> = {};
+          try { fl = r.flags ? (JSON.parse(r.flags) as Record<string, unknown>) : {}; } catch { fl = {}; }
+          const n = (v: unknown) => Number(v) || 0;
+          return {
+            email: r.email, score: r.score, total: r.total, submitted: r.submitted, round: r.round,
+            tabSwitches: Math.max(ev.tab ?? 0, n(fl.tab)), fullscreenExits: Math.max(ev.fullscreen ?? 0, n(fl.fullscreen)),
+            copyAttempts: n(fl.copy), pasteAttempts: n(fl.paste), devtoolsOpen: !!fl.devtoolsOpen, pasteBlocked: !!fl.pasteBlocked,
+            late: !!r.late,
+          };
         }),
       });
     }
@@ -291,14 +415,25 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
       if (!quiz.open || quiz.status !== 'published') return json({ error: 'closed' }, 409);
       if (await rateLimited(db, request, 'exam_start', 30, 600_000, now)) return json({ error: 'rate_limited' }, 429);
       const b = await body();
+      const net = networkVerdict(request, (b?.client ?? null) as { tz?: unknown; lang?: unknown; webrtc?: unknown } | null);
+      if (gateMode === 'enforce' && net.block) return json({ error: 'network_refused', reason: net.reason }, 403);
       if (typeof b?.password !== 'string' || !(await checkPassword(b.password, quiz.pw))) return json({ error: 'bad_quiz_password' }, 403);
+      // The password gets a student through the door; the extension signature is what says the door is a
+      // browser with the guard in it. 'warn' records nothing and blocks nothing; 'enforce' refuses.
+      const mode = gateMode === 'enforce' ? 'enforce' : gateMode === 'off' ? 'off' : 'warn';
+      if (mode !== 'off') {
+        const gate = await checkGate(db, me.id, quiz.id, (b?.gate ?? null) as GateProof | null, now);
+        if (!gate.ok && mode === 'enforce') return json({ error: 'gate_required', reason: gate.reason }, 403);
+      }
       const existing = await db.prepare('SELECT id, submitted, score, total FROM quiz_attempts WHERE quiz_id = ? AND round = ? AND account_id = ?')
         .bind(quiz.id, quiz.rounds, me.id).first<{ id: string; submitted: number | null; score: number | null; total: number }>();
       if (existing?.submitted) return json({ error: 'already_taken', score: existing.score, total: existing.total }, 409);
       const id = existing?.id ?? crypto.randomUUID();
       if (!existing) {
-        await db.prepare('INSERT INTO quiz_attempts (id, quiz_id, round, account_id, started, total) VALUES (?, ?, ?, ?, ?, ?)')
-          .bind(id, quiz.id, quiz.rounds, me.id, now, (JSON.parse(quiz.questions) as Question[]).length).run();
+        await db.prepare('INSERT INTO quiz_attempts (id, quiz_id, round, account_id, started, total, last_beat, flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(id, quiz.id, quiz.rounds, me.id, now, (JSON.parse(quiz.questions) as Question[]).length, now, JSON.stringify({ net: net.flags })).run();
+      } else {
+        await db.prepare('UPDATE quiz_attempts SET last_beat = ? WHERE id = ?').bind(now, id).run();
       }
       // The questions leave without `right`, in a shuffled order, and with each question's options
       // shuffled too, so the answer key is not in the page.
@@ -313,6 +448,35 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     }
   }
 
+  // POST /api/exam/attempts/:id/beat {nonce, sig, pub, events}: the guard says it is still running.
+  // Every beat is signed with the extension key over a fresh nonce bound to this attempt, so a script
+  // without the extension cannot keep an attempt alive.
+  const beatMatch = path.match(/^\/attempts\/([0-9a-f-]{36})\/beat$/);
+  if (beatMatch && request.method === 'POST') {
+    if (!me) return json({ error: 'signed_out' }, 401);
+    const attemptId = beatMatch[1];
+    const attempt = await db.prepare('SELECT id, quiz_id, account_id, submitted, last_beat, flags FROM quiz_attempts WHERE id = ?')
+      .bind(attemptId).first<{ id: string; quiz_id: string; account_id: string; submitted: number | null; last_beat: number | null; flags: string | null }>();
+    if (!attempt) return json({ error: 'no_attempt' }, 404);
+    if (attempt.account_id !== me.id) return json({ error: 'not_yours' }, 403);
+    if (attempt.submitted) return json({ error: 'already_submitted' }, 409);
+    const b = await body();
+    const mode = gateMode === 'enforce' ? 'enforce' : gateMode === 'off' ? 'off' : 'warn';
+    const gate = mode === 'off' ? { ok: true, reason: '' } : await checkBeatSignature(db, me.id, attemptId, (b?.gate ?? null) as GateProof | null, now);
+    if (!gate.ok && mode === 'enforce') return json({ error: 'gate_required', reason: gate.reason }, 403);
+    const incoming = (b?.events ?? {}) as Record<string, unknown>;
+    const num = (v: unknown) => Math.min(Math.max(Math.floor(Number(v) || 0), 0), 999);
+    let flags: Record<string, unknown> = {};
+    try { flags = JSON.parse(attempt.flags ?? '{}') as Record<string, unknown>; } catch { flags = {}; }
+    const merge = (key: string) => { flags[key] = Math.max(Number(flags[key]) || 0, num(incoming[key])); };
+    for (const key of ['tab', 'fullscreen', 'copy', 'paste', 'devtools', 'blur']) merge(key);
+    if (!gate.ok) flags.unsigned = true;
+    if (incoming.devtools) flags.devtoolsOpen = true;
+    if (incoming.pasteBlocked) flags.pasteBlocked = true;
+    await db.prepare('UPDATE quiz_attempts SET last_beat = ?, flags = ? WHERE id = ?').bind(now, JSON.stringify(flags), attemptId).run();
+    return json({ ok: true, next: 15 });
+  }
+
   // POST /api/exam/attempts/:id/submit {answers: number[], events: {tab, fullscreen}}
   const attemptMatch = path.match(/^\/attempts\/([0-9a-f-]{36})\/submit$/);
   if (attemptMatch && request.method === 'POST') {
@@ -323,6 +487,14 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     if (!attempt) return json({ error: 'no_attempt' }, 404);
     if (attempt.account_id !== me.id) return json({ error: 'not_yours' }, 403);
     if (attempt.submitted) return json({ error: 'already_submitted', score: null }, 409);
+    // A paper whose guard stopped reporting is not accepted: the guard beats every 15 seconds, so a gap
+    // over 45 seconds means it was removed, disabled, or the page was taken over.
+    const beat = await db.prepare('SELECT last_beat FROM quiz_attempts WHERE id = ?').bind(attemptId).first<{ last_beat: number | null }>();
+    const lastBeat = beat?.last_beat ?? null;
+    if (gateMode === 'enforce' && lastBeat !== null && now - lastBeat > 45_000) {
+      await db.prepare('UPDATE quiz_attempts SET submitted = ?, score = 0, late = 1 WHERE id = ?').bind(now, attempt.id).run().catch(() => undefined);
+      return json({ error: 'heartbeat_lost' }, 409);
+    }
     const b = await body();
     const answers = Array.isArray(b?.answers) ? b.answers : [];
     const questions = approvedOnly(JSON.parse(attempt.questions) as Question[]);

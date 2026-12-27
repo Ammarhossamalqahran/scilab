@@ -8,6 +8,8 @@ import { specimenMedia } from '../data/specimenMedia';
 import { recordResult } from '../data/flashcards';
 import { LeaderboardBoard } from '../components/LeaderboardBoard';
 import { startTicket, submitScore, savedNick, saveNick, ensureSignedIn } from '../lib/leaderboardApi';
+import { GoogleButton } from '../components/GoogleButton';
+import { MsButton } from '../components/MsButton';
 
 // Survival: three lives, ten seconds per slide, no clock on the whole game. A wrong answer or a timeout costs a life.
 // Scoring matches the 60-second game (+10, streak bonus up to +10). The run ends at 3 lives lost or 60 right answers.
@@ -58,7 +60,7 @@ export function SurvivalPage() {
   const [fb, setFb] = useState<{ chosen: string; right: string } | null>(null);
   const ref = useRef({ score: 0, streak: 0, correct: 0, streakBest: 0, lives: LIVES });
   const ticketRef = useRef<string | null>(null);
-  const [nick, setNick] = useState(savedNick);
+  const [nick] = useState(savedNick);
   const [sub, setSub] = useState<'idle' | 'sending' | 'done' | 'taken' | 'badnick' | 'limited' | 'failed' | 'noticket'>('idle');
   const [rank, setRank] = useState<number | null>(null);
 
@@ -154,10 +156,12 @@ export function SurvivalPage() {
           <p>{ar ? `${correct} صح · أحسن نتيجة ${stats.best}` : `${correct} correct · personal best ${stats.best}`}</p>
           {score > 0 && sub !== 'done' && (
             <div className="chal-submit">
-              <input value={nick} maxLength={16} onChange={(e) => { setNick(e.target.value); if (sub !== 'sending') setSub('idle'); }} placeholder={ar ? 'اسمك (بيظهر في لوحة الشرف)' : 'Your name (shown on the leaderboard)'} />
-              <button className="button" onClick={submit} disabled={nick.trim().length < 2 || sub === 'sending'}>{ar ? 'سجّل في لوحة الشرف' : 'Post to leaderboard'}</button>
-              {nick.trim().length < 2 && <small className="chal-submit-hint">{ar ? 'اكتب اسمك فوق الأول، وبعدها الزر بيشتغل.' : 'Type your name above first, then this button works.'}</small>}
-              {sub === 'taken' && <small>{ar ? 'الاسم ده مأخوذ. جرب اسم تاني.' : 'That nickname is taken. Try another.'}</small>}
+              {nick.length >= 2 && <button className="button" onClick={submit} disabled={sub === 'sending'}>{ar ? 'سجّل في لوحة الشرف' : 'Post to leaderboard'}</button>}
+              {nick.length < 2 && <GoogleButton mode="signin" />}
+              {nick.length < 2 && <MsButton />}
+              {nick.length < 2 && <small className="chal-submit-hint">{ar ? 'سجّل دخول عشان نتيجتك تتحفظ في لوحة الشرف.' : 'Sign in so your score is saved to the leaderboard.'}</small>}
+              {nick.length >= 2 && <small className="chal-submit-hint">{ar ? `هتتسجل باسم ${nick} من حسابك، وتقدر تغيّره من البروفايل.` : `Posted as ${nick} from your account. You can change it from your profile.`}</small>}
+              {sub === 'taken' && <small>{ar ? 'الاسم ده مأخوذ. غيّره من البروفايل.' : 'That name is taken. Change it from your profile.'}</small>}
               {sub === 'badnick' && <small>{ar ? 'الاسم لازم 2 لـ 16 حرف أو رقم.' : 'Use 2 to 16 letters or numbers.'}</small>}
               {sub === 'limited' && <small>{ar ? 'حاولت كتير. جرب بعد شوية.' : 'Too many tries. Try again later.'}</small>}
               {sub === 'sending' && <small className="chal-ok">{ar ? 'بنسجل نتيجتك...' : 'Posting your score...'}</small>}

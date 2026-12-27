@@ -7,6 +7,8 @@ import { pickFresh } from '../lib/recentSeen';
 import { specimenMedia } from '../data/specimenMedia';
 import { LeaderboardBoard } from '../components/LeaderboardBoard';
 import { startTicket, submitScore, savedNick, saveNick, ensureSignedIn } from '../lib/leaderboardApi';
+import { GoogleButton } from '../components/GoogleButton';
+import { MsButton } from '../components/MsButton';
 import { recordResult } from '../data/flashcards';
 import { readStats, recordGame, badges, DOCTOR_SCORE, type Stats } from '../data/gameStats';
 import { BadgeEmblem } from '../components/BadgeEmblem';
@@ -50,7 +52,7 @@ export function ChallengePage() {
   const [feedback, setFeedback] = useState<{ chosen: string; right: string } | null>(null);
   const ref = useRef({ score: 0, streak: 0, best: 0, correct: 0 });
   const ticketRef = useRef<string | null>(null);
-  const [nick, setNick] = useState(savedNick);
+  const [nick] = useState(savedNick);
   const [submitState, setSubmitState] = useState<'idle' | 'sending' | 'done' | 'taken' | 'badnick' | 'limited' | 'failed' | 'noticket'>('idle');
   const [weekRank, setWeekRank] = useState<number | null>(null);
 
@@ -117,7 +119,7 @@ export function ChallengePage() {
     <div className="page page-challenge">
       <div className="eyebrow">{ar ? 'تحدي' : 'CHALLENGE'}</div>
       <h1 className="chal-title">{ar ? 'تحدي الـ 60 ثانية' : '60-second challenge'}</h1>
-      <p className="chal-lead">{ar ? `اعرف أكتر عدد عينات في دقيقة. أحسن نتيجة بتتحفظ على جهازك، وتقدر تسجلها في لوحة الشرف باسمك. الدكتور جاب ${DOCTOR_SCORE}.` : `Name as many specimens as you can in one minute. Your best stays on your device, and you can post it to the leaderboard with your name. The Doctor's score: ${DOCTOR_SCORE}.`}</p>
+      <p className="chal-lead">{ar ? `اعرف أكتر عدد عينات في دقيقة. أحسن نتيجة بتتحفظ على جهازك، وتقدر تسجلها في لوحة الشرف بحسابك. الدكتور جاب ${DOCTOR_SCORE}.` : `Name as many specimens as you can in one minute. Your best stays on your device, and you can post it to the leaderboard with your account. The Doctor's score: ${DOCTOR_SCORE}.`}</p>
 
       {phase === 'idle' && (
         <div className="chal-panel">
@@ -148,11 +150,13 @@ export function ChallengePage() {
           <p className="chal-taunt">{taunt}</p>
           {score > 0 && submitState !== 'done' && (
             <div className="chal-submit">
-              <input value={nick} maxLength={16} onChange={(e) => { setNick(e.target.value); if (submitState !== 'sending') setSubmitState('idle'); }} placeholder={ar ? 'اسمك (بيظهر في لوحة الشرف)' : 'Your name (shown on the leaderboard)'} aria-label={ar ? 'اسمك' : 'Your name'} />
-              <button className="button" onClick={submit} disabled={nick.trim().length < 2 || submitState === 'sending'}>{ar ? 'سجّل في لوحة الشرف' : 'Post to leaderboard'}</button>
-              {nick.trim().length < 2 && <small className="chal-submit-hint">{ar ? 'اكتب اسمك فوق الأول، وبعدها الزر بيشتغل.' : 'Type your name above first, then this button works.'}</small>}
-              {submitState === 'taken' && <small>{ar ? 'الاسم ده مأخوذ. جرب اسم تاني.' : 'That nickname is taken. Try another.'}</small>}
-              {submitState === 'badnick' && <small>{ar ? 'الاسم لازم 2 لـ 16 حرف أو رقم. تقدر تغيره هنا.' : 'Use 2 to 16 letters or numbers. You can change it here.'}</small>}
+              {nick.length >= 2 && <button className="button" onClick={submit} disabled={submitState === 'sending'}>{ar ? 'سجّل في لوحة الشرف' : 'Post to leaderboard'}</button>}
+              {nick.length < 2 && <GoogleButton mode="signin" />}
+              {nick.length < 2 && <MsButton />}
+              {nick.length < 2 && <small className="chal-submit-hint">{ar ? 'سجّل دخول عشان نتيجتك تتحفظ في لوحة الشرف.' : 'Sign in so your score is saved to the leaderboard.'}</small>}
+              {nick.length >= 2 && <small className="chal-submit-hint">{ar ? `هتتسجل باسم ${nick} من حسابك، وتقدر تغيّره من البروفايل.` : `Posted as ${nick} from your account. You can change it from your profile.`}</small>}
+              {submitState === 'taken' && <small>{ar ? 'الاسم ده مأخوذ. غيّره من البروفايل.' : 'That name is taken. Change it from your profile.'}</small>}
+              {submitState === 'badnick' && <small>{ar ? 'الاسم لازم 2 لـ 16 حرف أو رقم. غيّره من البروفايل.' : 'Use 2 to 16 letters or numbers. Change it from your profile.'}</small>}
               {submitState === 'limited' && <small>{ar ? 'حاولت كتير. جرب بعد شوية.' : 'Too many tries. Try again later.'}</small>}
               {submitState === 'sending' && <small className="chal-ok">{ar ? 'بنسجل نتيجتك...' : 'Posting your score...'}</small>}
               {submitState === 'noticket' && <small>{ar ? 'ماقدرناش نوصل للسيرفر عشان نسجل النتيجة (النتيجة محفوظة على جهازك). تأكد من النت وابدأ جولة جديدة.' : 'Could not reach the server to post this score (it is saved on your device). Check your connection and play another round.'}</small>}

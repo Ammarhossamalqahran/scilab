@@ -163,8 +163,8 @@ export function ProfileButton() {
                 </>
               ) : (
                 <>
-                  <p>{ar ? 'لسه ما سجلتش اسمك.' : 'You have not set a name yet.'}</p>
-                  <button type="button" className="button button-primary welcome-go" onClick={() => { setOpen(false); window.dispatchEvent(new Event('scilab-open-welcome')); }}>{ar ? 'سجّل اسمك' : 'Set your name'}</button>
+                  <p>{ar ? 'لسه ما سجلتش دخول.' : 'You are not signed in yet.'}</p>
+                  <button type="button" className="button button-primary welcome-go" onClick={() => { setOpen(false); window.dispatchEvent(new Event('scilab-open-welcome')); }}>{ar ? 'ادخل بحسابك' : 'Sign in'}</button>
                 </>
               )}
               {msg && <small>{msg}</small>}

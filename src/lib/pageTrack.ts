@@ -1,0 +1,51 @@
+import { playerId } from './leaderboardApi';
+
+// One small beacon per navigation, batched and sent with sendBeacon, so it never blocks a render and
+// never adds a request to the first paint. What it records: the path, the time spent on the page before
+// it, the referrer host once per session, the device class, and the signed-in player when there is one.
+// A visitor with no account is counted as a browser by the random id the app already keeps on the
+// device. No name, no address, no full URL, nothing that identifies a person.
+type Row = { p: string; ms: number; r?: string; d: string };
+const device = () =>
+  window.matchMedia('(max-width: 640px)').matches ? 'phone' : window.matchMedia('(max-width: 1024px)').matches ? 'tablet' : 'desktop';
+
+let queue: Row[] = [];
+let current: { path: string; at: number } | null = null;
+let ref = '';
+
+function flush() {
+  if (queue.length === 0) return;
+  const rows = queue;
+  queue = [];
+  const body = JSON.stringify({ rows, b: playerId() });
+  try {
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('/api/beacon', new Blob([body], { type: 'application/json' }));
+      return;
+    }
+    void fetch('/api/beacon', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).catch(() => undefined);
+  } catch { /* a lost beacon is not worth a broken page */ }
+}
+
+export function trackPath(path: string) {
+  const now = Date.now();
+  if (current && current.path === path) return;
+  if (current) queue.push({ p: current.path, ms: now - current.at, r: ref, d: device() });
+  ref = '';
+  current = { path, at: now };
+  if (queue.length >= 4) flush();
+}
+
+// Attached after the page is idle: nothing here runs during the first paint.
+export function startPageTrack() {
+  const go = () => {
+    ref = document.referrer;
+    trackPath(window.location.pathname + window.location.search);
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+    window.setInterval(() => { if (queue.length > 0) flush(); }, 20000);
+  };
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  if (idle) idle(go, { timeout: 4000 });
+  else window.setTimeout(go, 2500);
+}

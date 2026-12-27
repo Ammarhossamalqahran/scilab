@@ -179,9 +179,26 @@ export async function handleAdminVisits(request: Request, db: D1Database, adminK
     for (const d of days) { const t = at(d); run = prev && t - prev === DAY ? run + 1 : 1; if (run > best) best = run; prev = t; }
     const last = days[days.length - 1];
     const current = at(today) - at(last) <= DAY ? run : 0;
-    return { nick: nickOf.get(id) as string, days: days.length, current, best, last };
+    return { id, nick: nickOf.get(id) as string, days: days.length, current, best, last };
   }).sort((a, b) => b.current - a.current || b.best - a.best || b.days - a.days);
+  // Page tracking: what gets opened most, where people stop, and the last session of each named player.
+  const since = now - 30 * DAY;
+  const [topPages, exits, recent] = await Promise.all([
+    db.prepare('SELECT path, COUNT(*) AS views FROM page_views WHERE at >= ? GROUP BY path ORDER BY views DESC LIMIT 10').bind(since).all<{ path: string; views: number }>().catch(() => ({ results: [] })),
+    db.prepare('SELECT path, COUNT(*) AS stops FROM (SELECT browser, player, path, at, LAG(at) OVER (PARTITION BY COALESCE(player, browser) ORDER BY at) AS prev FROM page_views WHERE at >= ?) WHERE prev IS NULL OR at - prev > 1800000 GROUP BY path ORDER BY stops DESC LIMIT 6').bind(since).all<{ path: string; stops: number }>().catch(() => ({ results: [] })),
+    db.prepare('SELECT player, path, ms, at FROM page_views WHERE player IS NOT NULL AND at >= ? ORDER BY at DESC LIMIT 800').bind(since).all<{ player: string; path: string; ms: number; at: number }>().catch(() => ({ results: [] })),
+  ]);
+  // The last session of each player: their newest rows, walking back until a gap longer than 30 minutes.
+  const lastSession = new Map<string, { path: string; ms: number; at: number }[]>();
+  for (const r of recent.results ?? []) {
+    const list = lastSession.get(r.player);
+    if (!list) { lastSession.set(r.player, [{ path: r.path, ms: r.ms, at: r.at }]); continue; }
+    if (list[list.length - 1].at - r.at > 1800000) continue; // an older session: ignore
+    if (list.length < 8) list.push({ path: r.path, ms: r.ms, at: r.at });
+  }
+  const playerPages: Record<string, { path: string; ms: number }[]> = {};
+  for (const [id, list] of lastSession) playerPages[id] = list.reverse().map((x) => ({ path: x.path, ms: x.ms }));
   const series: { day: string; players: number }[] = [];
   for (let i = 13; i >= 0; i--) { const d = cairoDay(now - i * DAY); series.push({ day: d, players: perDay.get(d) ?? 0 }); }
-  return json({ today, todayPlayers: perDay.get(today) ?? 0, totalPlayers: perPlayer.size, withAccount: named.length, series, players: players.slice(0, 25) });
+  return json({ today, todayPlayers: perDay.get(today) ?? 0, totalPlayers: perPlayer.size, withAccount: named.length, series, players: players.slice(0, 25), topPages: topPages.results ?? [], exits: exits.results ?? [], playerPages });
 }

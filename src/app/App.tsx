@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactElement } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { ErrorScreen } from '../components/ErrorScreen';
 import { RouteTitle } from './RouteTitle';
+import { PageTracker } from './PageTracker';
 import { AppShell } from '../components/AppShell';
 import { HomePage } from '../pages/HomePage';
 
@@ -39,6 +40,7 @@ export function App() {
   return (
     <>
     <RouteTitle />
+      <PageTracker />
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />

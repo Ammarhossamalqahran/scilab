@@ -10,4 +10,7 @@ export interface D1Database { prepare(sql: string): D1PreparedStatement; batch(s
 export interface AiBinding { run(model: string, input: unknown): Promise<{ response?: string }> }
 export interface Env {
   // Extension gate for the exam: 'off', 'warn' (default) or 'enforce'. See worker/exam.ts.
-  EXAM_GATE?: string; DB?: D1Database; AI?: AiBinding; ADMIN_KEY?: string; GOOGLE_CLIENT_ID?: string; MS_CLIENT_ID?: string; MS_CLIENT_SECRET?: string; MS_TENANT?: string; MS_REDIRECT?: string; ASSETS: { fetch(request: Request): Promise<Response> } }
+  EXAM_GATE?: string;
+  // Cloudflare Turnstile secret. Unset means the check is off.
+  TURNSTILE_SECRET?: string;
+  TURNSTILE_SITE_KEY?: string; DB?: D1Database; AI?: AiBinding; ADMIN_KEY?: string; GOOGLE_CLIENT_ID?: string; MS_CLIENT_ID?: string; MS_CLIENT_SECRET?: string; MS_TENANT?: string; MS_REDIRECT?: string; ASSETS: { fetch(request: Request): Promise<Response> } }

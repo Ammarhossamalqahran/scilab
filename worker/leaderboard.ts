@@ -34,6 +34,9 @@ export function ensureSchema(db: D1Database): Promise<void> {
     db.prepare('CREATE TABLE IF NOT EXISTS scores (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id TEXT NOT NULL, score INTEGER NOT NULL, correct INTEGER NOT NULL, streak INTEGER NOT NULL, at INTEGER NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS scores_at ON scores (at)'),
     db.prepare('CREATE INDEX IF NOT EXISTS scores_player ON scores (player_id)'),
+    // The leaderboard reads one mode over one period, then groups by player: without this index D1 scans
+    // every score ever recorded and the request takes a second or two.
+    db.prepare('CREATE INDEX IF NOT EXISTS scores_mode_at ON scores (mode, at, player_id, score)'),
     db.prepare('CREATE TABLE IF NOT EXISTS games (id TEXT PRIMARY KEY, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0, ip TEXT NOT NULL)'),
   ]).then(async () => {
     for (const t of ['scores', 'games']) await db.prepare(`ALTER TABLE ${t} ADD COLUMN mode TEXT NOT NULL DEFAULT 'sprint60'`).run().then(() => undefined, () => undefined);
@@ -65,7 +68,7 @@ export async function handleLeaderboard(request: Request, db: D1Database, url: U
     const mode = asMode(url.searchParams.get('mode'));
     const since = period === 'week' ? now - 7 * 86400_000 : 0;
     const rows = await db.prepare(
-      "SELECT p.nick AS nick, p.avatar AS avatar, p.id AS id, p.owner AS owner, p.frame AS frame, MAX(s.score) AS score, (SELECT ph.pub FROM photos ph WHERE ph.player_id = p.id AND ph.status = 'approved') AS photo FROM scores s JOIN players p ON p.id = s.player_id WHERE s.at >= ? AND s.mode = ? GROUP BY s.player_id ORDER BY score DESC, MIN(s.at) ASC LIMIT 20",
+      "SELECT p.nick AS nick, p.avatar AS avatar, p.id AS id, p.owner AS owner, p.frame AS frame, MAX(s.score) AS score, MAX(CASE WHEN ph.status = 'approved' THEN ph.pub END) AS photo FROM scores s JOIN players p ON p.id = s.player_id LEFT JOIN photos ph ON ph.player_id = p.id WHERE s.at >= ? AND s.mode = ? GROUP BY s.player_id ORDER BY score DESC, MIN(s.at) ASC LIMIT 20",
     ).bind(since, mode).all<{ id: string; nick: string; avatar: string | null; owner: number | null; frame: string | null; score: number; photo: string | null }>();
     await shownFrames(db, rows.results);
     return json({ period, mode, entries: rows.results.map(({ id: _id, ...e }) => e) }, 200, { 'cache-control': 'public, max-age=30' });

@@ -45,6 +45,7 @@ export function WelcomeName() {
           <GoogleButton mode="welcome" />
           <MsButton />
           <small className="welcome-gnote">{ar ? 'بنحفظ إيميل حسابك واسمك مع حسابك عشان نتايجك وتقدمك يفضلوا معاك على أي جهاز. مابناخدش صورتك، وتقدر تغيّر الاسم بعدين من البروفايل.' : 'We keep your account email and name with your account so your scores and progress follow you to any device. We do not take your photo, and you can change the name later from your profile.'}</small>
+          <p className="welcome-privacy"><a href="/privacy">{ar ? 'بنحفظ إيه عنك؟' : 'What we keep about you'}</a></p>
           <button type="button" className="welcome-skip" onClick={skip}>{ar ? 'تخطّى' : 'Skip'}</button>
         </div>
       </div>

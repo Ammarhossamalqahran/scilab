@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
+import { diagrams } from '../data/diagramData';
 import { startGoogle } from '../lib/google';
 import { getAdminSession, clearAdminSession, alertState, enableAdminAlerts, disableAdminAlerts, type AlertState } from '../lib/adminSession';
 
@@ -140,6 +141,7 @@ export function AdminPage() {
 
   return (
     <section className="admin-page">
+      <OwnerReviewNote ar={ar} />
       <h1>{ar ? 'لوحة المالك' : 'Owner view'}</h1>
       {actErr && <p className="admin-error" role="alert">{actErr}</p>}
       {!data && (
@@ -269,5 +271,19 @@ export function AdminPage() {
         </>
       )}
     </section>
+  );
+}
+
+
+// The "needs review" state of a diagram is real, but it is the owner's business, not the student's: the
+// tag is gone from the study page and this line is where the fact lives now.
+function OwnerReviewNote({ ar }: { ar: boolean }) {
+  const pending = diagrams.filter((d) => d.needsReview);
+  if (pending.length === 0) return null;
+  return (
+    <p className="admin-note" role="note">
+      {ar ? `${pending.length} رسمة لسه محتاجة مراجعة متخصص: ` : `${pending.length} diagrams still need a specialist review: `}
+      <span dir="ltr">{pending.slice(0, 8).map((d) => d.id).join(', ')}{pending.length > 8 ? ' …' : ''}</span>
+    </p>
   );
 }

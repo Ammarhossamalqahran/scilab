@@ -70,7 +70,7 @@ function ExamMicroscope({ imageSrc, locale, pan, onPan }: { imageSrc?: string; l
 function ProgressPanel({ progress, lang, onReset }: { progress: Progress; lang: 'en' | 'ar'; onReset: () => void }) {
   const ar = lang === 'ar';
   const sum = totals(progress);
-  if (!sum.attempts) return <div className="exam-progress"><p>{signedIn() ? (ar ? 'تقدمك هيظهر هنا بعد أول إجابة. بيتحفظ على جهازك وعلى حسابك في مجهرك، فبيرجع لو غيّرت الجهاز.' : 'Your progress shows here after your first answer. It is saved on this device and on your account, so it comes back on a new device.') : (ar ? 'تقدمك هيظهر هنا بعد أول إجابة. بيتحفظ على جهازك بس. سجّل بجوجل من البروفايل لو عايزه يرجع على جهاز تاني.' : 'Your progress shows here after your first answer. It is saved on this device only. Sign in with Google from your profile if you want it on another device.')}</p></div>;
+  if (!sum.attempts) return <div className="exam-progress"><p>{signedIn() ? (ar ? 'تقدمك هيظهر هنا بعد أول إجابة. بيتحفظ على جهازك وعلى حسابك في مجهرك، فبيرجع لو غيّرت الجهاز.' : 'Your progress shows here after your first answer. It is saved on this device and on your account, so it comes back on a new device.') : (ar ? 'تقدمك هيظهر هنا بعد أول إجابة. بيتحفظ على الجهاز ده، ولما تسجّل دخول بيتحفظ على حسابك كمان فيرجع معاك على أي جهاز.' : 'Your progress shows here after your first answer. It is saved on this device, and once you sign in it is saved to your account too, so it follows you to another device.')}</p></div>;
   const pct = Math.round((sum.right / sum.attempts) * 100);
   const weak = weakPoints(progress);
   return (

@@ -30,7 +30,9 @@ export function cleanOpinion(v: unknown): string | null {
   return t;
 }
 
-export async function handleOpinion(request: Request, db: D1Database, url: URL, now = Date.now()): Promise<Response> {
+import { turnstileOk } from './turnstile';
+
+export async function handleOpinion(request: Request, db: D1Database, url: URL, now = Date.now(), turnstileSecret?: string): Promise<Response> {
   await ensureSchema(db);
   await ensurePhotoSchema(db);
   await ensureOpinionSchema(db);

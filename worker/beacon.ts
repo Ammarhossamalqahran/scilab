@@ -1,5 +1,6 @@
 import type { D1Database } from './types';
 import { sessionPlayer, PLAYER_RE } from './session';
+import { ipHash } from './leaderboard';
 
 // Page-level tracking, kept as small and as anonymous as it can be.
 // One row per page a visitor leaves: the path, how long they stayed on it, which page they came from
@@ -42,6 +43,14 @@ export async function handleBeacon(request: Request, db: D1Database, now = Date.
   const incoming = Array.isArray(body?.rows) ? body.rows.slice(0, MAX_ROWS) : [];
   if (incoming.length === 0) return json({ ok: true, saved: 0 });
   await ensureBeaconSchema(db);
+  // A stranger can post here, so it is capped per address: a real browser sends one batch per page,
+  // and this leaves room for a heavy session while stopping a loop from filling the table.
+  const ip = await ipHash(request);
+  await db.prepare('CREATE TABLE IF NOT EXISTS beacon_rl (ip TEXT NOT NULL, at INTEGER NOT NULL)').run().catch(() => undefined);
+  const hits = await db.prepare('SELECT COUNT(*) AS n FROM beacon_rl WHERE ip = ? AND at > ?').bind(ip, now - 3600_000).first<{ n: number }>().catch(() => null);
+  if ((hits?.n ?? 0) >= 600) return json({ error: 'rate_limited' }, 429);
+  await db.prepare('INSERT INTO beacon_rl (ip, at) VALUES (?, ?)').bind(ip, now).run().catch(() => undefined);
+  await db.prepare('DELETE FROM beacon_rl WHERE at < ?').bind(now - 86400_000).run().catch(() => undefined);
   const player = await sessionPlayer(request, db, now).catch(() => null);
   const browser = typeof body?.b === 'string' && PLAYER_RE.test(body.b) ? body.b : null;
   const statements = [];

@@ -150,7 +150,7 @@ export function HomePage() {
 
       <StudentOpinions />
 
-      <footer className="page-footer"><span>{isArabic ? 'كلية العلوم · عملي الأحياء' : 'Faculty of Science · Biology practical'}</span><span>{isArabic ? 'صور مجهرية تعليمية' : 'Photomicrographs for teaching'}</span></footer>
+      <footer className="page-footer"><span>{isArabic ? 'كلية العلوم · عملي الأحياء' : 'Faculty of Science · Biology practical'}</span><span>{isArabic ? 'صور مجهرية تعليمية' : 'Photomicrographs for teaching'}</span><span><Link to="/privacy">{isArabic ? 'الخصوصية: بنحفظ إيه عنك' : 'Privacy: what we keep'}</Link></span></footer>
     </div>
   );
 }

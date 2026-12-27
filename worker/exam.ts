@@ -509,7 +509,7 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     const awayMs = (prev?.away_ms ?? 0) + away;
     const answers = Array.isArray(b?.answers) ? (b?.answers as unknown[]).slice(0, 500) : null;
     const merge = (key: string) => { flags[key] = Math.max(Number(flags[key]) || 0, num(incoming[key])); };
-    for (const key of ['tab', 'fullscreen', 'copy', 'paste', 'devtools', 'blur']) merge(key);
+    for (const key of ['tab', 'fullscreen', 'copy', 'paste', 'devtools', 'blur', 'print', 'download', 'screen']) merge(key);
     if (!gate.ok) flags.unsigned = true;
     if (incoming.devtools) flags.devtoolsOpen = true;
     if (incoming.pasteBlocked) flags.pasteBlocked = true;

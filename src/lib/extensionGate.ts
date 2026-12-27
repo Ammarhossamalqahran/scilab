@@ -5,7 +5,7 @@
 // marker with no answer means an old build of the extension, which counts as missing. Changing the
 // extension id or the message channel happens here only.
 export const EXTENSION_ID = 'mijharak-exam-guard';
-export const EXTENSION_VERSION = '1.1.0';
+export const EXTENSION_VERSION = '1.2.0';
 // Where the install button sends a student. The extension is shipped as a folder in the repo for now, so
 // this is that folder; swap it for the Chrome Web Store listing the day it is published, here only.
 export const EXTENSION_INSTALL_URL = 'https://github.com/Ammarhossamalqahran/scilab/tree/main/extension';
@@ -102,4 +102,17 @@ export async function webrtcAddresses(timeoutMs = 2500): Promise<string[]> {
     window.postMessage({ channel: CHANNEL, type: 'net', nonce }, window.location.origin);
     window.setTimeout(() => { if (!settled) { window.removeEventListener('message', onMessage); resolve([]); } }, timeoutMs);
   });
+}
+
+// Events the extension reports on its own (a cancelled download): the page counts them and they ride the
+// next heartbeat. Returns a stop function.
+export function onExtensionEvent(handler: (kind: string) => void): () => void {
+  const listener = (event: MessageEvent) => {
+    if (event.source !== window) return;
+    const data = event.data as { channel?: string; type?: string; kind?: string } | null;
+    if (!data || data.channel !== CHANNEL || data.type !== 'event' || typeof data.kind !== 'string') return;
+    handler(data.kind);
+  };
+  window.addEventListener('message', listener);
+  return () => window.removeEventListener('message', listener);
 }

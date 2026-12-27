@@ -67,6 +67,15 @@ export function ensureExamSchema(db: D1Database): Promise<void> {
     // The guard's paper trail on one attempt: the last signed heartbeat and the flags it reported.
     await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN last_beat INTEGER').run().then(() => undefined, () => undefined);
     await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN flags TEXT').run().then(() => undefined, () => undefined);
+    // Away time, the answers as of the last beat, and the network the attempt came from: the budget that
+    // closes a paper, what the student had written when it closed, and the collusion grouping.
+    await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN away_ms INTEGER').run().then(() => undefined, () => undefined);
+    await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN answers TEXT').run().then(() => undefined, () => undefined);
+    await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN closed TEXT').run().then(() => undefined, () => undefined);
+    await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN ip TEXT').run().then(() => undefined, () => undefined);
+    await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN asn INTEGER').run().then(() => undefined, () => undefined);
+    // How long a student may be away from the paper before it closes. The doctor sees it on the results.
+    await db.prepare('ALTER TABLE quizzes ADD COLUMN away_limit INTEGER').run().then(() => undefined, () => undefined);
   }).catch((e) => { ready = null; throw e; });
   return ready;
 }
@@ -303,8 +312,8 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
   const quizMatch = path.match(/^\/quizzes\/([0-9a-f-]{36})(\/[a-z]+(?:\/\d+\/[a-z]+)?)?$/);
   if (quizMatch) {
     const [, quizId, action = ''] = quizMatch;
-    const quiz = await db.prepare('SELECT id, doctor_id, title, pw, questions, rounds, open, created, seconds, status FROM quizzes WHERE id = ?')
-      .bind(quizId).first<{ id: string; doctor_id: string; title: string; pw: string; questions: string; rounds: number; open: number; created: number; seconds: number; status: string }>();
+    const quiz = await db.prepare('SELECT id, doctor_id, title, pw, questions, rounds, open, created, seconds, status, away_limit FROM quizzes WHERE id = ?')
+      .bind(quizId).first<{ id: string; doctor_id: string; title: string; pw: string; questions: string; rounds: number; open: number; created: number; seconds: number; status: string; away_limit: number | null }>();
     if (!quiz) return json({ error: 'no_quiz' }, 404);
 
     const owns = () => me && me.role === 'doctor' && me.id === quiz.doctor_id;
@@ -389,10 +398,30 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     if (action === '/results' && request.method === 'GET') {
       if (!me) return json({ error: 'signed_out' }, 401);
       if (me.role !== 'doctor' || me.id !== quiz.doctor_id) return json({ error: 'not_yours' }, 403);
-      const rows = await db.prepare('SELECT a.id, a.round, a.started, a.submitted, a.score, a.total, a.events, a.late, a.flags, p.email FROM quiz_attempts a LEFT JOIN players p ON p.id = a.account_id WHERE a.quiz_id = ? AND a.submitted IS NOT NULL ORDER BY a.submitted DESC')
-        .bind(quiz.id).all<{ id: string; round: number; started: number; submitted: number; score: number; total: number; events: string | null; late: number | null; flags: string | null; email: string }>();
+      const rows = await db.prepare('SELECT a.id, a.round, a.started, a.submitted, a.score, a.total, a.events, a.late, a.flags, a.away_ms, a.closed, a.ip, a.asn, p.email FROM quiz_attempts a LEFT JOIN players p ON p.id = a.account_id WHERE a.quiz_id = ? AND a.submitted IS NOT NULL ORDER BY a.submitted DESC')
+        .bind(quiz.id).all<{ id: string; round: number; started: number; submitted: number; score: number; total: number; events: string | null; late: number | null; flags: string | null; away_ms: number | null; closed: string | null; ip: string | null; asn: number | null; email: string }>();
+      // Same network, overlapping time: two students on one /24 behind one ASN within an hour of each
+      // other. A flag for the doctor to look at, never an automatic failure: campus wifi and phone
+      // networks put strangers on the same address every day.
+      const groupKey = (r: { ip: string | null; asn: number | null }) => {
+        const ip = (r.ip ?? '').split('.');
+        if (ip.length !== 4) return '';
+        return `${r.asn ?? 0}|${ip[0]}.${ip[1]}.${ip[2]}`;
+      };
+      const groups = new Map<string, typeof rows.results>();
+      for (const r of rows.results) {
+        const k = groupKey(r);
+        if (!k) continue;
+        groups.set(k, [...(groups.get(k) ?? []), r]);
+      }
+      const shared = new Set<string>();
+      for (const list of groups.values()) {
+        for (const a of list) for (const b of list) {
+          if (a.id !== b.id && Math.abs((a.submitted ?? 0) - (b.submitted ?? 0)) < 3600_000) { shared.add(a.id); shared.add(b.id); }
+        }
+      }
       return json({
-        quiz: { id: quiz.id, title: quiz.title, count: (JSON.parse(quiz.questions) as Question[]).length, round: quiz.rounds, open: !!quiz.open, seconds: quiz.seconds ?? 900 },
+        quiz: { id: quiz.id, title: quiz.title, count: (JSON.parse(quiz.questions) as Question[]).length, round: quiz.rounds, open: !!quiz.open, seconds: quiz.seconds ?? 900, awayLimit: quiz.away_limit ?? 20 },
         results: rows.results.map((r) => {
           const ev = r.events ? (JSON.parse(r.events) as { tab?: number; fullscreen?: number }) : {};
           let fl: Record<string, unknown> = {};
@@ -402,6 +431,8 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
             email: r.email, score: r.score, total: r.total, submitted: r.submitted, round: r.round,
             tabSwitches: Math.max(ev.tab ?? 0, n(fl.tab)), fullscreenExits: Math.max(ev.fullscreen ?? 0, n(fl.fullscreen)),
             copyAttempts: n(fl.copy), pasteAttempts: n(fl.paste), devtoolsOpen: !!fl.devtoolsOpen, pasteBlocked: !!fl.pasteBlocked,
+            printAttempts: n(fl.print), downloadAttempts: n(fl.download), secondScreen: n(fl.screen) > 0,
+            awaySeconds: Math.round((r.away_ms ?? 0) / 1000), closed: r.closed ?? '', sameNetwork: shared.has(r.id),
             late: !!r.late,
           };
         }),
@@ -430,8 +461,9 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
       if (existing?.submitted) return json({ error: 'already_taken', score: existing.score, total: existing.total }, 409);
       const id = existing?.id ?? crypto.randomUUID();
       if (!existing) {
-        await db.prepare('INSERT INTO quiz_attempts (id, quiz_id, round, account_id, started, total, last_beat, flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-          .bind(id, quiz.id, quiz.rounds, me.id, now, (JSON.parse(quiz.questions) as Question[]).length, now, JSON.stringify({ net: net.flags })).run();
+        const cf = ((request as Request & { cf?: { asn?: number } }).cf ?? {}) as { asn?: number };
+        await db.prepare('INSERT INTO quiz_attempts (id, quiz_id, round, account_id, started, total, last_beat, flags, away_ms, ip, asn) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)')
+          .bind(id, quiz.id, quiz.rounds, me.id, now, (JSON.parse(quiz.questions) as Question[]).length, now, JSON.stringify({ net: net.flags }), request.headers.get('cf-connecting-ip') ?? '', cf.asn ?? 0).run();
       } else {
         await db.prepare('UPDATE quiz_attempts SET last_beat = ? WHERE id = ?').bind(now, id).run();
       }
@@ -468,13 +500,25 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     const num = (v: unknown) => Math.min(Math.max(Math.floor(Number(v) || 0), 0), 999);
     let flags: Record<string, unknown> = {};
     try { flags = JSON.parse(attempt.flags ?? '{}') as Record<string, unknown>; } catch { flags = {}; }
+    // Away time: how long the paper sat unattended between two beats. The page reports the gap it saw;
+    // the server also takes its own gap so a page that hides the time cannot shorten it.
+    const prev = await db.prepare('SELECT last_beat, away_ms FROM quiz_attempts WHERE id = ?').bind(attemptId).first<{ last_beat: number | null; away_ms: number | null }>();
+    const sinceBeat = prev?.last_beat ? Math.max(0, Math.min(now - prev.last_beat, 120_000)) : 0;
+    const reportedAway = Math.min(Math.max(Math.floor(Number(incoming.awayMs) || 0), 0), 120_000);
+    const away = Math.max(sinceBeat, reportedAway);
+    const awayMs = (prev?.away_ms ?? 0) + away;
+    const answers = Array.isArray(b?.answers) ? (b?.answers as unknown[]).slice(0, 500) : null;
     const merge = (key: string) => { flags[key] = Math.max(Number(flags[key]) || 0, num(incoming[key])); };
     for (const key of ['tab', 'fullscreen', 'copy', 'paste', 'devtools', 'blur']) merge(key);
     if (!gate.ok) flags.unsigned = true;
     if (incoming.devtools) flags.devtoolsOpen = true;
     if (incoming.pasteBlocked) flags.pasteBlocked = true;
-    await db.prepare('UPDATE quiz_attempts SET last_beat = ?, flags = ? WHERE id = ?').bind(now, JSON.stringify(flags), attemptId).run();
-    return json({ ok: true, next: 15 });
+    // The budget closes the paper: the answers as of this beat are kept, and the doctor sees why.
+    const limit = ((await db.prepare('SELECT away_limit FROM quizzes WHERE id = ?').bind(attempt.quiz_id).first<{ away_limit: number | null }>())?.away_limit ?? 20) * 1000;
+    const overBudget = mode === 'enforce' && limit > 0 && awayMs > limit;
+    await db.prepare('UPDATE quiz_attempts SET last_beat = ?, flags = ?, away_ms = ?, answers = ?, submitted = CASE WHEN ? THEN ? ELSE submitted END, score = CASE WHEN ? THEN 0 ELSE score END, closed = CASE WHEN ? THEN ? ELSE closed END WHERE id = ?')
+      .bind(now, JSON.stringify(flags), awayMs, answers ? JSON.stringify(answers) : null, overBudget ? 1 : 0, now, overBudget ? 1 : 0, overBudget ? 1 : 0, overBudget ? 'away_budget' : null, attemptId).run();
+    return json({ ok: true, next: 15, awayMs, limit, closed: overBudget ? 'away_budget' : null });
   }
 
   // POST /api/exam/attempts/:id/submit {answers: number[], events: {tab, fullscreen}}

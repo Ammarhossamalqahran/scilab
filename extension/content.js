@@ -9,6 +9,13 @@
 // bound to the session and the quiz on the server.
 const CHANNEL = 'mijharak-exam-extension';
 const VERSION = chrome.runtime.getManifest().version;
+
+// The background cancels downloads; it tells us so the page can put it on the paper's record.
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg && msg.mijharak === 'download-blocked') {
+    window.postMessage({ channel: 'mijharak-exam-extension', type: 'event', kind: 'download' }, window.location.origin);
+  }
+});
 const KEY_STORE = 'mijharak-exam-key';
 
 document.documentElement.setAttribute('data-mijharak-ext', VERSION);

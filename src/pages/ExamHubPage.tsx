@@ -4,7 +4,7 @@ import { examApi, type Account, type Question, type QuizCard, type QuizFull, typ
 import { GoogleButton } from '../components/GoogleButton';
 import { MsButton } from '../components/MsButton';
 import { signOutDevice } from '../lib/google';
-import { checkExtension, waitForExtension, signChallenge, webrtcAddresses, EXTENSION_INSTALL_URL, type GateState } from '../lib/extensionGate';
+import { checkExtension, waitForExtension, signChallenge, webrtcAddresses, onExtensionEvent, EXTENSION_INSTALL_URL, type GateState } from '../lib/extensionGate';
 import { slideChoices } from '../lib/examQuestions';
 import { specimenMedia } from '../data/specimenMedia';
 import { buildXlsx, downloadBlob } from '../lib/xlsx';
@@ -77,7 +77,9 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
   const [gateReady, setGateReady] = useState(false);
   const [paper, setPaper] = useState<{ attempt: string; title: string; seconds: number; questions: Question[] } | null>(null);
   const [lost, setLost] = useState(false);
+  const answersRef = useRef<(string | null)[]>([]);
   const [answers, setAnswers] = useState<(string | null)[]>([]);
+  useEffect(() => { answersRef.current = answers; }, [answers]);
   const [index, setIndex] = useState(0);
   const [left, setLeft] = useState(0);
   const [done, setDone] = useState<{ score: number; total: number } | null>(null);
@@ -133,8 +135,25 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
   useEffect(() => {
     if (!paper) return;
     let stopped = false;
-    const guard = { copy: 0, paste: 0, devtools: 0, blur: 0, devtoolsOpen: false, pasteBlocked: false };
-    const onCopy = (e: Event) => { guard.copy += 1; e.preventDefault(); };
+    const guard = { copy: 0, paste: 0, devtools: 0, blur: 0, print: 0, download: 0, screen: 0, devtoolsOpen: false, pasteBlocked: false };
+    const bump = (key: 'copy' | 'paste' | 'devtools' | 'blur' | 'print' | 'download' | 'screen') => { guard[key] += 1; };
+    const onCopy = (e: Event) => { bump('copy'); e.preventDefault(); };
+    // Printing is blocked and counted: Ctrl+P, the browser menu's print, and window.print all land here.
+    const onPrintKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); bump('print'); }
+    };
+    const onBeforePrint = () => { bump('print'); };
+    const onScreen = async () => {
+      try {
+        const anyWin = window as Window & { getScreenDetails?: () => Promise<{ screens: unknown[] }> };
+        if (anyWin.getScreenDetails) {
+          const details = await anyWin.getScreenDetails();
+          if (details.screens.length > 1) bump('screen');
+        } else if (window.screen && (window.screen as Screen & { isExtended?: boolean }).isExtended) {
+          bump('screen');
+        }
+      } catch { /* permission refused is not proof of a second screen */ }
+    };
     const onPaste = (e: Event) => { guard.paste += 1; guard.pasteBlocked = true; e.preventDefault(); };
     const onBlur = () => { guard.blur += 1; };
     // DevTools heuristics: a debugger statement pauses only when a debugger is attached, and a wide
@@ -147,6 +166,12 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
       const gap = Math.abs(window.outerWidth - window.innerWidth) > 160 || Math.abs(window.outerHeight - window.innerHeight) > 160;
       if (paused > 120 || gap) { guard.devtools += 1; guard.devtoolsOpen = true; }
     };
+    const stopEvents = onExtensionEvent((kind) => { if (kind === 'download') bump('download'); });
+    const realPrint = window.print;
+    window.print = () => { bump('print'); };
+    document.addEventListener('keydown', onPrintKey, true);
+    window.addEventListener('beforeprint', onBeforePrint);
+    void onScreen();
     document.addEventListener('copy', onCopy, true);
     document.addEventListener('cut', onCopy, true);
     document.addEventListener('paste', onPaste, true);
@@ -155,10 +180,12 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
     const beat = async () => {
       if (stopped) return;
       probe();
+      void onScreen();
       const proof = await signChallenge('', 2000, paper.attempt);
       if (stopped) return;
       try {
-        await examApi.beat(paper.attempt, proof, { ...guard, ...events.current });
+        const res = await examApi.beat(paper.attempt, proof, { ...guard, ...events.current }, answersRef.current);
+        if (res && res.closed) { stopped = true; setLost(true); setErr(ar ? 'الورقة اتقفلت: كنت بعيد عنها أكتر من المسموح.' : 'Your paper was closed: you were away from it longer than allowed.'); }
       } catch (e) {
         const code = (e as { code?: string }).code ?? '';
         if (code === 'gate_required' || code === 'heartbeat_lost' || code === 'already_submitted') {
@@ -174,6 +201,10 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
     void beat();
     return () => {
       stopped = true;
+      stopEvents();
+      window.print = realPrint;
+      document.removeEventListener('keydown', onPrintKey, true);
+      window.removeEventListener('beforeprint', onBeforePrint);
       window.clearInterval(timer);
       document.removeEventListener('copy', onCopy, true);
       document.removeEventListener('cut', onCopy, true);
@@ -215,6 +246,14 @@ function StudentRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Ac
   async function begin(quiz: QuizCard) {
     setBusy(true);
     try {
+      // A fresh session for the exam: the origin's caches are dropped so nothing stale answers for the app.
+      try {
+        if ('caches' in window) {
+          const names = await caches.keys();
+          await Promise.all(names.map((n) => caches.delete(n)));
+        }
+        window.sessionStorage.clear();
+      } catch { /* nothing to clear */ }
       const [proof, webrtc] = await Promise.all([signChallenge(quiz.id), webrtcAddresses()]);
       const client = { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '', lang: navigator.language || '', webrtc };
       const res = await examApi.start(quiz.id, code, proof, client);
@@ -365,6 +404,11 @@ function noteFor(row: ResultRow, ar: boolean): string {
   if (row.devtoolsOpen) bits.push(ar ? 'أدوات المطوّر اتفتحت' : 'devtools opened');
   if (row.copyAttempts) bits.push(ar ? `حاول ينسخ ${row.copyAttempts} مرة` : `copy tried ${row.copyAttempts}×`);
   if (row.pasteAttempts) bits.push(ar ? `حاول يلزق ${row.pasteAttempts} مرة` : `paste tried ${row.pasteAttempts}×`);
+  if (row.printAttempts) bits.push(ar ? `حاول يطبع ${row.printAttempts} مرة` : `print tried ${row.printAttempts}×`);
+  if (row.downloadAttempts) bits.push(ar ? `حاول ينزّل ملف ${row.downloadAttempts} مرة` : `download tried ${row.downloadAttempts}×`);
+  if (row.secondScreen) bits.push(ar ? 'شاشة تانية موصولة' : 'second screen');
+  if (row.sameNetwork) bits.push(ar ? 'على نفس الشبكة مع طالب تاني' : 'same network as another student');
+  if (row.closed) bits.push(ar ? `الورقة اتقفلت (${row.closed === 'away_budget' ? 'بعد عن الورقة' : row.closed})` : `paper closed (${row.closed === 'away_budget' ? 'away too long' : row.closed})`);
   if (row.late) bits.push(ar ? 'سلّم بعد الوقت' : 'handed in late');
   return bits.length ? bits.join(' · ') : (ar ? 'مفيش ملاحظات' : 'nothing to note');
 }
@@ -410,9 +454,13 @@ function DoctorRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Acc
       [ar ? 'الإيميل' : 'Email', ar ? 'الدرجة' : 'Score', ar ? 'من' : 'Out of', ar ? 'ملاحظة' : 'Note',
         ar ? 'خرج من التاب' : 'Tab switches', ar ? 'خرج من الشاشة' : 'Fullscreen exits',
         ar ? 'أدوات المطوّر' : 'DevTools', ar ? 'نسخ' : 'Copy tries', ar ? 'لزق' : 'Paste tries',
+        ar ? 'طباعة' : 'Print tries', ar ? 'تنزيل' : 'Download tries', ar ? 'شاشة تانية' : 'Second screen',
+        ar ? 'ثواني بره الورقة' : 'Away seconds', ar ? 'نفس الشبكة' : 'Same network', ar ? 'اتقفلت' : 'Closed',
         ar ? 'وقت التسليم' : 'Handed in'],
       ...rows.map((r) => [r.email, r.score, r.total, noteFor(r, ar), r.tabSwitches, r.fullscreenExits,
         r.devtoolsOpen ? (ar ? 'اتفتحت' : 'opened') : '', r.copyAttempts ?? 0, r.pasteAttempts ?? 0,
+        r.printAttempts ?? 0, r.downloadAttempts ?? 0, r.secondScreen ? (ar ? 'أيوه' : 'yes') : '',
+        r.awaySeconds ?? 0, r.sameNetwork ? (ar ? 'أيوه' : 'yes') : '', r.closed ?? '',
         new Date(r.submitted).toISOString().slice(0, 16).replace('T', ' ')]),
     ];
     downloadBlob(buildXlsx(quiz.title.slice(0, 28) || 'results', sheet), `${(quiz.title || 'quiz').replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 40) || 'quiz'}-results.xlsx`);
@@ -469,6 +517,7 @@ function DoctorRoom({ account, quizzes, refresh, onSignOut, ar }: { account: Acc
         <section className="exam-card">
           <div className="exam-card-head">
             <b>{results.quiz.title}</b>
+            <span className="exam-hint">{ar ? `الورقة بتقفل لو الطالب بعد ${results.quiz.awayLimit ?? 20} ثانية.` : `A paper closes if the student is away ${results.quiz.awayLimit ?? 20} seconds.`}</span>
             <button type="button" className="link-button" onClick={() => setResults(null)}>{ar ? 'اقفل' : 'Close'}</button>
           </div>
           {results.rows.length === 0 ? <p className="study-empty">{ar ? 'مفيش تسليمات لسه.' : 'No submissions yet.'}</p> : (

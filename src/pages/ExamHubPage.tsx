@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
-import { examApi, getExamToken, setExamToken, type Account, type Question, type QuizCard, type QuizFull, type ResultRow } from '../lib/examApi';
+import { examApi, type Account, type Question, type QuizCard, type QuizFull, type ResultRow } from '../lib/examApi';
+import { GoogleButton } from '../components/GoogleButton';
+import { signOutDevice } from '../lib/google';
 import { checkExtension, waitForExtension, EXTENSION_INSTALL_URL, type GateState } from '../lib/extensionGate';
 import { slideChoices } from '../lib/examQuestions';
 import { specimenMedia } from '../data/specimenMedia';
@@ -14,11 +16,7 @@ export function ExamHubPage() {
   const ar = locale === 'ar';
   const [account, setAccount] = useState<Account | null>(null);
   const [checking, setChecking] = useState(true);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [mode, setMode] = useState<'login' | 'register'>('register');
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [msg] = useState('');
   const [quizzes, setQuizzes] = useState<QuizCard[]>([]);
 
   const refresh = useCallback(async () => {
@@ -27,38 +25,16 @@ export function ExamHubPage() {
   }, []);
 
   useEffect(() => {
-    if (!getExamToken()) { setChecking(false); return; }
+    // The site session is the exam identity: if there is one, the exam room knows who this is.
     examApi.me()
       .then(async ({ account: me }) => { setAccount(me); await refresh(); })
-      .catch(() => setExamToken(null))
+      .catch(() => setAccount(null))
       .finally(() => setChecking(false));
   }, [refresh]);
 
-  async function signIn(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true); setMsg('');
-    try {
-      const res = mode === 'register' ? await examApi.register(email, password) : await examApi.login(email, password);
-      setExamToken(res.token);
-      setAccount(res.account);
-      setPassword('');
-      await refresh();
-    } catch (err) {
-      const code = (err as { code?: string }).code ?? '';
-      setMsg(
-        code === 'email_taken' ? (ar ? 'الإيميل ده متسجل قبل كده. جرّب تدخل.' : 'That email is already registered. Try signing in.')
-          : code === 'bad_login' ? (ar ? 'الإيميل أو الباسورد غلط.' : 'Wrong email or password.')
-            : code === 'short_password' ? (ar ? 'الباسورد لازم ٨ حروف على الأقل.' : 'The password needs at least 8 characters.')
-              : code === 'bad_email' ? (ar ? 'اكتب إيميل صحيح.' : 'Enter a valid email.')
-                : code === 'rate_limited' ? (ar ? 'محاولات كتير. استنى شوية.' : 'Too many tries. Wait a moment.')
-                  : (ar ? 'مفيش اتصال. جرّب تاني.' : 'No connection. Try again.'),
-      );
-    } finally { setBusy(false); }
-  }
-
   async function signOut() {
-    await examApi.logout().catch(() => undefined);
-    setExamToken(null); setAccount(null); setQuizzes([]);
+    // There is no separate exam session any more: signing out here signs the site out.
+    await signOutDevice();
   }
 
   if (checking) return <div className="page"><p className="study-empty">{ar ? 'بنجهز الامتحانات…' : 'Loading the exam room…'}</p></div>;
@@ -73,21 +49,14 @@ export function ExamHubPage() {
 
       {!account ? (
         <section className="exam-card">
-          <div className="exam-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={mode === 'register'} className={`exam-tab${mode === 'register' ? ' is-active' : ''}`} onClick={() => { setMode('register'); setMsg(''); }}>{ar ? 'تسجيل جديد' : 'Sign up'}</button>
-            <button type="button" role="tab" aria-selected={mode === 'login'} className={`exam-tab${mode === 'login' ? ' is-active' : ''}`} onClick={() => { setMode('login'); setMsg(''); }}>{ar ? 'دخول' : 'Sign in'}</button>
-          </div>
-          <form className="exam-form" onSubmit={signIn}>
-            <label><span>{ar ? 'الإيميل' : 'Email'}</span><input type="email" dir="ltr" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" /></label>
-            <label><span>{ar ? 'الباسورد' : 'Password'}</span><input type="password" dir="ltr" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} /></label>
-            <button className="button button-primary" type="submit" disabled={busy}>{busy ? (ar ? 'لحظة…' : 'One moment…') : mode === 'register' ? (ar ? 'سجّل' : 'Create the account') : (ar ? 'ادخل' : 'Sign in')}</button>
-          </form>
+          <h2 className="exam-signin-title">{ar ? 'ادخل بحسابك الأول' : 'Sign in with your account first'}</h2>
           <p className="exam-hint">{ar
-            ? 'أي حساب جديد بيتسجل طالب. الدكتور بيتعمل من لوحة صاحب الموقع لما يقول.'
-            : 'Every new account starts as a student. A doctor account is made from the owner’s dashboard when they ask for it.'}</p>
+            ? 'الامتحان بيفتح بحسابك على الموقع. سجّل بجوجل (أو مايكروسوفت لما يتفتح)، وبعدها اكتب كود الدخول اللي الدكتور اداهولك.'
+            : 'An exam opens with your site account. Sign in with Google (or Microsoft once it is enabled), then type the entry code your doctor gave you.'}</p>
+          <GoogleButton mode="signin" />
           {msg && <p className="exam-msg" role="alert">{msg}</p>}
         </section>
-      ) : account.role === 'doctor' ? (
+            ) : account.role === 'doctor' ? (
         <DoctorRoom account={account} quizzes={quizzes} refresh={refresh} onSignOut={signOut} ar={ar} />
       ) : (
         <StudentRoom account={account} quizzes={quizzes} refresh={refresh} onSignOut={signOut} ar={ar} />

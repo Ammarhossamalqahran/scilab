@@ -36,7 +36,8 @@ export function AdminPage() {
     setBusy(false);
   }
   useEffect(() => { if (key.startsWith('gs.')) void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [accounts, setAccounts] = useState<{ email: string; role: 'student' | 'doctor'; created: number; quizzes: number }[]>([]);
+  const [accounts, setAccounts] = useState<{ email: string; role: 'student' | 'doctor'; created: number; quizzes: number; nick?: string | null }[]>([]);
+  const [promoteEmail, setPromoteEmail] = useState('');
   const [roleMsg, setRoleMsg] = useState('');
   async function loadAccounts() {
     try {
@@ -173,12 +174,17 @@ export function AdminPage() {
             <input value={chk} onChange={(e) => setChk(e.target.value)} placeholder="ABCDE-FGHIJ" dir="ltr" autoComplete="off" />
             <div><button className="button" onClick={checkCode} disabled={chk.replace(/[^A-Za-z0-9]/g, '').length < 10}>{ar ? 'اعرف الاسم' : 'Find name'}</button> {chkRes}</div>
           </div>
-          <h2>{ar ? 'حسابات الامتحانات' : 'Exam accounts'} <button className="quiet-button" onClick={() => void loadAccounts()}>{ar ? 'اعرض / تحديث' : 'Show / refresh'}</button></h2>
+          <h2>{ar ? 'دكاترة الامتحانات' : 'Exam doctors'} <button className="quiet-button" onClick={() => void loadAccounts()}>{ar ? 'اعرض / تحديث' : 'Show / refresh'}</button></h2>
+          <p>{ar ? 'الدكتور بيدخل بحسابه على الموقع (جوجل). اكتب إيميله هنا واديله دور دكتور، والصلاحية بتشتغل أول ما يدخل.' : 'A doctor signs in with their site account. Type the email here and give it the doctor role; it applies the moment that email signs in.'}</p>
+          <div className="admin-promote">
+            <input dir="ltr" type="email" value={promoteEmail} onChange={(e) => setPromoteEmail(e.target.value)} placeholder="name@example.com" autoComplete="off" />
+            <button className="button" disabled={!promoteEmail.includes('@')} onClick={() => { const target = promoteEmail.trim().toLowerCase(); void setRole(target, 'doctor').then(() => setPromoteEmail('')); }}>{ar ? 'خليه دكتور' : 'Make doctor'}</button>
+          </div>
           {roleMsg && <p className="admin-error" role="alert">{roleMsg}</p>}
           {accounts.length === 0 ? <p>{ar ? 'اضغط اعرض عشان تشوف المسجلين.' : 'Press Show to list who registered.'}</p> : (
             <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{ar ? 'الإيميل' : 'Email'}</th><th>{ar ? 'الدور' : 'Role'}</th><th>{ar ? 'كويزات' : 'Quizzes'}</th><th /></tr></thead>
               <tbody>{accounts.map((a) => (
-                <tr key={a.email}><td dir="ltr">{a.email}</td><td>{a.role === 'doctor' ? (ar ? 'دكتور' : 'doctor') : (ar ? 'طالب' : 'student')}</td><td>{a.quizzes}</td><td>
+                <tr key={a.email}><td dir="ltr">{a.email}{a.nick ? <><br /><small>{a.nick}</small></> : <><br /><small>{ar ? 'لسه ما دخلش' : 'not signed in yet'}</small></>}</td><td>{a.role === 'doctor' ? (ar ? 'دكتور' : 'doctor') : (ar ? 'طالب' : 'student')}</td><td>{a.quizzes}</td><td>
                   {a.role === 'student'
                     ? <button className="quiet-button" onClick={() => void setRole(a.email, 'doctor')}>{ar ? 'خليه دكتور' : 'Make doctor'}</button>
                     : <button className="quiet-button" onClick={() => void setRole(a.email, 'student')}>{ar ? 'رجّعه طالب' : 'Back to student'}</button>}

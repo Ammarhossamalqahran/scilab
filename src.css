@@ -1826,6 +1826,8 @@ body.spot-live .remind-banner, body.spot-live .update-notice, body.spot-live .pa
    and wide tables scroll inside their own box instead of widening the page. */
 .admin-page { max-width: 760px; margin: 0 auto; padding: 34px clamp(16px, 5vw, 76px) 40px; }
 /* Admin: the last 14 days of visits as small bars, so the shape of the week is visible at a glance. */
+.admin-promote { display: flex; gap: 8px; align-items: center; margin: 8px 0 12px; flex-wrap: wrap; }
+.admin-promote input { min-width: 220px; }
 /* Owner: the pages a student opened, in order, with the time they spent on each. */
 .visit-session { display: flex; flex-wrap: wrap; gap: 4px 8px; max-width: 340px; }
 .visit-session span { display: inline-flex; gap: 4px; align-items: baseline; font-size: 12px; color: var(--ink-soft); }

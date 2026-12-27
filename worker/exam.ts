@@ -1,5 +1,6 @@
 import type { D1Database } from './types';
 import { ipHash } from './leaderboard';
+import { sessionPlayer } from './session';
 
 // Exam accounts, quizzes and attempts.
 //
@@ -14,8 +15,6 @@ import { ipHash } from './leaderboard';
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
-const SESSION_MS = 30 * 86400_000;
-const SESSION_PREFIX = 'ex.';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_QUESTIONS = 60;
 const MAX_TITLE = 120;
@@ -27,7 +26,6 @@ type Question = { id: string; prompt: string; options: string[]; right: number; 
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const b64 = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 
 const PBKDF2_ROUNDS = 100_000; // Workers rejects PBKDF2 above 100,000 iterations (NotSupportedError)
 export async function hashPassword(password: string): Promise<string> {
@@ -53,6 +51,9 @@ export function ensureExamSchema(db: D1Database): Promise<void> {
   ready ??= db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS exam_accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL, email_lc TEXT NOT NULL UNIQUE, pw TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'student', created INTEGER NOT NULL)"),
     db.prepare('CREATE TABLE IF NOT EXISTS exam_sessions (h TEXT PRIMARY KEY, account_id TEXT NOT NULL, exp INTEGER NOT NULL)'),
+    // Who may act as a doctor, by email. The account itself is the ordinary site account; this table only
+    // says which of those accounts the owner has promoted.
+    db.prepare('CREATE TABLE IF NOT EXISTS exam_roles (email_lc TEXT PRIMARY KEY, role TEXT NOT NULL, created INTEGER NOT NULL)'),
     db.prepare("CREATE TABLE IF NOT EXISTS quizzes (id TEXT PRIMARY KEY, doctor_id TEXT NOT NULL, title TEXT NOT NULL, pw TEXT NOT NULL, questions TEXT NOT NULL, rounds INTEGER NOT NULL DEFAULT 1, open INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL, seconds INTEGER NOT NULL DEFAULT 900, status TEXT NOT NULL DEFAULT 'draft')"),
     db.prepare('CREATE TABLE IF NOT EXISTS quiz_attempts (id TEXT PRIMARY KEY, quiz_id TEXT NOT NULL, round INTEGER NOT NULL, account_id TEXT NOT NULL, started INTEGER NOT NULL, submitted INTEGER, score INTEGER, total INTEGER NOT NULL, events TEXT)'),
     db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS quiz_attempt_once ON quiz_attempts (quiz_id, round, account_id)'),
@@ -72,23 +73,19 @@ async function rateLimited(db: D1Database, request: Request, kind: string, limit
   return false;
 }
 
-async function sessionToken(db: D1Database, accountId: string, now: number): Promise<string> {
-  await db.prepare('DELETE FROM exam_sessions WHERE exp < ?').bind(now).run();
-  const token = SESSION_PREFIX + hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
-  await db.prepare('INSERT INTO exam_sessions (h, account_id, exp) VALUES (?, ?, ?)').bind(await sha256(token), accountId, now + SESSION_MS).run();
-  return token;
-}
-
+// The exam user is the ordinary site account: a live session plus the email the provider verified at
+// sign-in. No separate exam password, no separate exam session. A doctor is simply an account whose email
+// the owner has promoted in exam_roles.
 async function currentAccount(request: Request, db: D1Database, now: number): Promise<Account | null> {
-  const header = request.headers.get('authorization') ?? '';
-  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-  if (!token.startsWith(SESSION_PREFIX)) return null;
-  const row = await db.prepare('SELECT a.id AS id, a.email AS email, a.role AS role FROM exam_sessions s JOIN exam_accounts a ON a.id = s.account_id WHERE s.h = ? AND s.exp > ?')
-    .bind(await sha256(token), now).first<Account>();
-  return row ?? null;
+  const player = await sessionPlayer(request, db, now);
+  if (!player) return null;
+  const row = await db.prepare('SELECT id, email FROM players WHERE id = ?').bind(player).first<{ id: string; email: string | null }>();
+  if (!row?.email) return null; // signed in, but no verified email on the account yet
+  const email = row.email.trim().toLowerCase();
+  const role = await db.prepare('SELECT role FROM exam_roles WHERE email_lc = ?').bind(email).first<{ role: Role }>();
+  return { id: row.id, email: row.email, role: role?.role === 'doctor' ? 'doctor' : 'student' };
 }
 
-const cleanEmail = (v: unknown): string => (typeof v === 'string' ? v.trim().toLowerCase() : '');
 const validPassword = (v: unknown): v is string => typeof v === 'string' && v.length >= 8 && v.length <= 200;
 
 // A question the doctor wrote: the pictures it asks about (ones already on the site, or ones uploaded
@@ -138,42 +135,13 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
   const path = url.pathname.replace(/^\/api\/exam/, '');
   const body = async () => (await request.json().catch(() => null)) as Record<string, unknown> | null;
 
-  // POST /api/exam/register {email, password}
-  if (path === '/register' && request.method === 'POST') {
-    if (await rateLimited(db, request, 'exam_register', 10, 3600_000, now)) return json({ error: 'rate_limited' }, 429);
-    const b = await body();
-    const email = cleanEmail(b?.email);
-    if (!EMAIL_RE.test(email) || email.length > 160) return json({ error: 'bad_email' }, 400);
-    if (!validPassword(b?.password)) return json({ error: 'short_password' }, 400);
-    const taken = await db.prepare('SELECT id FROM exam_accounts WHERE email_lc = ?').bind(email).first();
-    if (taken) return json({ error: 'email_taken' }, 409);
-    const id = crypto.randomUUID();
-    try {
-      await db.prepare("INSERT INTO exam_accounts (id, email, email_lc, pw, role, created) VALUES (?, ?, ?, ?, 'student', ?)")
-        .bind(id, email, email, await hashPassword(b!.password as string), now).run();
-    } catch { return json({ error: 'email_taken' }, 409); }
-    const token = await sessionToken(db, id, now);
-    return json({ ok: true, token, account: { email, role: 'student' } });
-  }
+  // Registering and logging in with an exam email and password are gone: an exam user is a signed-in site
+  // account, so the only way in is the provider sign-in. The old endpoints answer plainly instead of 404,
+  // so an old page says something useful rather than "not found".
+  if ((path === '/register' || path === '/login') && request.method === 'POST') return json({ error: 'use_sign_in' }, 410);
 
-  // POST /api/exam/login {email, password}
-  if (path === '/login' && request.method === 'POST') {
-    if (await rateLimited(db, request, 'exam_login', 20, 600_000, now)) return json({ error: 'rate_limited' }, 429);
-    const b = await body();
-    const email = cleanEmail(b?.email);
-    const row = email ? await db.prepare('SELECT id, email, pw, role FROM exam_accounts WHERE email_lc = ?').bind(email).first<{ id: string; email: string; pw: string; role: Role }>() : null;
-    if (!row || !validPassword(b?.password) || !(await checkPassword(b!.password as string, row.pw))) return json({ error: 'bad_login' }, 401);
-    const token = await sessionToken(db, row.id, now);
-    return json({ ok: true, token, account: { email: row.email, role: row.role } });
-  }
-
-  // POST /api/exam/logout
-  if (path === '/logout' && request.method === 'POST') {
-    const header = request.headers.get('authorization') ?? '';
-    const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-    if (token.startsWith(SESSION_PREFIX)) await db.prepare('DELETE FROM exam_sessions WHERE h = ?').bind(await sha256(token)).run();
-    return json({ ok: true });
-  }
+  // POST /api/exam/logout: the site session is the exam session, so there is nothing separate to end here.
+  if (path === '/logout' && request.method === 'POST') return json({ ok: true });
 
   const me = await currentAccount(request, db, now);
 
@@ -305,7 +273,7 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     if (action === '/results' && request.method === 'GET') {
       if (!me) return json({ error: 'signed_out' }, 401);
       if (me.role !== 'doctor' || me.id !== quiz.doctor_id) return json({ error: 'not_yours' }, 403);
-      const rows = await db.prepare('SELECT a.id, a.round, a.started, a.submitted, a.score, a.total, a.events, a.late, ac.email FROM quiz_attempts a JOIN exam_accounts ac ON ac.id = a.account_id WHERE a.quiz_id = ? AND a.submitted IS NOT NULL ORDER BY a.submitted DESC')
+      const rows = await db.prepare('SELECT a.id, a.round, a.started, a.submitted, a.score, a.total, a.events, a.late, p.email FROM quiz_attempts a LEFT JOIN players p ON p.id = a.account_id WHERE a.quiz_id = ? AND a.submitted IS NOT NULL ORDER BY a.submitted DESC')
         .bind(quiz.id).all<{ id: string; round: number; started: number; submitted: number; score: number; total: number; events: string | null; late: number | null; email: string }>();
       return json({
         quiz: { id: quiz.id, title: quiz.title, count: (JSON.parse(quiz.questions) as Question[]).length, round: quiz.rounds, open: !!quiz.open, seconds: quiz.seconds ?? 900 },
@@ -379,16 +347,18 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
 // GET /api/admin/accounts (owner): every registered email with its role, for promoting a doctor.
 export async function listExamAccounts(db: D1Database): Promise<{ email: string; role: Role; created: number; quizzes: number }[]> {
   await ensureExamSchema(db);
-  const rows = await db.prepare('SELECT a.email AS email, a.role AS role, a.created AS created, (SELECT COUNT(*) FROM quizzes q WHERE q.doctor_id = a.id) AS quizzes FROM exam_accounts a ORDER BY a.created DESC LIMIT 500')
+  const rows = await db.prepare("SELECT r.email_lc AS email, r.role AS role, r.created AS created, (SELECT COUNT(*) FROM quizzes q JOIN players p ON p.id = q.doctor_id WHERE p.email = r.email_lc) AS quizzes, (SELECT nick FROM players p WHERE p.email = r.email_lc LIMIT 1) AS nick FROM exam_roles r ORDER BY r.created DESC LIMIT 500")
     .all<{ email: string; role: Role; created: number; quizzes: number }>();
   return rows.results;
 }
 
 // POST /api/admin/role {email, role}: the only way a doctor exists.
-export async function setExamRole(db: D1Database, email: string, role: Role): Promise<boolean> {
+export async function setExamRole(db: D1Database, email: string, role: Role, now = Date.now()): Promise<boolean> {
   await ensureExamSchema(db);
-  const row = await db.prepare('SELECT id FROM exam_accounts WHERE email_lc = ?').bind(email.trim().toLowerCase()).first<{ id: string }>();
-  if (!row) return false;
-  await db.prepare('UPDATE exam_accounts SET role = ? WHERE id = ?').bind(role, row.id).run();
+  const key = email.trim().toLowerCase();
+  if (!EMAIL_RE.test(key) || key.length > 160) return false;
+  // Promoting is a statement about an email, not about a row that has to exist first: the person may not
+  // have signed in yet. The promotion applies the moment that email signs in.
+  await db.prepare('INSERT INTO exam_roles (email_lc, role, created) VALUES (?, ?, ?) ON CONFLICT(email_lc) DO UPDATE SET role = excluded.role').bind(key, role, now).run();
   return true;
 }

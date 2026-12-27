@@ -33,7 +33,6 @@ export type ScientificDiagram = {
   references: ScientificReference[];
   structures: DiagramStructure[];
   photo?: SlidePhoto;
-  needsReview?: boolean;
 };
 
 export const diagramCategories: { id: DiagramCategory; title: Bilingual; code: string }[] = [

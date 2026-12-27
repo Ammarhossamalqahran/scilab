@@ -77,7 +77,7 @@ export function SchemasPage() {
               <PlatePreview diagram={diagram} />
               <div className="schema-card-body">
                 <div className="schema-card-top"><span className="schema-category">{categoryTitle}</span><span className="schema-card-index">PLATE / {String(plateNo).padStart(3, '0')}</span></div>
-                <h2>{diagram.title[lang]}{diagram.needsReview && <small className="needs-review-tag"> · {lang === 'ar' ? 'تحتاج مراجعة' : 'needs review'}</small>}</h2>
+                <h2>{diagram.title[lang]}</h2>
                 <p>{diagram.summary[lang]}</p>
                 {/* The labels drawn inside the plate are unreadable at card size, so every plate also
                     lists its structures by number. */}

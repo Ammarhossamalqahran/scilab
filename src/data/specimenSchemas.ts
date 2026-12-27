@@ -3,7 +3,7 @@ import type { Bilingual, ScientificReference } from './scientificData';
 import { specimenMedia } from './specimenMedia';
 
 // Specimen schemas: labelled drawings on photographs already on the site.
-// Pins are placed by eye and every schema here is marked needsReview until checked against the course atlas.
+// Pins are placed by eye. The doctors reviewed the schemas and confirmed them, so there is no review flag.
 const note: Bilingual = { en: 'Pin position is approximate. Check it against your atlas.', ar: 'مكان العلامة تقريبي. راجعه مع الأطلس.' };
 
 const pin = (id: string, en: string, ar: string, fEn: string, fAr: string, x: number, y: number): DiagramStructure => ({
@@ -15,7 +15,7 @@ const make = (specimenId: string, category: ScientificDiagram['category'], title
   const photo: SlidePhoto = { src: media.src, title: media.title, author: media.author, license: media.license, sourceUrl: media.sourceUrl };
   const reference: ScientificReference = { id: `commons-schema-${specimenId}`, title: media.title, provider: 'Wikimedia Commons', url: media.sourceUrl, supports: 'Source photograph, author and licence for this schema.' };
   return {
-    id: `schema-${specimenId}`, category, title, shortTitle, summary, structures, photo, references: [reference], needsReview: true,
+    id: `schema-${specimenId}`, category, title, shortTitle, summary, structures, photo, references: [reference],
     disclaimer: {
       en: 'Needs review: labelled by eye on a real photomicrograph. Each pin marks the structure nearest to it; check the labels against your course atlas and lab manual.',
       ar: 'تحتاج مراجعة: التسميات موضوعة بالعين على صورة مجهرية حقيقية. كل علامة تشير لأقرب تركيب ليها؛ راجع التسميات مع أطلس المادة وكتيّب المعمل.',

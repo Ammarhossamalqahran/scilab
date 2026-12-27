@@ -34,7 +34,6 @@ function findMatches(query: string, kind: string): Hit[] {
 }
 
 // Web3Forms public access key. Replace with the real key (it is safe to publish).
-const ACCESS_KEY = 'c3456be1-ce28-4f41-8c5a-0aa6f32f9f21';
 
 export function RequestBox() {
   const { locale } = usePreferences();
@@ -44,7 +43,7 @@ export function RequestBox() {
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error' | 'found' | 'wait'>('idle');
   const navigate = useNavigate();
   const [hits, setHits] = useState<Hit[]>([]);
-  const ready = !ACCESS_KEY.startsWith('REPLACE');
+  const ready = true;
   const [trap, setTrap] = useState('');
 
   async function submit(e: FormEvent) {
@@ -62,14 +61,15 @@ export function RequestBox() {
     if (secondsToWait() > 0) { setState('wait'); return; }
     setState('sending');
     try {
-      const res = await fetch('https://api.web3forms.com/submit', {
+      // Same server path as the feedback box: stored for the owner, rate-limited, and no key in the bundle.
+      const res = await fetch('/api/feedback', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: ACCESS_KEY, subject: `Mijharak request (${kind})`, kind, request: text.trim() }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: `${kind}: ${text.trim()}`, website: trap, kind }),
       });
-      const data = await res.json();
-      setState(data.success ? 'sent' : 'error');
-      if (data.success) { setText(''); markSent(); }
+      const ok = res.ok;
+      setState(ok ? 'sent' : 'error');
+      if (ok) { setText(''); markSent(); }
     } catch {
       setState('error');
     }

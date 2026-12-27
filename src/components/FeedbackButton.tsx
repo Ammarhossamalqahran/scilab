@@ -5,7 +5,6 @@ import { usePreferences } from '../app/PreferencesContext';
 import { secondsToWait, markSent } from '../lib/formGuard';
 
 // Same Web3Forms public key as the request box: messages arrive in the owner's inbox.
-const ACCESS_KEY = 'c3456be1-ce28-4f41-8c5a-0aa6f32f9f21';
 
 // The trigger sits in the sidebar (the drawer on a phone) instead of floating over the page, so it
 // can never sit on top of a card, a slide or a row of the leaderboard. The dialog is rendered into
@@ -28,16 +27,11 @@ export function FeedbackButton({ onOpen }: { onOpen?: () => void }) {
     if (secondsToWait() > 0) { setState('wait'); return; }
     setState('sending');
     try {
-      // Two copies: our own server (shows in the admin panel for approval) and the email copy. It counts as sent if either one worked.
-      const own = fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: text.trim(), contact: contact.trim(), website: trap.trim() }) }).then((r) => r.ok).catch(() => false);
-      const mail = fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: ACCESS_KEY, subject: 'Mijharak feedback', kind: 'feedback', page: pathname + search, message: text.trim(), contact: contact.trim() || 'not given' }),
-      }).then((r) => r.json()).then((d: { success?: boolean }) => d.success === true).catch(() => false);
-      const [a, b] = await Promise.all([own, mail]);
-      setState(a || b ? 'sent' : 'error');
-      if (a || b) { setText(''); setContact(''); markSent(); }
+      // One path only: our own server, which stores it for the owner page and rate-limits the sender.
+      // The third-party form key used to sit in this file and could be lifted from the bundle; it is gone.
+      const a = await fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: text.trim(), contact: contact.trim(), website: trap.trim(), page: pathname + search }) }).then((r) => r.ok).catch(() => false);
+      setState(a ? 'sent' : 'error');
+      if (a) { setText(''); setContact(''); markSent(); }
     } catch {
       setState('error');
     }

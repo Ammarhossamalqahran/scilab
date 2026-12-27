@@ -9,6 +9,7 @@ import { HomePage } from '../pages/HomePage';
 // The home page ships in the entry because it is the first thing a student sees. Everything else
 // is its own chunk: opening the microscope should not download the exam room, and the other way
 // round. Same routes, same behaviour, a much smaller first load.
+const MsComingPage = lazy(() => import('../pages/MsComingPage').then((m) => ({ default: m.MsComingPage })));
 const PrivacyPage = lazy(() => import('../pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
 const MicroscopePage = lazy(() => import('../pages/MicroscopePage').then((m) => ({ default: m.MicroscopePage })));
 const SpecimenPage = lazy(() => import('../pages/SpecimenPage').then((m) => ({ default: m.SpecimenPage })));
@@ -51,6 +52,7 @@ export function App() {
         <Route path="study" element={wait(<StudyPage />)} />
         <Route path="plan" element={wait(<PlanPage />)} />
         <Route path="privacy" element={wait(<PrivacyPage />)} />
+        <Route path="auth/ms" element={wait(<MsComingPage />)} />
         <Route path="path" element={wait(<SyllabusPathPage />)} />
         <Route path="daily" element={wait(<DailyPage />)} />
         <Route path="compare" element={wait(<ComparePage />)} />

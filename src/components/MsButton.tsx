@@ -1,22 +1,28 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
 import { msAvailable, startMicrosoft } from '../lib/msAuth';
 
-// The university account button. It only appears once the Microsoft app registration exists, so a site
-// without one never shows a button that cannot work.
+// The university account button. It is always there: with the app registration it starts the real
+// sign-in, and without it, it goes to a short page that says the feature is being added. That page checks
+// again and lets the visitor straight through once the registration exists.
 export function MsButton() {
   const { locale } = usePreferences();
   const ar = locale === 'ar';
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const nav = useNavigate();
   useEffect(() => { void msAvailable().then(setOn); }, []);
-  if (!on) return null;
   return (
     <button
       type="button"
       className="button ms-btn"
       disabled={busy}
-      onClick={() => { setBusy(true); void startMicrosoft().then((ok) => { if (!ok) setBusy(false); }); }}
+      onClick={() => {
+        if (on === false) { nav('/auth/ms'); return; }
+        setBusy(true);
+        void startMicrosoft().then((ok) => { if (!ok) { setBusy(false); nav('/auth/ms'); } });
+      }}
     >
       {ar ? 'الدخول بحساب الجامعة (مايكروسوفت)' : 'Sign in with your university account (Microsoft)'}
     </button>

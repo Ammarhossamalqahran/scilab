@@ -7,7 +7,7 @@ type Row = { nick: string; score: number; correct?: number; games?: number; last
 type Msg = { nick: string; created: number; seen_at: number | null };
 type Photo = { nick: string; pub: string; status: string; updated: number; image: string };
 type Data = { month: string; thisMonth: Row[]; archive: Row[]; messages?: Msg[] };
-type Visits = { today: string; todayPlayers: number; totalPlayers: number; withAccount: number; series: { day: string; players: number }[]; players: { id: string; nick: string; days: number; current: number; best: number; last: string }[]; topPages: { path: string; views: number }[]; exits: { path: string; stops: number }[]; playerPages: Record<string, { path: string; ms: number }[]> };
+type Visits = { today: string; todayPlayers: number; totalPlayers: number; withAccount: number; series: { day: string; players: number }[]; players: { id: string; nick: string; email: string | null; name: string | null; provider: string | null; days: number; current: number; best: number; last: string }[]; topPages: { path: string; views: number }[]; exits: { path: string; stops: number }[]; playerPages: Record<string, { path: string; ms: number }[]> };
 const KEY = 'scilab-admin-key';
 // A US-format date and time is Latin digits with a comma and a Latin AM/PM, so inside an Arabic sentence
 // the browser reorders it and the cell reads like "PM 6:35:49 ,11/27/2026". bdi with dir="ltr" isolates
@@ -227,10 +227,10 @@ export function AdminPage() {
                 ))}
               </div>
               <small>{ar ? 'آخر 14 يوم. الرقم تحت كل عمود عدد اللاعبين.' : 'Last 14 days. The number under each bar is players.'}</small>
-              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{ar ? 'الاسم' : 'Name'}</th><th>{ar ? 'أيام' : 'Days'}</th><th>{ar ? 'السلسلة الحالية' : 'Streak'}</th><th>{ar ? 'أطول سلسلة' : 'Best'}</th><th>{ar ? 'آخر زيارة' : 'Last visit'}</th><th>{ar ? 'آخر جلسة' : 'Last session'}</th></tr></thead>
+              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{ar ? 'الاسم والإيميل' : 'Name and email'}</th><th>{ar ? 'أيام' : 'Days'}</th><th>{ar ? 'السلسلة الحالية' : 'Streak'}</th><th>{ar ? 'أطول سلسلة' : 'Best'}</th><th>{ar ? 'آخر زيارة' : 'Last visit'}</th><th>{ar ? 'آخر جلسة' : 'Last session'}</th></tr></thead>
                 <tbody>{visits.players.map((v) => (
                   <tr key={v.id}>
-                    <td>{v.nick}</td><td>{v.days}</td><td>{v.current}</td><td>{v.best}</td><td><bdi dir="ltr">{v.last}</bdi></td>
+                    <td>{v.nick}{v.email && <><br /><small><bdi dir="ltr">{v.email}</bdi></small></>}</td><td>{v.days}</td><td>{v.current}</td><td>{v.best}</td><td><bdi dir="ltr">{v.last}</bdi></td>
                     <td className="visit-session">{(visits.playerPages?.[v.id] ?? []).length === 0 ? <small>—</small> : (visits.playerPages[v.id]).map((pg, i) => <span key={i}><bdi dir="ltr">{pg.path}</bdi><em>{Math.round(pg.ms / 1000)}s</em></span>)}</td>
                   </tr>
                 ))}</tbody></table></div>

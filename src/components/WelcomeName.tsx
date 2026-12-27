@@ -93,7 +93,7 @@ export function WelcomeName() {
           <h2 id="welcome-title">{ar ? 'أهلاً بيك في مجهرك' : 'Welcome to Mijharak'}</h2>
           <p>{ar ? 'سجّل بجوجل عشان نتايجك وتقدمك يفضلوا معاك على أي جهاز. تقدر تتفرج على الشرائح من غير تسجيل.' : 'Sign in with Google so your scores and progress follow you to any device. You can browse the slides without signing in.'}</p>
           <GoogleButton mode="welcome" />
-          <small className="welcome-gnote">{ar ? 'بناخد اسمك الأول من جوجل بس. مابناخدش إيميلك ولا صورتك، وتقدر تغيّر الاسم بعدين.' : 'We take only your first name from Google, not your email or photo. You can change the name later.'}</small>
+          <small className="welcome-gnote">{ar ? 'بنحفظ إيميل حسابك واسمك مع حسابك عشان نتايجك وتقدمك يفضلوا معاك على أي جهاز. مابناخدش صورتك، وتقدر تغيّر الاسم بعدين.' : 'We keep your account email and name with your account so your scores and progress follow you to any device. We do not take your photo, and you can change the name later.'}</small>
           <div className="welcome-or" aria-hidden="true"><span>{ar ? 'أو' : 'or'}</span></div>
           <input ref={input} value={name} maxLength={16} onChange={(e) => { setName(e.target.value); setMsg(''); }} placeholder={ar ? 'اسمك على لوحة الشرف' : 'Your leaderboard name'} aria-label={ar ? 'اسمك' : 'Your name'} autoComplete="nickname" />
           {msg === 'bad' && <small>{ar ? 'الاسم لازم 2 لـ 16 حرف أو رقم.' : 'Use 2 to 16 letters or numbers.'}</small>}

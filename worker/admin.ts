@@ -160,9 +160,10 @@ export async function handleAdminVisits(request: Request, db: D1Database, adminK
   const today = cairoDay(now);
   const [visits, nicks] = await Promise.all([
     db.prepare('SELECT player_id, day FROM visit_days ORDER BY player_id, day').all<{ player_id: string; day: string }>().catch(() => ({ results: [] })),
-    db.prepare('SELECT id, nick FROM players').all<{ id: string; nick: string }>().catch(() => ({ results: [] })),
+    db.prepare('SELECT id, nick, email, name, provider, created FROM players').all<{ id: string; nick: string; email: string | null; name: string | null; provider: string | null; created: number }>().catch(() => ({ results: [] })),
   ]);
   const nickOf = new Map((nicks.results ?? []).map((r) => [r.id, r.nick]));
+  const emailOf = new Map((nicks.results ?? []).map((r) => [r.id, { email: r.email, name: r.name, provider: r.provider }]));
   const perPlayer = new Map<string, string[]>();
   const perDay = new Map<string, number>();
   for (const r of visits.results ?? []) {
@@ -179,7 +180,8 @@ export async function handleAdminVisits(request: Request, db: D1Database, adminK
     for (const d of days) { const t = at(d); run = prev && t - prev === DAY ? run + 1 : 1; if (run > best) best = run; prev = t; }
     const last = days[days.length - 1];
     const current = at(today) - at(last) <= DAY ? run : 0;
-    return { id, nick: nickOf.get(id) as string, days: days.length, current, best, last };
+    const who = emailOf.get(id);
+    return { id, nick: nickOf.get(id) as string, email: who?.email ?? null, name: who?.name ?? null, provider: who?.provider ?? null, days: days.length, current, best, last };
   }).sort((a, b) => b.current - a.current || b.best - a.best || b.days - a.days);
   // Page tracking: what gets opened most, where people stop, and the last session of each named player.
   const since = now - 30 * DAY;

@@ -63,6 +63,12 @@ async function ensureGoogleSchema(db: D1Database): Promise<void> {
   await ensureSchema(db);
   await db.prepare('ALTER TABLE players ADD COLUMN google_hash TEXT').run().then(() => undefined, () => undefined);
   await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS players_google ON players (google_hash) WHERE google_hash IS NOT NULL').run().then(() => undefined, () => undefined);
+  // Who the account belongs to: the verified email and display name from the provider, and which provider
+  // it came from. Google is the only one wired so far; the columns exist now so Microsoft can use the same
+  // row shape without another migration later.
+  await db.prepare('ALTER TABLE players ADD COLUMN email TEXT').run().then(() => undefined, () => undefined);
+  await db.prepare('ALTER TABLE players ADD COLUMN name TEXT').run().then(() => undefined, () => undefined);
+  await db.prepare('ALTER TABLE players ADD COLUMN provider TEXT').run().then(() => undefined, () => undefined);
   await db.prepare('CREATE TABLE IF NOT EXISTS code_rl (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)').run();
 }
 const PLAYER_RE = /^[0-9a-f-]{36}$/;
@@ -80,13 +86,21 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
   const player = typeof body?.player === 'string' && PLAYER_RE.test(body.player) ? body.player : '';
   const nonce = typeof body?.nonce === 'string' && /^[0-9a-f]{32}$/.test(body.nonce) ? body.nonce : null;
   const hashSub = async (sub: string) => hashCode(db, `google:${sub}`);
+  // The verified identity the provider gave us, written onto the row. The email is lowercased and kept so
+  // the owner can see whose account a player is; the name is the provider's own spelling.
+  const saveIdentity = async (id: string, c: { email?: string; name?: string; given_name?: string }, provider: string) => {
+    const email = typeof c.email === 'string' && c.email.includes('@') ? c.email.trim().toLowerCase().slice(0, 160) : null;
+    const name = (c.name || c.given_name || '').trim().slice(0, 80) || null;
+    await db.prepare('UPDATE players SET email = ?, name = ?, provider = ? WHERE id = ?').bind(email, name, provider, id).run().catch(() => undefined);
+  };
   // Why the last sign-in was refused, readable in D1. A code and a timestamp only: no token, no identity.
   const noteFailure = async (code: string) => { await db.prepare("INSERT INTO kv (k, v) VALUES ('google_last', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(`${url.pathname} ${code} ${now}`).run().catch(() => undefined); };
 
   // Link this player (name) to a Google account.
   if (url.pathname === '/api/google/link') {
     if (!player) return json({ error: 'bad_request' }, 400);
-    const sub = nonce ? await verifyIdToken(body?.credential, clientId, now, fetchImpl, nonce) : null;
+    const linked = nonce ? await verifyIdClaims(body?.credential, clientId, now, fetchImpl, nonce) : null;
+    const sub = linked?.sub ?? null;
     if (!sub) return json({ error: 'bad_token' }, 401);
     const me = await db.prepare('SELECT id FROM players WHERE id = ?').bind(player).first();
     if (!me) return json({ error: 'no_profile' }, 404);
@@ -94,6 +108,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     const other = await db.prepare('SELECT id FROM players WHERE google_hash = ? AND id != ?').bind(h, player).first();
     if (other) return json({ error: 'already_linked' }, 409);
     await db.prepare('UPDATE players SET google_hash = ? WHERE id = ?').bind(h, player).run();
+    if (linked) await saveIdentity(player, linked, 'google');
     const session = await startSession(db, player, now);
     return withCookie(json({ ok: true, admin: await ownerSessionFor(db, sub, now) }), session.cookie);
   }
@@ -115,6 +130,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
         const nick = i === 0 ? stem : `${stem}${Math.floor(10 + Math.random() * 990)}`;
         try {
           await db.prepare('INSERT INTO players (id, nick, nick_lc, created, google_hash) VALUES (?, ?, ?, ?, ?)').bind(id, nick, nick.toLowerCase(), now, await hashSub(sub)).run();
+          await saveIdentity(id, claims, 'google');
           await adoptOldPlayer(db, id, body?.adopt, now).catch(() => undefined);
           const session = await startSession(db, id, now);
           return withCookie(json({ player: id, nick, avatar: null, admin, created: true }), session.cookie);
@@ -123,6 +139,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
       return json({ error: 'nick_taken', admin }, 409);
     }
     if (!row) { await noteFailure('no_account'); return json({ error: 'no_account', admin }, 404); }
+    await saveIdentity(row.id, claims, 'google');
     await adoptOldPlayer(db, row.id, body?.adopt, now).catch(() => undefined);
     const session = await startSession(db, row.id, now);
     return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin }), session.cookie);
@@ -130,9 +147,9 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
   if (url.pathname === '/api/google/status') {
     const auth = await requireSession(request, db, player, now);
     if ('response' in auth) return auth.response;
-    const row = await db.prepare('SELECT google_hash, owner, frame FROM players WHERE id = ?').bind(auth.player).first<{ google_hash: string | null; owner: number | null; frame: string | null }>();
+    const row = await db.prepare('SELECT google_hash, owner, frame, email, provider FROM players WHERE id = ?').bind(auth.player).first<{ google_hash: string | null; owner: number | null; frame: string | null; email: string | null; provider: string | null }>();
     // `owner` is already public (leaderboard mark). It only tells the app whether to try a silent owner re-check; it grants nothing.
-    return json({ linked: !!row?.google_hash, owner: row?.owner === 1, frame: row?.frame ?? null });
+    return json({ linked: !!row?.google_hash, owner: row?.owner === 1, frame: row?.frame ?? null, email: row?.email ?? null, provider: row?.provider ?? 'google' });
   }
   if (url.pathname === '/api/google/unlink') {
     const auth = await requireSession(request, db, player, now);

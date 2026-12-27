@@ -27,6 +27,15 @@ function flush() {
   } catch { /* a lost beacon is not worth a broken page */ }
 }
 
+// The page the visitor is on when they leave is a page they visited too: close it before sending, so a
+// single-page visit still records one row with the time they actually spent there.
+function closeCurrent() {
+  if (!current) return;
+  queue.push({ p: current.path, ms: Date.now() - current.at, r: ref, d: device() });
+  ref = '';
+  current = null;
+}
+
 export function trackPath(path: string) {
   const now = Date.now();
   if (current && current.path === path) return;
@@ -41,8 +50,8 @@ export function startPageTrack() {
   const go = () => {
     ref = document.referrer;
     trackPath(window.location.pathname + window.location.search);
-    window.addEventListener('pagehide', flush);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+    window.addEventListener('pagehide', () => { closeCurrent(); flush(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { closeCurrent(); flush(); } });
     window.setInterval(() => { if (queue.length > 0) flush(); }, 20000);
   };
   const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;

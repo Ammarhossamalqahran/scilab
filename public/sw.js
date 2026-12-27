@@ -22,6 +22,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.cache === 'no-store' || url.searchParams.has('__v')) return; // update checks must hit the network
+  if (url.pathname.startsWith('/api/')) return; // live data is never cached: an owner page was showing yesterday's rows
   if (req.mode === 'navigate') {
     // Pages: network first so updates show, cached app shell when offline.
     event.respondWith(fetch(req).then((res) => {

@@ -158,6 +158,11 @@ export async function handleAdminVisits(request: Request, db: D1Database, adminK
   await ensureSchema(db);
   const DAY = 86400_000;
   const today = cairoDay(now);
+  // The identity columns are added lazily by the Google path, so the owner view must not assume they are
+  // there: add them here too, and read them only once they exist.
+  await db.prepare('ALTER TABLE players ADD COLUMN email TEXT').run().then(() => undefined, () => undefined);
+  await db.prepare('ALTER TABLE players ADD COLUMN name TEXT').run().then(() => undefined, () => undefined);
+  await db.prepare('ALTER TABLE players ADD COLUMN provider TEXT').run().then(() => undefined, () => undefined);
   const [visits, nicks] = await Promise.all([
     db.prepare('SELECT player_id, day FROM visit_days ORDER BY player_id, day').all<{ player_id: string; day: string }>().catch(() => ({ results: [] })),
     db.prepare('SELECT id, nick, email, name, provider, created FROM players').all<{ id: string; nick: string; email: string | null; name: string | null; provider: string | null; created: number }>().catch(() => ({ results: [] })),

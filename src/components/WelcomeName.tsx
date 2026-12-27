@@ -4,6 +4,7 @@ import { checkNick, updateProfile, saveAvatar, NICK_OK, saveNick, savedNick, sig
 import { AVATARS, Avatar } from '../data/avatars';
 import { PhotoPicker } from './PhotoPicker';
 import { GoogleButton } from './GoogleButton';
+import { MsButton } from './MsButton';
 import { LogoMark } from './LogoMark';
 
 const KEY = 'scilab-welcome';
@@ -93,6 +94,7 @@ export function WelcomeName() {
           <h2 id="welcome-title">{ar ? 'أهلاً بيك في مجهرك' : 'Welcome to Mijharak'}</h2>
           <p>{ar ? 'سجّل بجوجل عشان نتايجك وتقدمك يفضلوا معاك على أي جهاز. تقدر تتفرج على الشرائح من غير تسجيل.' : 'Sign in with Google so your scores and progress follow you to any device. You can browse the slides without signing in.'}</p>
           <GoogleButton mode="welcome" />
+          <MsButton />
           <small className="welcome-gnote">{ar ? 'بنحفظ إيميل حسابك واسمك مع حسابك عشان نتايجك وتقدمك يفضلوا معاك على أي جهاز. مابناخدش صورتك، وتقدر تغيّر الاسم بعدين.' : 'We keep your account email and name with your account so your scores and progress follow you to any device. We do not take your photo, and you can change the name later.'}</small>
           <div className="welcome-or" aria-hidden="true"><span>{ar ? 'أو' : 'or'}</span></div>
           <input ref={input} value={name} maxLength={16} onChange={(e) => { setName(e.target.value); setMsg(''); }} placeholder={ar ? 'اسمك على لوحة الشرف' : 'Your leaderboard name'} aria-label={ar ? 'اسمك' : 'Your name'} autoComplete="nickname" />

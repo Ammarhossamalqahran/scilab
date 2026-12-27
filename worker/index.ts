@@ -1,6 +1,7 @@
 import type { Env } from './types';
 import { handleLeaderboard, purgeLeaderboard } from './leaderboard';
 import { handleBeacon } from './beacon';
+import { handleMicrosoft } from './ms';
 import { handleAdminGoogle } from './adminAuth';
 import { handleAdmin, handleAdminPush, handleAdminWinner, handleAdminCode, handleAdminPhotos, handleAdminPhotoDecision, handleAdminOpinions, handleAdminOpinionDecision, handleAdminVisits } from './admin';
 import { handleAsk } from './ask';
@@ -48,6 +49,7 @@ export default {
       if (url.pathname.startsWith('/api/exam/')) return await handleExam(request, env.DB, url);
       if (url.pathname.startsWith('/api/google/')) return await handleGoogle(request, env.DB, url, env.GOOGLE_CLIENT_ID);
       if (url.pathname === '/api/profile') return await handleProfile(request, env.DB);
+      if (url.pathname.startsWith('/api/ms/')) return await handleMicrosoft(request, env.DB, url, { id: env.MS_CLIENT_ID, secret: env.MS_CLIENT_SECRET, tenant: env.MS_TENANT, redirect: env.MS_REDIRECT });
       if (url.pathname === '/api/beacon') return await handleBeacon(request, env.DB);
       if (url.pathname === '/api/progress') return await handleProgress(request, env.DB, url);
       if (url.pathname.startsWith('/api/inbox')) return await handleInbox(request, env.DB, url);

@@ -17,7 +17,9 @@ import '@fontsource/el-messiri/latin-700.css';
 import '../src.css';
 import { startAnalytics } from './analytics';
 import { completeGoogleFromHash } from './lib/google';
+import { completeMicrosoftFromQuery } from './lib/msAuth';
 
+void completeMicrosoftFromQuery();
 void completeGoogleFromHash();
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

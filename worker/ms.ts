@@ -1,0 +1,106 @@
+import type { D1Database } from './types';
+import { startSession, withCookie, sessionPlayer } from './session';
+import { hashCode } from './hash';
+import { ownerSessionFor } from './adminAuth';
+
+// Microsoft sign-in for the university accounts. The browser sends the visitor to Microsoft with a PKCE
+// challenge, comes back with a one-time code, and this Worker swaps that code for an ID token and verifies
+// it against Microsoft's published keys. Only the same things Google gives us are kept: a salted hash of
+// the stable account id, plus the verified email and display name on the player row.
+//
+// Nothing here is switched on until the Azure app registration exists: the client id and secret are
+// configuration, and without them every call answers not_configured instead of pretending to work.
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+
+export type MsEnv = { id?: string; secret?: string; tenant?: string; redirect?: string };
+const authority = (tenant: string) => `https://login.microsoftonline.com/${tenant || 'common'}`;
+
+type Jwk = JsonWebKey & { kid?: string };
+let jwksCache: { at: number; keys: Jwk[] } | null = null;
+async function msKeys(fetchImpl: typeof fetch, tenant: string, now: number): Promise<Jwk[]> {
+  if (jwksCache && now - jwksCache.at < 3600_000) return jwksCache.keys;
+  const res = await fetchImpl(`${authority(tenant)}/discovery/v2.0/keys`);
+  if (!res.ok) throw new Error('jwks');
+  const keys = ((await res.json()) as { keys?: Jwk[] }).keys ?? [];
+  jwksCache = { at: now, keys };
+  return keys;
+}
+const b64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+
+export type MsClaims = { oid: string; email?: string; name?: string; preferred_username?: string; tid?: string };
+// Verifies an ID token from the Microsoft identity platform: signature against the published keys, the
+// issuer must be the Microsoft login host for this tenant, the audience must be our app, and it must not
+// be expired.
+export async function verifyMsToken(token: unknown, clientId: string, tenant: string, now = Date.now(), fetchImpl: typeof fetch = fetch, nonce?: string): Promise<{ claims: MsClaims | null; why: string }> {
+  const fail = (why: string) => ({ claims: null, why });
+  if (typeof token !== 'string' || !clientId || token.length > 8000) return fail('shape');
+  const parts = token.split('.');
+  if (parts.length !== 3) return fail('shape');
+  try {
+    const header = JSON.parse(new TextDecoder().decode(b64u(parts[0]))) as { alg?: string; kid?: string };
+    if (header.alg !== 'RS256' || !header.kid) return fail('alg');
+    let jwk: Jwk | undefined;
+    try { jwk = (await msKeys(fetchImpl, tenant, now)).find((k) => k.kid === header.kid); } catch { return fail('jwks'); }
+    if (!jwk) return fail('key');
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+    if (!ok) return fail('sig');
+    const c = JSON.parse(new TextDecoder().decode(b64u(parts[1]))) as { iss?: string; aud?: string; exp?: number; oid?: string; nonce?: string; email?: string; name?: string; preferred_username?: string; tid?: string };
+    if (typeof c.iss !== 'string' || !c.iss.startsWith(`${authority(tenant).replace('common', c.tid ?? '')}`) && !/^https:\/\/login\.microsoftonline\.com\/[0-9a-f-]+\/v2\.0$/.test(c.iss ?? '')) return fail('iss');
+    if (c.aud !== clientId) return fail('aud');
+    if (nonce !== undefined && c.nonce !== nonce) return fail('nonce');
+    if (typeof c.exp !== 'number' || c.exp * 1000 < now) return fail('exp');
+    if (typeof c.oid !== 'string' || c.oid.length === 0) return fail('sub');
+    return { claims: { oid: c.oid, email: c.email ?? c.preferred_username, name: c.name, preferred_username: c.preferred_username, tid: c.tid }, why: 'ok' };
+  } catch { return fail('shape'); }
+}
+
+export async function handleMicrosoft(request: Request, db: D1Database, url: URL, env: MsEnv, now = Date.now(), fetchImpl: typeof fetch = fetch): Promise<Response> {
+  if (url.pathname === '/api/ms/config' && request.method === 'GET') return json({ clientId: env.id || '', tenant: env.tenant || 'common', redirect: env.redirect || '' });
+  if (request.method !== 'POST') return json({ error: 'not_found' }, 404);
+  if (!env.id || !env.secret) return json({ error: 'not_configured' }, 503);
+  const body = await request.json().catch(() => null) as { code?: unknown; verifier?: unknown; nonce?: unknown; redirect?: unknown; adopt?: unknown } | null;
+  const code = typeof body?.code === 'string' ? body.code : '';
+  const verifier = typeof body?.verifier === 'string' ? body.verifier : '';
+  const nonce = typeof body?.nonce === 'string' ? body.nonce : '';
+  const redirect = typeof body?.redirect === 'string' && /^https:\/\/[^ ]+$/.test(body.redirect) ? body.redirect : env.redirect || '';
+  if (!code || !verifier || !nonce || !redirect) return json({ error: 'bad_request' }, 400);
+  const tenant = env.tenant || 'common';
+
+  // Swap the one-time code for tokens. The client secret never leaves the Worker.
+  const form = new URLSearchParams({ client_id: env.id, client_secret: env.secret, grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: verifier, scope: 'openid profile email' });
+  const tokenRes = await fetchImpl(`${authority(tenant)}/oauth2/v2.0/token`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form.toString() });
+  if (!tokenRes.ok) return json({ error: 'bad_code' }, 401);
+  const tokens = await tokenRes.json().catch(() => ({})) as { id_token?: string };
+  const checked = await verifyMsToken(tokens.id_token, env.id, tenant, now, fetchImpl, nonce);
+  if (!checked.claims) return json({ error: 'bad_token', why: checked.why }, 401);
+  const claims = checked.claims;
+  const email = (claims.email ?? '').trim().toLowerCase();
+  if (!email.includes('@')) return json({ error: 'no_email' }, 400);
+
+  const hashSub = await hashCode(db, `ms:${claims.oid}`);
+  const row = await db.prepare('SELECT id, nick, avatar, frame FROM players WHERE google_hash = ?').bind(hashSub).first<{ id: string; nick: string; avatar: string | null; frame: string | null }>();
+  const admin = await ownerSessionFor(db, claims.oid, now).catch(() => null);
+  if (row) {
+    await db.prepare('UPDATE players SET email = ?, name = ?, provider = ? WHERE id = ?').bind(email, (claims.name ?? '').slice(0, 80) || null, 'microsoft', row.id).run().catch(() => undefined);
+    const session = await startSession(db, row.id, now);
+    return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin }), session.cookie);
+  }
+  // A first sign-in with Microsoft makes the account, named after the display name the university holds.
+  const base = (claims.name || email.split('@')[0]).normalize('NFC').replace(/[^\p{L}\p{N} _\-.]/gu, '').trim().replace(/\s+/g, ' ').slice(0, 12).trim();
+  const stem = /^[\p{L}\p{N}]/u.test(base) && base.length >= 2 ? base : 'Student';
+  const id = crypto.randomUUID();
+  for (let i = 0; i < 8; i++) {
+    const nick = i === 0 ? stem : `${stem}${Math.floor(10 + Math.random() * 990)}`;
+    try {
+      await db.prepare('INSERT INTO players (id, nick, nick_lc, created, google_hash, email, name, provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, nick, nick.toLowerCase(), now, hashSub, email, (claims.name ?? '').slice(0, 80) || null, 'microsoft').run();
+      const session = await startSession(db, id, now);
+      return withCookie(json({ player: id, nick, avatar: null, admin, created: true }), session.cookie);
+    } catch {
+      const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(hashSub).first<{ id: string; nick: string; avatar: string | null }>();
+      if (again) { const session = await startSession(db, again.id, now); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin }), session.cookie); }
+    }
+  }
+  return json({ error: 'nick_taken', admin }, 409);
+}

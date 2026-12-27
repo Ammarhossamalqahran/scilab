@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
 import { examApi, type Account, type Question, type QuizCard, type QuizFull, type ResultRow } from '../lib/examApi';
 import { GoogleButton } from '../components/GoogleButton';
+import { MsButton } from '../components/MsButton';
 import { signOutDevice } from '../lib/google';
 import { checkExtension, waitForExtension, EXTENSION_INSTALL_URL, type GateState } from '../lib/extensionGate';
 import { slideChoices } from '../lib/examQuestions';
@@ -54,6 +55,7 @@ export function ExamHubPage() {
             ? 'الامتحان بيفتح بحسابك على الموقع. سجّل بجوجل (أو مايكروسوفت لما يتفتح)، وبعدها اكتب كود الدخول اللي الدكتور اداهولك.'
             : 'An exam opens with your site account. Sign in with Google (or Microsoft once it is enabled), then type the entry code your doctor gave you.'}</p>
           <GoogleButton mode="signin" />
+          <MsButton />
           {msg && <p className="exam-msg" role="alert">{msg}</p>}
         </section>
             ) : account.role === 'doctor' ? (

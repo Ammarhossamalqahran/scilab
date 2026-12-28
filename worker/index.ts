@@ -19,6 +19,7 @@ import { handleExam } from './exam';
 import { handleContent } from './content';
 import { handleDailySlide, handleDailyDeck } from './daily';
 import { handleContact } from './contact';
+import { handleChallenge } from './challenge';
 import { handleAdminAccounts, handleAdminRole } from './admin';
 
 const MONTHLY_CRON = '0 3 1 * *'; // keep in sync with wrangler.jsonc
@@ -78,6 +79,8 @@ export default {
       if (url.pathname === '/api/plan') return await handlePlan(request, env, url, url.origin);
       if (url.pathname === '/api/app/code' || url.pathname === '/api/app/redeem') return await handleAppLink(request, env.DB, url);
       if (url.pathname === '/api/app/version') return await handleApp(request, env, url);
+      // The Challenge game. New routes only, so no existing page or endpoint changes shape.
+      if (url.pathname.startsWith('/api/challenge/')) return await handleChallenge(request, env, url);
       if (url.pathname.startsWith('/api/inbox')) return await handleInbox(request, env.DB, url);
       if (url.pathname === '/api/ask') return await handleAsk(request, env);
       if (url.pathname.startsWith('/api/push/')) return await handlePush(request, env.DB, url);

@@ -37,7 +37,13 @@ export async function handleContent(request: Request, env: Env, url: URL): Promi
     const all = JSON.parse(body) as { slug: string }[];
     const one = all.find((s) => s.slug === slug);
     if (!one) return error('not_found', 404);
-    return json(JSON.stringify(one), 200, 'public, max-age=86400, s-maxage=604800');
+    // The related row and the photo credit ride along on the single slide only; the list stays lean.
+    const extraBody = await asset(env, '/api/specimen-extras.json', url.origin);
+    if (!extraBody) return error('not_built', 503);
+    const extras = JSON.parse(extraBody) as Record<string, { related: string[]; credit: unknown }>;
+    const extra = extras[slug];
+    if (!extra) return error('not_built', 503);
+    return json(JSON.stringify({ ...one, related: extra.related, credit: extra.credit }), 200, 'public, max-age=86400, s-maxage=604800');
   }
 
   // GET /api/sections: the eight departments, named the way the site names them, with a slide count each.

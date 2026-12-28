@@ -56,8 +56,6 @@ for (const list of byDepartment.values()) list.sort((a, b) => a.title.ar.localeC
 const slides = specimens.map((s) => {
   const media = specimenMedia[s.id];
   const note = noteOf(s.id);
-  const related = (byDepartment.get(s.department) ?? []).filter((x) => x.id !== s.id).slice(0, 8).map((x) => x.id);
-  const credit = media ? { title: media.title, author: media.author, license: media.license, sourceUrl: media.sourceUrl } : null;
   return {
     slug: s.id,
     ar: s.title.ar,
@@ -72,11 +70,22 @@ const slides = specimens.map((s) => {
     subtitleEn: s.subtitle.en,
     notesAr: (note?.recognize?.ar ? [note.recognize.ar] : s.facts.map((f) => f.ar)).filter(Boolean),
     descriptionAr: s.description.ar,
-    related,
-    credit,
   };
 });
+
+// The list stays lean: the app downloads the whole catalogue once for offline study and never reads a
+// related row or a credit from it. Both live on the single-slug response only, in a side file the Worker
+// merges in, so the list payload does not carry 8 repeated slugs per slide.
+const extras = {};
+for (const s of specimens) {
+  const media = specimenMedia[s.id];
+  extras[s.id] = {
+    related: (byDepartment.get(s.department) ?? []).filter((x) => x.id !== s.id).slice(0, 8).map((x) => x.id),
+    credit: media ? { title: media.title, author: media.author, license: media.license, sourceUrl: media.sourceUrl } : null,
+  };
+}
 writeFileSync(join(outDir, 'specimens.json'), JSON.stringify(slides));
+writeFileSync(join(outDir, 'specimen-extras.json'), JSON.stringify(extras));
 
 // The question bank, built exactly the way the site builds it in the browser: the slide's own study
 // note as the prompt, and its three closest look-alikes as the wrong answers. The right answer sits at

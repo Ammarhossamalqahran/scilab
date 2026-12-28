@@ -9,6 +9,8 @@ const error = (what: string, status: number) => new Response(JSON.stringify({ er
 
 const MAX_N = 50;
 const DEFAULT_N = 10;
+const MAX_SCHEMA_PER = 50;
+const DEFAULT_SCHEMA_PER = 16;
 
 async function asset(env: Env, path: string, origin: string): Promise<string | null> {
   try {
@@ -44,6 +46,36 @@ export async function handleContent(request: Request, env: Env, url: URL): Promi
     const extra = extras[slug];
     if (!extra) return error('not_built', 503);
     return json(JSON.stringify({ ...one, related: extra.related, credit: extra.credit }), 200, 'public, max-age=86400, s-maxage=604800');
+  }
+
+  // GET /api/schemas?section=&page=&per=: the plates the schemas page shows, in the page's own order and
+  // numbering. The page slices 16 per page from one array; this slices the same array the same way.
+  if (url.pathname === '/api/schemas') {
+    const body = await asset(env, '/api/schemas.json', url.origin);
+    if (!body) return error('not_built', 503);
+    const all = JSON.parse(body) as { total: number; sections: unknown[]; plates: { id: string; section: string }[] };
+    const section = (url.searchParams.get('section') ?? '').trim().toLowerCase();
+    const pool = section ? all.plates.filter((p) => p.section === section) : all.plates;
+    const rawPer = Number(url.searchParams.get('per'));
+    const per = Number.isFinite(rawPer) && rawPer > 0 ? Math.min(Math.floor(rawPer), MAX_SCHEMA_PER) : DEFAULT_SCHEMA_PER;
+    const pages = Math.max(1, Math.ceil(pool.length / per));
+    const rawPage = Number(url.searchParams.get('page'));
+    const page = Math.min(Math.max(1, Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1), pages);
+    return json(JSON.stringify({
+      total: all.total, section: section || null, count: pool.length, page, per, pages,
+      sections: all.sections, plates: pool.slice((page - 1) * per, page * per),
+    }), 200, 'public, max-age=86400, s-maxage=604800');
+  }
+
+  // GET /api/schemas/{id}: one plate with its drawing as SVG source. The drawing is not a file on the
+  // site; it is rendered from the page's own component at build time, so this string is what the page draws.
+  if (url.pathname.startsWith('/api/schemas/')) {
+    const id = decodeURIComponent(url.pathname.slice('/api/schemas/'.length)).replace(/\/+$/, '');
+    if (!id) return error('no_id', 400);
+    if (!/^[a-z0-9-]+$/.test(id)) return error('not_found', 404);
+    const body = await asset(env, `/api/schemas/${id}.json`, url.origin);
+    if (!body) return error('not_found', 404);
+    return json(body, 200, 'public, max-age=86400, s-maxage=604800');
   }
 
   // GET /api/sections: the eight departments, named the way the site names them, with a slide count each.

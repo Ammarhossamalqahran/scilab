@@ -10,7 +10,9 @@ import { join } from 'node:path';
 const outDir = 'public/api';
 mkdirSync(outDir, { recursive: true });
 
-const dataDir = join(tmpdir(), 'scilab-api-data');
+// Compiled inside the repo (not the system temp dir) so the compiled modules can resolve react and
+// react-dom from node_modules when the schemas step renders the plates below. Gitignored.
+const dataDir = join(process.cwd(), '.api-build');
 rmSync(dataDir, { recursive: true, force: true });
 execFileSync(process.execPath, [
   'node_modules/typescript/bin/tsc',
@@ -22,13 +24,21 @@ execFileSync(process.execPath, [
   'src/data/subcategories.ts',
   'src/data/departments.ts',
   'src/lib/lookAlikes.ts',
+  // The plate artwork is a React component, so the schemas step below renders it here at build time.
+  'src/data/diagramData.ts',
+  'src/schemas/DiagramArtwork.tsx',
+  'src/app/PreferencesContext.tsx',
   '--outDir', dataDir,
+  '--jsx', 'react-jsx',
   '--module', 'commonjs',
   '--moduleResolution', 'node',
   '--target', 'es2022',
   '--skipLibCheck',
   '--esModuleInterop',
 ], { stdio: 'inherit' });
+// The repo is an ES module package, so the compiled CommonJS output needs its own package.json to be
+// read as CommonJS by require().
+writeFileSync(join(dataDir, 'package.json'), '{"type":"commonjs"}');
 
 const require = createRequire(import.meta.url);
 const { specimens } = require(join(dataDir, 'data/scientificData.js'));
@@ -110,4 +120,57 @@ writeFileSync(join(outDir, 'sections.json'), JSON.stringify(departments.map((d) 
   id: d.id, ar: d.label.ar, en: d.label.en, count: departmentCounts[d.id] ?? 0,
 }))));
 
-console.log(`api data: ${slides.length} slides, bank built for en and ar`);
+// The 198 plates. A plate's drawing is not a file anywhere on the site: it is assembled by the same
+// React component the page renders, so it is rendered to static markup here and stored as the string the
+// app draws. Same component, same data, same order as the page: one source of truth, not a copy.
+const { diagrams, diagramCategories } = require(join(dataDir, 'data/diagramData.js'));
+const { DiagramArtwork } = require(join(dataDir, 'schemas/DiagramArtwork.js'));
+const { PreferencesProvider } = require(join(dataDir, 'app/PreferencesContext.js'));
+const React = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+
+rmSync(join(outDir, 'schemas'), { recursive: true, force: true });
+mkdirSync(join(outDir, 'schemas'), { recursive: true });
+
+const schemaSections = diagramCategories.map((c) => ({
+  id: c.id, ar: c.title.ar, en: c.title.en,
+  count: diagrams.filter((d) => d.category === c.id).length,
+}));
+
+const plates = [];
+diagrams.forEach((diagram, index) => {
+  const html = renderToStaticMarkup(
+    React.createElement(PreferencesProvider, null, React.createElement(DiagramArtwork, { diagram })),
+  );
+  // Keep the <svg> itself: the app draws it, and the wrapper div is only the page's styling hook.
+  const start = html.indexOf('<svg');
+  const end = html.lastIndexOf('</svg>');
+  const svg = start >= 0 && end > start ? html.slice(start, end + 6) : '';
+  const plate = {
+    id: diagram.id,
+    n: index + 1, // the number the page prints on the plate, 1..198 in this same order
+    section: diagram.category,
+    ar: diagram.title.ar,
+    en: diagram.title.en,
+    shortAr: diagram.shortTitle.ar,
+    shortEn: diagram.shortTitle.en,
+    summaryAr: diagram.summary.ar,
+    summaryEn: diagram.summary.en,
+    disclaimerAr: diagram.disclaimer.ar,
+    disclaimerEn: diagram.disclaimer.en,
+    svg,
+    photo: diagram.photo ? { src: diagram.photo.src, title: diagram.photo.title, author: diagram.photo.author, license: diagram.photo.license, sourceUrl: diagram.photo.sourceUrl } : null,
+    structures: diagram.structures.map((s) => ({
+      id: s.id, ar: s.name.ar, en: s.name.en, fnAr: s.function.ar, fnEn: s.function.en, noteAr: s.note.ar, noteEn: s.note.en, x: s.x, y: s.y,
+    })),
+  };
+  writeFileSync(join(outDir, 'schemas', `${diagram.id}.json`), JSON.stringify(plate));
+  plates.push({
+    id: diagram.id, n: plate.n, section: diagram.category,
+    ar: plate.ar, en: plate.en, shortAr: plate.shortAr, shortEn: plate.shortEn,
+    photo: Boolean(diagram.photo), structures: diagram.structures.length, svgBytes: Buffer.byteLength(svg, 'utf8'),
+  });
+});
+writeFileSync(join(outDir, 'schemas.json'), JSON.stringify({ total: plates.length, sections: schemaSections, plates }));
+
+console.log(`api data: ${slides.length} slides, bank built for en and ar, ${plates.length} plates`);

@@ -2,6 +2,7 @@ import type { D1Database } from './types';
 import { startSession, withCookie, sessionPlayer } from './session';
 import { hashCode } from './hash';
 import { ownerSessionFor } from './adminAuth';
+import { recordSignIn } from './sources';
 
 // Microsoft sign-in for the university accounts. The browser sends the visitor to Microsoft with a PKCE
 // challenge, comes back with a one-time code, and this Worker swaps that code for an ID token and verifies
@@ -85,6 +86,7 @@ export async function handleMicrosoft(request: Request, db: D1Database, url: URL
   if (row) {
     await db.prepare('UPDATE players SET email = ?, name = ?, provider = ? WHERE id = ?').bind(email, (claims.name ?? '').slice(0, 80) || null, 'microsoft', row.id).run().catch(() => undefined);
     const session = await startSession(db, row.id, now);
+    await recordSignIn(db, row.id, 'web', now);
     return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin }), session.cookie);
   }
   // A first sign-in with Microsoft makes the account, named after the display name the university holds.
@@ -96,10 +98,11 @@ export async function handleMicrosoft(request: Request, db: D1Database, url: URL
     try {
       await db.prepare('INSERT INTO players (id, nick, nick_lc, created, google_hash, email, name, provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, nick, nick.toLowerCase(), now, hashSub, email, (claims.name ?? '').slice(0, 80) || null, 'microsoft').run();
       const session = await startSession(db, id, now);
+      await recordSignIn(db, id, 'web', now);
       return withCookie(json({ player: id, nick, avatar: null, admin, created: true }), session.cookie);
     } catch {
       const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(hashSub).first<{ id: string; nick: string; avatar: string | null }>();
-      if (again) { const session = await startSession(db, again.id, now); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin }), session.cookie); }
+      if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, 'web', now); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin }), session.cookie); }
     }
   }
   return json({ error: 'nick_taken', admin }, 409);

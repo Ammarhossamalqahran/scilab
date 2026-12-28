@@ -163,12 +163,13 @@ export async function handleAdminVisits(request: Request, db: D1Database, adminK
   await db.prepare('ALTER TABLE players ADD COLUMN email TEXT').run().then(() => undefined, () => undefined);
   await db.prepare('ALTER TABLE players ADD COLUMN name TEXT').run().then(() => undefined, () => undefined);
   await db.prepare('ALTER TABLE players ADD COLUMN provider TEXT').run().then(() => undefined, () => undefined);
+  await ensureSourceSchema(db);
   const [visits, nicks] = await Promise.all([
     db.prepare('SELECT player_id, day FROM visit_days ORDER BY player_id, day').all<{ player_id: string; day: string }>().catch(() => ({ results: [] })),
-    db.prepare('SELECT id, nick, email, name, provider, created FROM players').all<{ id: string; nick: string; email: string | null; name: string | null; provider: string | null; created: number }>().catch(() => ({ results: [] })),
+    db.prepare('SELECT id, nick, email, name, provider, source, source_inferred, created FROM players').all<{ id: string; nick: string; email: string | null; name: string | null; provider: string | null; source: string | null; source_inferred: number | null; created: number }>().catch(() => ({ results: [] })),
   ]);
   const nickOf = new Map((nicks.results ?? []).map((r) => [r.id, r.nick]));
-  const emailOf = new Map((nicks.results ?? []).map((r) => [r.id, { email: r.email, name: r.name, provider: r.provider }]));
+  const emailOf = new Map((nicks.results ?? []).map((r) => [r.id, { email: r.email, name: r.name, provider: r.provider, source: r.source, sourceInferred: r.source_inferred === 1 }]));
   const perPlayer = new Map<string, string[]>();
   const perDay = new Map<string, number>();
   for (const r of visits.results ?? []) {
@@ -186,7 +187,7 @@ export async function handleAdminVisits(request: Request, db: D1Database, adminK
     const last = days[days.length - 1];
     const current = at(today) - at(last) <= DAY ? run : 0;
     const who = emailOf.get(id);
-    return { id, nick: nickOf.get(id) as string, email: who?.email ?? null, name: who?.name ?? null, provider: who?.provider ?? null, days: days.length, current, best, last };
+    return { id, nick: nickOf.get(id) as string, email: who?.email ?? null, name: who?.name ?? null, provider: who?.provider ?? null, source: who?.source ?? null, sourceInferred: who?.sourceInferred ?? false, days: days.length, current, best, last };
   }).sort((a, b) => b.current - a.current || b.best - a.best || b.days - a.days);
   // Page tracking: what gets opened most, where people stop, and the last session of each named player.
   const since = now - 30 * DAY;
@@ -208,4 +209,13 @@ export async function handleAdminVisits(request: Request, db: D1Database, adminK
   const series: { day: string; players: number }[] = [];
   for (let i = 13; i >= 0; i--) { const d = cairoDay(now - i * DAY); series.push({ day: d, players: perDay.get(d) ?? 0 }); }
   return json({ today, todayPlayers: perDay.get(today) ?? 0, totalPlayers: perPlayer.size, withAccount: named.length, series, players: players.slice(0, 25), topPages: topPages.results ?? [], exits: exits.results ?? [], playerPages });
+}
+
+// GET /api/admin/sources: how many accounts came from the site and how many from the app, lifetime and per
+// day, with the backfilled (inferred) rows counted separately so the numbers are never overstated.
+export async function handleAdminSources(request: Request, db: D1Database, adminKey: string | undefined, now = Date.now()): Promise<Response> {
+  const denied = await authorize(request, db, adminKey, now);
+  if (denied) return denied;
+  const counts = await sourceCounts(db, now);
+  return new Response(JSON.stringify(counts), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 }

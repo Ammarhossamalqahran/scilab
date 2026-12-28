@@ -1,6 +1,7 @@
 import type { Env } from './types';
 import { handleLeaderboard, purgeLeaderboard } from './leaderboard';
 import { handlePlan } from './plan';
+import { handleAppLink } from './sources';
 import { handleBeacon } from './beacon';
 import { handleMicrosoft } from './ms';
 import { handleAdminGoogle } from './adminAuth';
@@ -52,6 +53,7 @@ export default {
       if (url.pathname === '/api/admin/opinion' && request.method === 'POST') return await handleAdminOpinionDecision(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/accounts' && request.method === 'GET') return await handleAdminAccounts(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/visits' && request.method === 'GET') return await handleAdminVisits(request, env.DB, env.ADMIN_KEY);
+      if (url.pathname === '/api/admin/sources' && request.method === 'GET') return await handleAdminSources(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/role' && request.method === 'POST') return await handleAdminRole(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/opinions' || url.pathname.startsWith('/api/opinion/') || url.pathname === '/api/opinion' || url.pathname === '/api/feedback') return await handleOpinion(request, env.DB, url, Date.now(), env.TURNSTILE_SECRET);
       // Read-only content for the Android app. Exact paths only: /api/exam/ (with a slash) stays the exam system.
@@ -63,6 +65,7 @@ export default {
       if (url.pathname === '/api/beacon') return await handleBeacon(request, env.DB);
       if (url.pathname === '/api/progress') return await handleProgress(request, env.DB, url);
       if (url.pathname === '/api/plan') return await handlePlan(request, env, url, url.origin);
+      if (url.pathname === '/api/app/code' || url.pathname === '/api/app/redeem') return await handleAppLink(request, env.DB, url);
       if (url.pathname.startsWith('/api/inbox')) return await handleInbox(request, env.DB, url);
       if (url.pathname === '/api/ask') return await handleAsk(request, env);
       if (url.pathname.startsWith('/api/push/')) return await handlePush(request, env.DB, url);

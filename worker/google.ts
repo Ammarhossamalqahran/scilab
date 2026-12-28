@@ -4,6 +4,7 @@ import { adoptOldPlayer } from './adopt';
 import { ensureSchema, ipHash } from './leaderboard';
 import { hashCode } from './hash';
 import { ownerSessionFor } from './adminAuth';
+import { recordSignIn } from './sources';
 
 // Optional "Link your Google account". Sign-in uses Google Identity Services in the browser; here the
 // returned ID token is verified (Google's public signing keys, our Client ID as audience). Only a salted
@@ -110,6 +111,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     await db.prepare('UPDATE players SET google_hash = ? WHERE id = ?').bind(h, player).run();
     if (linked) await saveIdentity(player, linked, 'google');
     const session = await startSession(db, player, now);
+    await recordSignIn(db, player, 'web', now);
     return withCookie(json({ ok: true, admin: await ownerSessionFor(db, sub, now) }), session.cookie);
   }
   // Sign in on a new device: find the player linked to this Google account.
@@ -133,8 +135,9 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
           await saveIdentity(id, claims, 'google');
           await adoptOldPlayer(db, id, body?.adopt, now).catch(() => undefined);
           const session = await startSession(db, id, now);
+          await recordSignIn(db, id, 'web', now);
           return withCookie(json({ player: id, nick, avatar: null, admin, created: true }), session.cookie);
-        } catch { const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null }>(); if (again) { const session = await startSession(db, again.id, now); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin }), session.cookie); } }
+        } catch { const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null }>(); if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, 'web', now); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin }), session.cookie); } }
       }
       return json({ error: 'nick_taken', admin }, 409);
     }
@@ -142,6 +145,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     await saveIdentity(row.id, claims, 'google');
     await adoptOldPlayer(db, row.id, body?.adopt, now).catch(() => undefined);
     const session = await startSession(db, row.id, now);
+    await recordSignIn(db, row.id, 'web', now);
     return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin }), session.cookie);
   }
   if (url.pathname === '/api/google/status') {

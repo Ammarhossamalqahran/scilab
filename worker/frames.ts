@@ -23,18 +23,28 @@ export const OWNER_ONLY = ['rank1-month', 'rank1-x3'];
 
 let ready: Promise<void> | null = null;
 export function ensureFrameSchema(db: D1Database): Promise<void> {
-  ready ??= db.batch([
+  ready ??= (async () => {
+    // Three CREATE statements plus four backfill inserts ran on every cold isolate, and the backfill was
+    // only ever needed once. One probe answers "already set up"; if it cannot answer, the full setup below
+    // runs exactly as before.
+    const probe = await db.prepare(
+      "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'player_modes') AS modes_tbl, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'visit_days') AS days_tbl",
+    ).first<{ modes_tbl: number; days_tbl: number }>().catch(() => null);
+    if (probe && probe.modes_tbl > 0 && probe.days_tbl > 0) return;
+    await db.batch([
     db.prepare('CREATE TABLE IF NOT EXISTS earned_frames (player_id TEXT NOT NULL, frame TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player_id, frame))'),
     db.prepare('CREATE TABLE IF NOT EXISTS visit_days (player_id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (player_id, day))'),
     db.prepare('CREATE TABLE IF NOT EXISTS player_modes (player_id TEXT NOT NULL, mode TEXT NOT NULL, PRIMARY KEY (player_id, mode))'),
-  ]).then(async () => {
+    ]);
+    {
     // One-off backfill from the scores that exist now (verified rows only). Safe to repeat: INSERT OR IGNORE.
     const stmts = Object.entries(SCORE_RULES).map(([frame, r]) =>
       db.prepare('INSERT OR IGNORE INTO earned_frames (player_id, frame, at) SELECT player_id, ?, MIN(at) FROM scores WHERE mode = ? AND score >= ? GROUP BY player_id').bind(frame, r.mode, r.min));
     stmts.push(db.prepare('INSERT OR IGNORE INTO player_modes (player_id, mode) SELECT DISTINCT player_id, mode FROM scores'));
     stmts.push(db.prepare("INSERT OR IGNORE INTO earned_frames (player_id, frame, at) SELECT player_id, 'allround', ? FROM player_modes GROUP BY player_id HAVING COUNT(*) >= 4").bind(Date.now()));
     await db.batch(stmts);
-  }).catch((e) => { ready = null; throw e; });
+    }
+  })().catch((e) => { ready = null; throw e; });
   return ready;
 }
 

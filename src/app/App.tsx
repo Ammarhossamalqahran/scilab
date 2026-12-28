@@ -11,6 +11,7 @@ import { HomePage } from '../pages/HomePage';
 // round. Same routes, same behaviour, a much smaller first load.
 const MsComingPage = lazy(() => import('../pages/MsComingPage').then((m) => ({ default: m.MsComingPage })));
 const PrivacyPage = lazy(() => import('../pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const DownloadPage = lazy(() => import('../pages/DownloadPage').then((m) => ({ default: m.DownloadPage })));
 const MicroscopePage = lazy(() => import('../pages/MicroscopePage').then((m) => ({ default: m.MicroscopePage })));
 const SpecimenPage = lazy(() => import('../pages/SpecimenPage').then((m) => ({ default: m.SpecimenPage })));
 const ExamPage = lazy(() => import('../pages/ExamPage').then((m) => ({ default: m.ExamPage })));
@@ -52,6 +53,7 @@ export function App() {
         <Route path="study" element={wait(<StudyPage />)} />
         <Route path="plan" element={wait(<PlanPage />)} />
         <Route path="privacy" element={wait(<PrivacyPage />)} />
+        <Route path="download" element={wait(<DownloadPage />)} />
         <Route path="auth/ms" element={wait(<MsComingPage />)} />
         <Route path="path" element={wait(<SyllabusPathPage />)} />
         <Route path="daily" element={wait(<DailyPage />)} />

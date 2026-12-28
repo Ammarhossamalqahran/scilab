@@ -2,6 +2,7 @@ import type { Env } from './types';
 import { handleLeaderboard, purgeLeaderboard } from './leaderboard';
 import { handlePlan } from './plan';
 import { handleAppLink } from './sources';
+import { handleApp } from './app';
 import { handleBeacon } from './beacon';
 import { handleMicrosoft } from './ms';
 import { handleAdminGoogle } from './adminAuth';
@@ -66,6 +67,7 @@ export default {
       if (url.pathname === '/api/progress') return await handleProgress(request, env.DB, url);
       if (url.pathname === '/api/plan') return await handlePlan(request, env, url, url.origin);
       if (url.pathname === '/api/app/code' || url.pathname === '/api/app/redeem') return await handleAppLink(request, env.DB, url);
+      if (url.pathname === '/api/app/version' || url.pathname === '/app/mijharak.apk') return await handleApp(request, env, url);
       if (url.pathname.startsWith('/api/inbox')) return await handleInbox(request, env.DB, url);
       if (url.pathname === '/api/ask') return await handleAsk(request, env);
       if (url.pathname.startsWith('/api/push/')) return await handlePush(request, env.DB, url);

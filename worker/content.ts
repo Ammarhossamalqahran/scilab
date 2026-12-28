@@ -75,7 +75,11 @@ export async function handleContent(request: Request, env: Env, url: URL): Promi
     if (!/^[a-z0-9-]+$/.test(id)) return error('not_found', 404);
     const body = await asset(env, `/api/schemas/${id}.json`, url.origin);
     if (!body) return error('not_found', 404);
-    return json(body, 200, 'public, max-age=86400, s-maxage=604800');
+    // The site is a single-page app, so a missing file comes back as the app's HTML with a 200. Parsing
+    // here is what tells a real plate from that fallback: anything that is not the plate JSON is a 404.
+    let plate: unknown;
+    try { plate = JSON.parse(body); } catch { return error('not_found', 404); }
+    return json(JSON.stringify(plate), 200, 'public, max-age=86400, s-maxage=604800');
   }
 
   // GET /api/sections: the eight departments, named the way the site names them, with a slide count each.

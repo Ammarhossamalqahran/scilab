@@ -35,6 +35,9 @@ export default {
       target.protocol = 'https:';
       return Response.redirect(target.toString(), 301);
     }
+    // The Android download is not under /api/, but it must come from the Worker so it can carry the
+    // attachment headers and revalidate whenever a new release replaces the file.
+    if (url.pathname === '/app/mijharak.apk') return await handleApp(request, env, url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (!env.DB) return new Response(JSON.stringify({ error: 'no_database' }), { status: 503, headers: { 'content-type': 'application/json' } });
     try {
@@ -67,7 +70,7 @@ export default {
       if (url.pathname === '/api/progress') return await handleProgress(request, env.DB, url);
       if (url.pathname === '/api/plan') return await handlePlan(request, env, url, url.origin);
       if (url.pathname === '/api/app/code' || url.pathname === '/api/app/redeem') return await handleAppLink(request, env.DB, url);
-      if (url.pathname === '/api/app/version' || url.pathname === '/app/mijharak.apk') return await handleApp(request, env, url);
+      if (url.pathname === '/api/app/version') return await handleApp(request, env, url);
       if (url.pathname.startsWith('/api/inbox')) return await handleInbox(request, env.DB, url);
       if (url.pathname === '/api/ask') return await handleAsk(request, env);
       if (url.pathname.startsWith('/api/push/')) return await handlePush(request, env.DB, url);

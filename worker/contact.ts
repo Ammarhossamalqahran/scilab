@@ -15,9 +15,17 @@ const MAX_MESSAGE = 2000;
 const PER_HOUR = 5;
 const KEEP_DAYS = 365;
 
+let contactReady: Promise<void> | null = null;
 export async function ensureContactSchema(db: D1Database): Promise<void> {
-  await db.prepare("CREATE TABLE IF NOT EXISTS contact_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, name TEXT NOT NULL, email TEXT, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', ip TEXT)").run();
-  await db.prepare('CREATE INDEX IF NOT EXISTS contact_at ON contact_messages (at)').run();
+  // Two DDL statements ran on every contact request, cached or not. One probe answers "already set up"
+  // instead; if it cannot answer, the full setup runs exactly as before.
+  contactReady ??= (async () => {
+    const has = await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND name = 'contact_at'").first<{ n: number }>().catch(() => null);
+    if (has && has.n > 0) return;
+    await db.prepare("CREATE TABLE IF NOT EXISTS contact_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, name TEXT NOT NULL, email TEXT, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', ip TEXT)").run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS contact_at ON contact_messages (at)').run();
+  })().catch((e) => { contactReady = null; throw e; });
+  return contactReady;
 }
 
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');

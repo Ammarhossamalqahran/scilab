@@ -15,11 +15,21 @@ const PLAYER_RE = /^[0-9a-f-]{36}$/;
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
+let opinionReady: Promise<void> | null = null;
 export async function ensureOpinionSchema(db: D1Database): Promise<void> {
-  await db.prepare("CREATE TABLE IF NOT EXISTS opinions (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL)").run();
-  for (const c of ['contact TEXT', "kind TEXT NOT NULL DEFAULT 'opinion'"]) await db.prepare(`ALTER TABLE opinions ADD COLUMN ${c}`).run().then(() => undefined, () => undefined); // already there
-  await db.prepare('CREATE INDEX IF NOT EXISTS opinions_player ON opinions (player_id, created)').run();
-  await db.prepare('CREATE TABLE IF NOT EXISTS code_rl (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)').run();
+  // Five DDL statements ran on every opinion request. One probe answers "already set up" instead; if it
+  // cannot answer, or anything is missing, the full setup runs exactly as before.
+  opinionReady ??= (async () => {
+    const probe = await db.prepare(
+      "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'opinions_player') AS idx, (SELECT COUNT(*) FROM pragma_table_info('opinions') WHERE name = 'kind') AS kind_col, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'code_rl') AS rl_tbl",
+    ).first<{ idx: number; kind_col: number; rl_tbl: number }>().catch(() => null);
+    if (probe && probe.idx > 0 && probe.kind_col > 0 && probe.rl_tbl > 0) return;
+    await db.prepare("CREATE TABLE IF NOT EXISTS opinions (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL)").run();
+    for (const c of ['contact TEXT', "kind TEXT NOT NULL DEFAULT 'opinion'"]) await db.prepare(`ALTER TABLE opinions ADD COLUMN ${c}`).run().then(() => undefined, () => undefined); // already there
+    await db.prepare('CREATE INDEX IF NOT EXISTS opinions_player ON opinions (player_id, created)').run();
+    await db.prepare('CREATE TABLE IF NOT EXISTS code_rl (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)').run();
+  })().catch((e) => { opinionReady = null; throw e; });
+  return opinionReady;
 }
 
 export function cleanOpinion(v: unknown): string | null {

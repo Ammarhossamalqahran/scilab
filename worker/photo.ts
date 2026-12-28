@@ -23,6 +23,10 @@ export async function ensurePhotoSchema(db: D1Database): Promise<void> {
   // Same story as the leaderboard schema: the two DDL statements are only needed once per database, so
   // they run once per isolate instead of on every request that reads the leaderboard.
   photoReady ??= (async () => {
+    // One probe instead of two DDL statements per cold isolate; falls through to the full setup if the
+    // probe cannot answer.
+    const has = await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND name = 'photos_pub'").first<{ n: number }>().catch(() => null);
+    if (has && has.n > 0) return;
     await db.prepare("CREATE TABLE IF NOT EXISTS photos (player_id TEXT PRIMARY KEY, pub TEXT NOT NULL, data TEXT NOT NULL, status TEXT NOT NULL, updated INTEGER NOT NULL)").run();
     await db.prepare('CREATE INDEX IF NOT EXISTS photos_pub ON photos (pub)').run();
   })().catch((e) => { photoReady = null; throw e; });

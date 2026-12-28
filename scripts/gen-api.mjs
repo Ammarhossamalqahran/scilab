@@ -42,9 +42,22 @@ const { departments, departmentCounts } = require(join(dataDir, 'data/department
 const noteOf = (id) => clinicalNotes[id] ?? plantNotes[id] ?? animalNotes[id];
 
 // One object per slide, the shape the Android app reads.
+// The "same section" row and the photo credit are read straight from the same sources the specimen page
+// uses: the department's own order for the row, and the media record for the licence line.
+// Same row the specimen page prints under "شرائح تانية من <section>": the whole section, Arabic title order,
+// the slide itself removed, first eight kept (scripts/route-pages.mjs does exactly this).
+const byDepartment = new Map();
+for (const s of specimens) {
+  if (!byDepartment.has(s.department)) byDepartment.set(s.department, []);
+  byDepartment.get(s.department).push(s);
+}
+for (const list of byDepartment.values()) list.sort((a, b) => a.title.ar.localeCompare(b.title.ar, 'ar'));
+
 const slides = specimens.map((s) => {
   const media = specimenMedia[s.id];
   const note = noteOf(s.id);
+  const related = (byDepartment.get(s.department) ?? []).filter((x) => x.id !== s.id).slice(0, 8).map((x) => x.id);
+  const credit = media ? { title: media.title, author: media.author, license: media.license, sourceUrl: media.sourceUrl } : null;
   return {
     slug: s.id,
     ar: s.title.ar,
@@ -59,6 +72,8 @@ const slides = specimens.map((s) => {
     subtitleEn: s.subtitle.en,
     notesAr: (note?.recognize?.ar ? [note.recognize.ar] : s.facts.map((f) => f.ar)).filter(Boolean),
     descriptionAr: s.description.ar,
+    related,
+    credit,
   };
 });
 writeFileSync(join(outDir, 'specimens.json'), JSON.stringify(slides));

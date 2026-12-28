@@ -173,4 +173,14 @@ diagrams.forEach((diagram, index) => {
 });
 writeFileSync(join(outDir, 'schemas.json'), JSON.stringify({ total: plates.length, sections: schemaSections, plates }));
 
+// A small index for the AI study plan: the id, both titles and one short Arabic note per slide, so the
+// Worker can build a plan for a student's weak slides without parsing the full catalogue on every request.
+const planIndex = {};
+for (const s of specimens) {
+  const note = noteOf(s.id);
+  const ar = (note?.recognize?.ar ? note.recognize.ar : s.facts.map((f) => f.ar).filter(Boolean).join(' ')).replace(/\s+/g, ' ').trim();
+  planIndex[s.id] = { ar: s.title.ar, en: s.title.en, noteAr: ar.slice(0, 150) };
+}
+writeFileSync(join(outDir, 'plan-index.json'), JSON.stringify(planIndex));
+
 console.log(`api data: ${slides.length} slides, bank built for en and ar, ${plates.length} plates`);

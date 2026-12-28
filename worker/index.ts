@@ -1,5 +1,6 @@
 import type { Env } from './types';
 import { handleLeaderboard, purgeLeaderboard } from './leaderboard';
+import { handlePlan } from './plan';
 import { handleBeacon } from './beacon';
 import { handleMicrosoft } from './ms';
 import { handleAdminGoogle } from './adminAuth';
@@ -61,6 +62,7 @@ export default {
       if (url.pathname.startsWith('/api/ms/')) return await handleMicrosoft(request, env.DB, url, { id: env.MS_CLIENT_ID, secret: env.MS_CLIENT_SECRET, tenant: env.MS_TENANT, redirect: env.MS_REDIRECT });
       if (url.pathname === '/api/beacon') return await handleBeacon(request, env.DB);
       if (url.pathname === '/api/progress') return await handleProgress(request, env.DB, url);
+      if (url.pathname === '/api/plan') return await handlePlan(request, env, url, url.origin);
       if (url.pathname.startsWith('/api/inbox')) return await handleInbox(request, env.DB, url);
       if (url.pathname === '/api/ask') return await handleAsk(request, env);
       if (url.pathname.startsWith('/api/push/')) return await handlePush(request, env.DB, url);

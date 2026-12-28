@@ -22,11 +22,11 @@ async function sha(text: string) {
 }
 
 // Takes one use from a counter. Returns false (and changes nothing) when the cap is already reached.
-async function take(db: D1Database, day: string, key: string, cap: number): Promise<boolean> {
+export async function take(db: D1Database, day: string, key: string, cap: number): Promise<boolean> {
   const r = await db.prepare('INSERT INTO ai_usage (day, k, n) VALUES (?, ?, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1 WHERE n < ?').bind(day, key, cap).run();
   return (r.meta?.changes ?? 0) > 0;
 }
-async function giveBack(db: D1Database, day: string, key: string) {
+export async function giveBack(db: D1Database, day: string, key: string) {
   await db.prepare('UPDATE ai_usage SET n = n - 1 WHERE day = ? AND k = ? AND n > 0').bind(day, key).run();
 }
 

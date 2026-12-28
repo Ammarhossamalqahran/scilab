@@ -39,6 +39,9 @@ export default {
     // The Android download is not under /api/, but it must come from the Worker so it can carry the
     // attachment headers and revalidate whenever a new release replaces the file.
     if (url.pathname === '/app/mijharak.apk') return await handleApp(request, env, url);
+    // The daily slide deck as one download, for an app that would rather never depend on a window.
+    // Served straight from the assets; /api/daily/deck is the same data day by day.
+    if (url.pathname === '/api/daily-deck.json') return env.ASSETS.fetch(request);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (!env.DB) return new Response(JSON.stringify({ error: 'no_database' }), { status: 503, headers: { 'content-type': 'application/json' } });
     try {

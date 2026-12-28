@@ -131,8 +131,9 @@ The card is readable with no network if the app does two things:
    Ask for 30 days ahead; that is about 50 KB of JSON and, with `thumb`, about 90 KB of images.
 2. **Compute the day locally.** The app already knows the date. `mod(dayNumber - epochDay, 863)` gives
    the right card without asking the server, so a day opened in airplane mode shows the same card as
-   the same day online. Download the full deck once (`/api/daily-deck.json`, 1.5 MB raw, about 400 KB
-   gzipped) if the app would rather never depend on a window at all.
+   the same day online. If the app would rather never depend on a window at all, download the whole
+   deck once from `/api/daily-deck.json` (1.5 MB raw, about 400 KB gzipped) and slice it locally with
+   the same two formulas: `slides` is the case list, `structures` the plate list.
 
 What the app still has to own: the streak, the answered/unanswered state per date, and the decision
 to show the reveal only after a tap. None of that is in the API, and none of it needs to be.

@@ -48,7 +48,16 @@ export async function checkPassword(password: string, stored: string): Promise<b
 
 let ready: Promise<void> | null = null;
 export function ensureExamSchema(db: D1Database): Promise<void> {
-  ready ??= db.batch([
+  ready ??= (async () => {
+    // One cheap read first. The full setup is eight CREATE statements plus eleven ALTER attempts, which
+    // cost about two seconds on a cold isolate and are only needed on a fresh database. The probe asks
+    // about the newest artifacts: the gate nonce table and the two newest attempt/quiz columns. If it
+    // cannot answer, or anything is missing, the full setup below runs exactly as before.
+    const probe = await db.prepare(
+      "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'exam_gate_nonces') AS nonce_tbl, (SELECT COUNT(*) FROM pragma_table_info('quizzes') WHERE name = 'away_limit') AS away_col, (SELECT COUNT(*) FROM pragma_table_info('quiz_attempts') WHERE name = 'asn') AS asn_col",
+    ).first<{ nonce_tbl: number; away_col: number; asn_col: number }>().catch(() => null);
+    if (probe && probe.nonce_tbl > 0 && probe.away_col > 0 && probe.asn_col > 0) return;
+    await db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS exam_accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL, email_lc TEXT NOT NULL UNIQUE, pw TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'student', created INTEGER NOT NULL)"),
     db.prepare('CREATE TABLE IF NOT EXISTS exam_sessions (h TEXT PRIMARY KEY, account_id TEXT NOT NULL, exp INTEGER NOT NULL)'),
     // Who may act as a doctor, by email. The account itself is the ordinary site account; this table only
@@ -61,7 +70,8 @@ export function ensureExamSchema(db: D1Database): Promise<void> {
     // to the account on first use, and each start needs a fresh single-use nonce signed by that key.
     db.prepare('CREATE TABLE IF NOT EXISTS exam_gate_keys (player TEXT PRIMARY KEY, pub TEXT NOT NULL, created INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS exam_gate_nonces (nonce TEXT PRIMARY KEY, player TEXT NOT NULL, quiz TEXT NOT NULL, expires INTEGER NOT NULL)'),
-  ]).then(async () => {
+    ]);
+    {
     for (const col of ['seconds INTEGER NOT NULL DEFAULT 900', "status TEXT NOT NULL DEFAULT 'draft'"]) await db.prepare(`ALTER TABLE quizzes ADD COLUMN ${col}`).run().then(() => undefined, () => undefined);
     await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN late INTEGER').run().then(() => undefined, () => undefined);
     // The guard's paper trail on one attempt: the last signed heartbeat and the flags it reported.
@@ -76,7 +86,8 @@ export function ensureExamSchema(db: D1Database): Promise<void> {
     await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN asn INTEGER').run().then(() => undefined, () => undefined);
     // How long a student may be away from the paper before it closes. The doctor sees it on the results.
     await db.prepare('ALTER TABLE quizzes ADD COLUMN away_limit INTEGER').run().then(() => undefined, () => undefined);
-  }).catch((e) => { ready = null; throw e; });
+    }
+  })().catch((e) => { ready = null; throw e; });
   return ready;
 }
 

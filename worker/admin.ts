@@ -216,6 +216,11 @@ export async function handleAdminVisits(request: Request, db: D1Database, adminK
 export async function handleAdminSources(request: Request, db: D1Database, adminKey: string | undefined, now = Date.now()): Promise<Response> {
   const denied = await authorize(request, db, adminKey, now);
   if (denied) return denied;
-  const counts = await sourceCounts(db, now);
-  return new Response(JSON.stringify(counts), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  try {
+    const counts = await sourceCounts(db, now);
+    return new Response(JSON.stringify(counts), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  } catch (e) {
+    // Owner-only endpoint: say what failed instead of a bare 500, so the dashboard can show it.
+    return new Response(JSON.stringify({ error: 'server_error', detail: String(e).slice(0, 300) }), { status: 500, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  }
 }

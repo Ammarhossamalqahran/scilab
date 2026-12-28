@@ -48,6 +48,23 @@ export async function handleContent(request: Request, env: Env, url: URL): Promi
     return json(JSON.stringify({ ...one, related: extra.related, credit: extra.credit }), 200, 'public, max-age=86400, s-maxage=604800');
   }
 
+  // GET /api/daily: today's specimen, by the page's own rule. The page picks one slide per local calendar day
+  // from a pool it builds in the browser; that pool is generated at build time and the day's step is done
+  // here, on the Cairo day, so the app and the page cannot disagree.
+  if (url.pathname === '/api/daily') {
+    const body = await asset(env, '/api/daily-pool.json', url.origin);
+    if (!body) return error('not_built', 503);
+    let pool: string[] = [];
+    try { pool = JSON.parse(body) as string[]; } catch { pool = []; }
+    if (!pool.length) return error('not_built', 503);
+    const cairo = new Date(Date.now()).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    const [y, m, d] = cairo.split('-').map(Number);
+    const dayNumber = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+    // 7919 is prime and coprime with the pool size, so every slide appears once before any repeats.
+    const index = ((dayNumber * 7919) % pool.length + pool.length) % pool.length;
+    return json(JSON.stringify({ date: cairo, id: pool[index], index, pool: pool.length }), 200, 'public, max-age=300, s-maxage=600');
+  }
+
   // GET /api/schemas?section=&page=&per=: the plates the schemas page shows, in the page's own order and
   // numbering. The page slices 16 per page from one array; this slices the same array the same way.
   if (url.pathname === '/api/schemas') {

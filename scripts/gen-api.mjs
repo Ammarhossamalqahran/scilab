@@ -173,6 +173,15 @@ diagrams.forEach((diagram, index) => {
 });
 writeFileSync(join(outDir, 'schemas.json'), JSON.stringify({ total: plates.length, sections: schemaSections, plates }));
 
+// The specimen-of-the-day pool, computed with the page's own rule: slides that have a photo, at least one
+// fact, and no generic template fact. The page then steps through this pool by day; the Worker does that
+// arithmetic so the app and the page can never disagree about today's slide.
+const isTemplateFact = (s) => s.facts.some((f) => /single microscope field/i.test(f.en));
+const withPhoto = specimens.filter((s) => specimenMedia[s.id]);
+const specificFacts = withPhoto.filter((s) => !isTemplateFact(s) && s.facts.length > 0);
+const dailyPool = (specificFacts.length >= 20 ? specificFacts : withPhoto).map((s) => s.id);
+writeFileSync(join(outDir, 'daily-pool.json'), JSON.stringify(dailyPool));
+
 // A small index for the AI study plan: the id, both titles and one short Arabic note per slide, so the
 // Worker can build a plan for a student's weak slides without parsing the full catalogue on every request.
 const planIndex = {};

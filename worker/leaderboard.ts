@@ -29,7 +29,15 @@ const json = (data: unknown, status = 200, extra: Record<string, string> = {}) =
 
 let ready: Promise<void> | null = null;
 export function ensureSchema(db: D1Database): Promise<void> {
-  ready ??= db.batch([
+  ready ??= (async () => {
+    // One cheap read first. The DDL below is only needed on a fresh database, and running it on every
+    // cold isolate cost about a second per request: fifteen round trips instead of one. If the probe
+    // cannot answer (or anything is missing), the full setup runs exactly as before.
+    const probe = await db.prepare(
+      "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'scores_mode_at') AS idx, (SELECT COUNT(*) FROM pragma_table_info('players') WHERE name = 'frame') AS frame_col, (SELECT COUNT(*) FROM pragma_table_info('scores') WHERE name = 'mode') AS mode_col",
+    ).first<{ idx: number; frame_col: number; mode_col: number }>().catch(() => null);
+    if (probe && probe.idx > 0 && probe.frame_col > 0 && probe.mode_col > 0) return;
+    await db.batch([
     db.prepare('CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, nick TEXT NOT NULL, nick_lc TEXT NOT NULL UNIQUE, created INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS scores (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id TEXT NOT NULL, score INTEGER NOT NULL, correct INTEGER NOT NULL, streak INTEGER NOT NULL, at INTEGER NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS scores_at ON scores (at)'),
@@ -38,10 +46,10 @@ export function ensureSchema(db: D1Database): Promise<void> {
     // every score ever recorded and the request takes a second or two.
     db.prepare('CREATE INDEX IF NOT EXISTS scores_mode_at ON scores (mode, at, player_id, score)'),
     db.prepare('CREATE TABLE IF NOT EXISTS games (id TEXT PRIMARY KEY, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0, ip TEXT NOT NULL)'),
-  ]).then(async () => {
+    ]);
     for (const t of ['scores', 'games']) await db.prepare(`ALTER TABLE ${t} ADD COLUMN mode TEXT NOT NULL DEFAULT 'sprint60'`).run().then(() => undefined, () => undefined);
     for (const col of ['code_hash TEXT', 'avatar TEXT', 'owner INTEGER', 'frame TEXT']) await db.prepare(`ALTER TABLE players ADD COLUMN ${col}`).run().then(() => undefined, () => undefined); // already there
-  }).catch((e) => { ready = null; throw e; });
+  })().catch((e) => { ready = null; throw e; });
   return ready;
 }
 

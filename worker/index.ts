@@ -5,7 +5,7 @@ import { handleAppLink } from './sources';
 import { handleBeacon } from './beacon';
 import { handleMicrosoft } from './ms';
 import { handleAdminGoogle } from './adminAuth';
-import { handleAdmin, handleAdminPush, handleAdminWinner, handleAdminCode, handleAdminPhotos, handleAdminPhotoDecision, handleAdminOpinions, handleAdminOpinionDecision, handleAdminVisits } from './admin';
+import { handleAdmin, handleAdminPush, handleAdminWinner, handleAdminCode, handleAdminPhotos, handleAdminPhotoDecision, handleAdminOpinions, handleAdminOpinionDecision, handleAdminVisits, handleAdminSources } from './admin';
 import { handleAsk } from './ask';
 import { handleOpinion } from './opinions';
 import { handleInbox } from './inbox';

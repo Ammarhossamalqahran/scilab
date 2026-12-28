@@ -34,8 +34,8 @@ export function DownloadPage() {
           <div className="eyebrow"><span className="eyebrow-line" />{ar ? 'تطبيق أندرويد' : 'ANDROID APP'}</div>
           <h1 className="page-title">{ar ? 'تطبيق مجهرك' : 'The Mijharak app'}</h1>
           <p className="page-intro">{ar
-            ? 'نفس الشرائح والرسومات والامتحانات، على الموبايل، وشغّال من غير نت. اللينك ده ثابت، وأي إصدار جديد بينزل مكان القديم.'
-            : 'The same slides, diagrams and exams on the phone, working offline. This link never changes: every new release replaces the old file behind it.'}</p>
+            ? 'نفس الشرائح والرسومات على الموبايل. الشرائح والفلاش كاردز بتشتغل من غير نت بعد ما تفتحها مرة، إنما الامتحانات والتحديات محتاجة نت. اللينك ده ثابت، وأي إصدار جديد بينزل مكان القديم.'
+            : 'The same slides and diagrams on the phone. Slides and flashcards work offline once you have opened them; exams and challenges need a connection. This link never changes: every new release replaces the old file behind it.'}</p>
         </div>
       </div>
 

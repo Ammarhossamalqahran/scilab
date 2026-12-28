@@ -173,6 +173,9 @@ export function AppShell() {
             <NavLink to="/challenges" className={({ isActive }) => `nav-item${isActive || pathname.startsWith('/challenge/') || pathname === '/challenge' ? ' is-active' : ''}`}>
               <ChallengeGlyph /><span>{locale === 'ar' ? 'التحديات' : 'Challenges'}</span>
             </NavLink>
+            <NavLink to="/download" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
+              <GlobeGlyph /><span>{locale === 'ar' ? 'تطبيق أندرويد' : 'Android app'}</span>
+            </NavLink>
             {adminLink && (
               <NavLink to="/admin" className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}>
                 <ExamGlyph /><span>{locale === 'ar' ? 'لوحة المالك' : 'Admin'}</span>{pending > 0 && <b className="nav-badge" aria-label={locale === 'ar' ? `${pending} منتظر موافقتك` : `${pending} waiting for approval`}>{pending > 99 ? '99+' : pending}</b>}

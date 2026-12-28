@@ -100,6 +100,9 @@ export function HomePage() {
             <div className="module-card-bottom"><div><h3>{t('schemasTitle')}</h3><p>{t('schemasDescription')}</p></div><ArrowMark /></div>
           </Link>
         </div>
+        <p className="hero-footnote">
+          <Link to="/download">{isArabic ? 'عندك أندرويد؟ نزّل التطبيق من هنا' : 'On Android? Get the app'}</Link>
+        </p>
       </section>
 
       <section className="contact-section" aria-labelledby="contact-title">

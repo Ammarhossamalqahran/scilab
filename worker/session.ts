@@ -13,11 +13,14 @@ const json = (data: unknown, status = 200) =>
 
 let ready: Promise<void> | null = null;
 export function ensureSessionSchema(db: D1Database): Promise<void> {
-  ready ??= db.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, player TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL)').run()
-    .then(async () => {
-      await db.prepare('CREATE INDEX IF NOT EXISTS sessions_player ON sessions (player)').run().catch(() => undefined);
-    })
-    .catch((e) => { ready = null; throw e; });
+  ready ??= (async () => {
+    // One cheap read first: the index only exists if the table was set up, so this answers "already done"
+    // in one round trip instead of two. If the probe cannot answer, the full setup runs exactly as before.
+    const has = await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND name = 'sessions_player'").first<{ n: number }>().catch(() => null);
+    if (has && has.n > 0) return;
+    await db.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, player TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS sessions_player ON sessions (player)').run().catch(() => undefined);
+  })().catch((e) => { ready = null; throw e; });
   return ready;
 }
 

@@ -137,6 +137,9 @@ const slides = dealt.map((entry, index) => {
     n: index + 1,
     slug: specimen.id,
     image: media.src,
+    // The same photo at card size (about 3 KB against 48 KB), so a day's card opens instantly and a
+    // month of slides fits in a few megabytes of app storage.
+    thumb: media.src.replace('/specimens/', '/specimens/thumbs/'),
     section: specimen.department,
     kind: specimen.kind,
     options,

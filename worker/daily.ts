@@ -19,7 +19,7 @@ type Reveal = {
   source: { title: string; url: string } | null;
 };
 type DeckSlide = {
-  n: number; slug: string; image: string; section: string; kind: string;
+  n: number; slug: string; image: string; thumb: string; section: string; kind: string;
   options: (Option & { right: boolean })[]; answer: number; reveal: Reveal;
 };
 type DeckStructure = {
@@ -88,6 +88,7 @@ function daySlide(deck: Deck, day: number, origin: string) {
     askAr: 'إيه اللي في الصورة؟',
     askEn: 'What is in this picture?',
     image: new URL(slide.image, origin).toString(),
+    thumb: new URL(slide.thumb, origin).toString(),
     section: slide.section,
     sectionAr: section.ar,
     sectionEn: section.en,

@@ -7,7 +7,8 @@ type Row = { nick: string; score: number; correct?: number; games?: number; last
 type Msg = { nick: string; created: number; seen_at: number | null };
 type Photo = { nick: string; pub: string; status: string; updated: number; image: string };
 type Data = { month: string; thisMonth: Row[]; archive: Row[]; messages?: Msg[] };
-type Visits = { today: string; todayPlayers: number; totalPlayers: number; withAccount: number; series: { day: string; players: number }[]; players: { id: string; nick: string; email: string | null; name: string | null; provider: string | null; days: number; current: number; best: number; last: string }[]; topPages: { path: string; views: number }[]; exits: { path: string; stops: number }[]; playerPages: Record<string, { path: string; ms: number }[]> };
+type SourceCounts = { totals: { source: string; players: number; inferred: number }[]; days: { day: string; web: number; android: number; inferred: number }[]; recorded: number; inferred: number };
+type Visits = { today: string; todayPlayers: number; totalPlayers: number; withAccount: number; series: { day: string; players: number }[]; players: { id: string; nick: string; email: string | null; name: string | null; provider: string | null; source: string | null; sourceInferred: boolean; days: number; current: number; best: number; last: string }[]; topPages: { path: string; views: number }[]; exits: { path: string; stops: number }[]; playerPages: Record<string, { path: string; ms: number }[]> };
 const KEY = 'scilab-admin-key';
 // A US-format date and time is Latin digits with a comma and a Latin AM/PM, so inside an Arabic sentence
 // the browser reorders it and the cell reads like "PM 6:35:49 ,11/27/2026". bdi with dir="ltr" isolates
@@ -128,6 +129,14 @@ export function AdminPage() {
   }
   useEffect(() => { if (data) { void loadPhotos(); void loadOpins(); } }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const [visits, setVisits] = useState<Visits | null>(null);
+  const [sourceCounts, setSourceCounts] = useState<SourceCounts | null>(null);
+  async function loadSourceCounts() {
+    try {
+      const res = await fetch('/api/admin/sources', { headers: { 'x-admin-key': key } });
+      const body = await res.json().catch(() => ({})) as SourceCounts & { error?: string };
+      if (res.ok && Array.isArray(body.totals)) setSourceCounts(body);
+    } catch { /* leave the block hidden */ }
+  }
   async function loadVisits() {
     try {
       const res = await fetch('/api/admin/visits', { headers: { 'x-admin-key': key } });
@@ -135,7 +144,7 @@ export function AdminPage() {
       if (res.ok && Array.isArray(body.series)) setVisits(body);
     } catch { /* the block just stays empty */ }
   }
-  useEffect(() => { if (data) void loadVisits(); }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (data) { void loadVisits(); void loadSourceCounts(); } }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const copy = (rows: Row[]) => navigator.clipboard?.writeText(rows.map((r, i) => `${i + 1}\t${r.nick}\t${r.score}`).join('\n')).catch(() => undefined);
 
   return (
@@ -234,10 +243,26 @@ export function AdminPage() {
                 ))}
               </div>
               <small>{ar ? 'آخر 14 يوم. الرقم تحت كل عمود عدد اللاعبين.' : 'Last 14 days. The number under each bar is players.'}</small>
-              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{ar ? 'الاسم والإيميل' : 'Name and email'}</th><th>{ar ? 'أيام' : 'Days'}</th><th>{ar ? 'السلسلة الحالية' : 'Streak'}</th><th>{ar ? 'أطول سلسلة' : 'Best'}</th><th>{ar ? 'آخر زيارة' : 'Last visit'}</th><th>{ar ? 'آخر جلسة' : 'Last session'}</th></tr></thead>
+              {sourceCounts && (
+                <div className="admin-sources">
+                  <h3>{ar ? 'دخلوا منين' : 'Where they signed in from'}</h3>
+                  <p><small>{ar
+                    ? `مسجّل فعلاً: ${sourceCounts.recorded} حساب · مستنتج من غير تسجيل: ${sourceCounts.inferred} حساب (كلهم ويب، لأن الويب كان الباب الوحيد قبل ما نسجّل المصدر).`
+                    : `Recorded: ${sourceCounts.recorded} accounts · Inferred, never recorded: ${sourceCounts.inferred} (all web, because the site was the only door before the source was stored).`}</small></p>
+                  <ul className="visit-pages">
+                    {sourceCounts.totals.map((t) => <li key={t.source}><span>{t.source === 'android' ? (ar ? 'التطبيق' : 'App') : t.source === 'web' ? (ar ? 'الويب' : 'Web') : t.source}</span><span>{t.players}{t.inferred > 0 ? ` (${t.inferred} ${ar ? 'مستنتج' : 'inferred'})` : ''}</span></li>)}
+                  </ul>
+                  {sourceCounts.days.length > 0 && (
+                    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{ar ? 'اليوم' : 'Day'}</th><th>{ar ? 'ويب' : 'Web'}</th><th>{ar ? 'تطبيق' : 'App'}</th></tr></thead>
+                      <tbody>{sourceCounts.days.slice(0, 14).map((d) => <tr key={d.day}><td><bdi dir="ltr">{d.day}</bdi></td><td>{d.web}</td><td>{d.android}</td></tr>)}</tbody></table></div>
+                  )}
+                </div>
+              )}
+              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{ar ? 'الاسم والإيميل' : 'Name and email'}</th><th>{ar ? 'مصدر الدخول' : 'Signed in from'}</th><th>{ar ? 'أيام' : 'Days'}</th><th>{ar ? 'السلسلة الحالية' : 'Streak'}</th><th>{ar ? 'أطول سلسلة' : 'Best'}</th><th>{ar ? 'آخر زيارة' : 'Last visit'}</th><th>{ar ? 'آخر جلسة' : 'Last session'}</th></tr></thead>
                 <tbody>{visits.players.map((v) => (
                   <tr key={v.id}>
-                    <td>{v.nick}{v.email && <><br /><small><bdi dir="ltr">{v.email}</bdi></small></>}</td><td>{v.days}</td><td>{v.current}</td><td>{v.best}</td><td><bdi dir="ltr">{v.last}</bdi></td>
+                    <td>{v.nick}{v.email && <><br /><small><bdi dir="ltr">{v.email}</bdi></small></>}</td>
+                    <td>{v.source === 'android' ? (ar ? 'التطبيق' : 'App') : v.source === 'web' ? (ar ? 'الويب' : 'Web') : (ar ? 'مش معروف' : 'Unknown')}{v.sourceInferred && <><br /><small>{ar ? 'مستنتج' : 'inferred'}</small></>}</td><td>{v.days}</td><td>{v.current}</td><td>{v.best}</td><td><bdi dir="ltr">{v.last}</bdi></td>
                     <td className="visit-session">{(visits.playerPages?.[v.id] ?? []).length === 0 ? <small>—</small> : (visits.playerPages[v.id]).map((pg, i) => <span key={i}><bdi dir="ltr">{pg.path}</bdi><em>{Math.round(pg.ms / 1000)}s</em></span>)}</td>
                   </tr>
                 ))}</tbody></table></div>

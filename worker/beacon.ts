@@ -30,10 +30,18 @@ const refHost = (raw: unknown): string | null => {
   return host ? host.slice(0, 60) : null;
 };
 
+let beaconReady: Promise<void> | null = null;
 export async function ensureBeaconSchema(db: D1Database): Promise<void> {
-  await db.prepare('CREATE TABLE IF NOT EXISTS page_views (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, path TEXT NOT NULL, ms INTEGER NOT NULL, ref TEXT, device TEXT, player TEXT, browser TEXT)').run();
-  await db.prepare('CREATE INDEX IF NOT EXISTS page_views_at ON page_views (at)').run();
-  await db.prepare('CREATE INDEX IF NOT EXISTS page_views_player ON page_views (player, at)').run();
+  // Three DDL statements ran on every beacon batch. One probe answers "already set up" instead; if it
+  // cannot answer, the full setup runs exactly as before.
+  beaconReady ??= (async () => {
+    const has = await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND name = 'page_views_player'").first<{ n: number }>().catch(() => null);
+    if (has && has.n > 0) return;
+    await db.prepare('CREATE TABLE IF NOT EXISTS page_views (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, path TEXT NOT NULL, ms INTEGER NOT NULL, ref TEXT, device TEXT, player TEXT, browser TEXT)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS page_views_at ON page_views (at)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS page_views_player ON page_views (player, at)').run();
+  })().catch((e) => { beaconReady = null; throw e; });
+  return beaconReady;
 }
 
 // POST /api/beacon {rows:[{p,ms,r,d}], b}: one batch per navigation or page hide, sent with sendBeacon.

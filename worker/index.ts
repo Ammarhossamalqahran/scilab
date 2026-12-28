@@ -17,6 +17,7 @@ import { handleGoogle } from './google';
 import { handlePush, sendDaily, isLastDayOfMonth } from './push';
 import { handleExam } from './exam';
 import { handleContent } from './content';
+import { handleDailySlide, handleDailyDeck } from './daily';
 import { handleContact } from './contact';
 import { handleAdminAccounts, handleAdminRole } from './admin';
 
@@ -61,6 +62,9 @@ export default {
       if (url.pathname === '/api/admin/role' && request.method === 'POST') return await handleAdminRole(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/opinions' || url.pathname.startsWith('/api/opinion/') || url.pathname === '/api/opinion' || url.pathname === '/api/feedback') return await handleOpinion(request, env.DB, url, Date.now(), env.TURNSTILE_SECRET);
       // Read-only content for the Android app. Exact paths only: /api/exam/ (with a slash) stays the exam system.
+      // The daily slide deck for the app: /api/daily itself is unchanged, these sit beside it.
+      if (url.pathname === '/api/daily/slide') return await handleDailySlide(request, env, url);
+      if (url.pathname === '/api/daily/deck') return await handleDailyDeck(request, env, url);
       if (url.pathname === '/api/specimens' || url.pathname.startsWith('/api/specimens/') || url.pathname === '/api/sections' || url.pathname === '/api/schemas' || url.pathname.startsWith('/api/schemas/') || url.pathname === '/api/daily' || url.pathname === '/api/exam') return await handleContent(request, env, url);
       if (url.pathname.startsWith('/api/exam/')) return await handleExam(request, env.DB, url, Date.now(), env.EXAM_GATE);
       if (url.pathname.startsWith('/api/google/')) return await handleGoogle(request, env.DB, url, env.GOOGLE_CLIENT_ID);

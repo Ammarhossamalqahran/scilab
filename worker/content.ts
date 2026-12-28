@@ -40,6 +40,13 @@ export async function handleContent(request: Request, env: Env, url: URL): Promi
     return json(JSON.stringify(one), 200, 'public, max-age=86400, s-maxage=604800');
   }
 
+  // GET /api/sections: the eight departments, named the way the site names them, with a slide count each.
+  if (url.pathname === '/api/sections') {
+    const body = await asset(env, '/api/sections.json', url.origin);
+    if (!body) return error('not_built', 503);
+    return json(body, 200, 'public, max-age=86400, s-maxage=604800');
+  }
+
   // GET /api/exam?section=&n=&lang=: a paper's worth of questions with the answer key. The bank is the
   // same one the site's own quiz builder uses; the app gets the right index and shuffles as it likes.
   if (url.pathname === '/api/exam') {

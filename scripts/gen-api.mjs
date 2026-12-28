@@ -20,6 +20,7 @@ execFileSync(process.execPath, [
   'src/data/plantNotes.ts',
   'src/data/animalNotes.ts',
   'src/data/subcategories.ts',
+  'src/data/departments.ts',
   'src/lib/lookAlikes.ts',
   '--outDir', dataDir,
   '--module', 'commonjs',
@@ -36,6 +37,7 @@ const { clinicalNotes } = require(join(dataDir, 'data/clinicalNotes.js'));
 const { plantNotes } = require(join(dataDir, 'data/plantNotes.js'));
 const { animalNotes } = require(join(dataDir, 'data/animalNotes.js'));
 const { lookAlikeIds } = require(join(dataDir, 'lib/lookAlikes.js'));
+const { departments, departmentCounts } = require(join(dataDir, 'data/departments.js'));
 
 const noteOf = (id) => clinicalNotes[id] ?? plantNotes[id] ?? animalNotes[id];
 
@@ -78,5 +80,10 @@ for (const lang of ['en', 'ar']) {
   }
   writeFileSync(join(outDir, `questions-${lang}.json`), JSON.stringify(bank));
 }
+
+// The eight departments, with the names the site itself displays, and how many slides each holds.
+writeFileSync(join(outDir, 'sections.json'), JSON.stringify(departments.map((d) => ({
+  id: d.id, ar: d.label.ar, en: d.label.en, count: departmentCounts[d.id] ?? 0,
+}))));
 
 console.log(`api data: ${slides.length} slides, bank built for en and ar`);

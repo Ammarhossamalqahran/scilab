@@ -14,6 +14,7 @@ import { handleGoogle } from './google';
 import { handlePush, sendDaily, isLastDayOfMonth } from './push';
 import { handleExam } from './exam';
 import { handleContent } from './content';
+import { handleContact } from './contact';
 import { handleAdminAccounts, handleAdminRole } from './admin';
 
 const MONTHLY_CRON = '0 3 1 * *'; // keep in sync with wrangler.jsonc
@@ -35,6 +36,11 @@ export default {
     if (!env.DB) return new Response(JSON.stringify({ error: 'no_database' }), { status: 503, headers: { 'content-type': 'application/json' } });
     try {
       if (url.pathname === '/api/admin/google' || url.pathname === '/api/admin/logout' || url.pathname === '/api/admin/check') return await handleAdminGoogle(request, env.DB, url, env.GOOGLE_CLIENT_ID);
+      if (url.pathname === '/api/contact' || url.pathname === '/api/admin/messages' || url.pathname === '/api/admin/message') {
+        // The admin key rides the same header the rest of the admin surface uses; pass it through.
+        (request as Request & { adminKey?: string }).adminKey = env.ADMIN_KEY;
+        return await handleContact(request, env.DB, url, Date.now(), env.TURNSTILE_SECRET);
+      }
       if (url.pathname === '/api/admin/push' && request.method === 'POST') return await handleAdminPush(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/data' && request.method === 'GET') return await handleAdmin(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/winner' && request.method === 'POST') return await handleAdminWinner(request, env.DB, env.ADMIN_KEY);

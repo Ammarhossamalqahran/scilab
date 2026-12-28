@@ -21,7 +21,7 @@ async function same(a: string, b: string): Promise<boolean> {
   return d === 0;
 }
 
-async function authorize(request: Request, db: D1Database, adminKey: string | undefined, now: number): Promise<Response | null> {
+export async function authorize(request: Request, db: D1Database, adminKey: string | undefined, now: number): Promise<Response | null> {
   const given = request.headers.get('x-admin-key') ?? '';
   const isSession = given.startsWith(SESSION_PREFIX);
   if (!isSession && (!adminKey || adminKey.length < 8)) return json({ error: 'admin_not_configured' }, 503);

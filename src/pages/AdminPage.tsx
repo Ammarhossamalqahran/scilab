@@ -141,6 +141,7 @@ export function AdminPage() {
   return (
     <section className="admin-page">
       <h1>{ar ? 'لوحة المالك' : 'Owner view'}</h1>
+      {data && <MessagesBox adminKey={key} ar={ar} />}
       {actErr && <p className="admin-error" role="alert">{actErr}</p>}
       {!data && (
         <form className="admin-login" onSubmit={load}>
@@ -273,3 +274,59 @@ export function AdminPage() {
 }
 
 
+
+
+// Messages sent from the site's contact form. They live in his own database; this list is the inbox,
+// behind the same owner gate as the rest of this page.
+type ContactMessage = { id: number; at: number; name: string; email: string | null; message: string; status: string };
+
+function MessagesBox({ adminKey, ar }: { adminKey: string; ar: boolean }) {
+  const [rows, setRows] = useState<ContactMessage[] | null>(null);
+  const [unread, setUnread] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    try {
+      const res = await fetch('/api/admin/messages', { headers: { 'x-admin-key': adminKey } });
+      const body = await res.json().catch(() => ({})) as { messages?: ContactMessage[]; unread?: number };
+      if (res.ok && Array.isArray(body.messages)) { setRows(body.messages); setUnread(body.unread ?? 0); }
+    } catch { /* stays as it was */ }
+  }
+  useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function act(id: number, action: 'read' | 'delete') {
+    setBusy(true);
+    try {
+      await fetch('/api/admin/message', { method: 'POST', headers: { 'x-admin-key': adminKey, 'content-type': 'application/json' }, body: JSON.stringify({ id, action }) });
+      await load();
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="admin-block">
+      <h2>{ar ? `رسايل الموقع${unread ? ` (${unread} جديد)` : ''}` : `Site messages${unread ? ` (${unread} new)` : ''}`}</h2>
+      <button type="button" className="button" onClick={() => void load()} disabled={busy}>{ar ? 'تحديث' : 'Refresh'}</button>
+      {rows === null ? <p className="admin-note">{ar ? 'بنقرأ الرسايل…' : 'Loading messages…'}</p>
+        : rows.length === 0 ? <p className="admin-note">{ar ? 'مفيش رسايل لسه.' : 'No messages yet.'}</p>
+          : (
+            <table className="exam-table">
+              <thead><tr><th>{ar ? 'الوقت' : 'When'}</th><th>{ar ? 'الاسم' : 'Name'}</th><th>{ar ? 'الإيميل' : 'Email'}</th><th>{ar ? 'الرسالة' : 'Message'}</th><th /></tr></thead>
+              <tbody>
+                {rows.map((m) => (
+                  <tr key={m.id} className={m.status === 'new' ? 'is-new' : undefined}>
+                    <td dir="ltr">{new Date(m.at).toISOString().slice(0, 16).replace('T', ' ')}</td>
+                    <td>{m.name}</td>
+                    <td dir="ltr">{m.email ?? ''}</td>
+                    <td>{m.message}</td>
+                    <td>
+                      {m.status === 'new' && <button type="button" className="link-button" disabled={busy} onClick={() => void act(m.id, 'read')}>{ar ? 'اتقريت' : 'Mark read'}</button>}
+                      <button type="button" className="link-button" disabled={busy} onClick={() => void act(m.id, 'delete')}>{ar ? 'امسح' : 'Delete'}</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+    </div>
+  );
+}

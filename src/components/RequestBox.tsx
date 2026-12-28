@@ -39,6 +39,8 @@ export function RequestBox() {
   const { locale } = usePreferences();
   const isArabic = locale === 'ar';
   const [text, setText] = useState('');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [kind, setKind] = useState('specimen');
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error' | 'found' | 'wait'>('idle');
   const navigate = useNavigate();
@@ -48,7 +50,7 @@ export function RequestBox() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!text.trim() || !ready) return;
+    if (!text.trim() || name.trim().length < 2 || !ready) return;
     const found = findMatches(text, kind);
     if (found.length) {
       setHits(found);
@@ -61,11 +63,11 @@ export function RequestBox() {
     if (secondsToWait() > 0) { setState('wait'); return; }
     setState('sending');
     try {
-      // Same server path as the feedback box: stored for the owner, rate-limited, and no key in the bundle.
-      const res = await fetch('/api/feedback', {
+      // His own endpoint: the message is stored on his server and he reads it in the owner page.
+      const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: `${kind}: ${text.trim()}`, website: trap, kind }),
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), message: `${kind}: ${text.trim()}`, website: trap }),
       });
       const ok = res.ok;
       setState(ok ? 'sent' : 'error');
@@ -85,7 +87,9 @@ export function RequestBox() {
           <option value="specimen">{isArabic ? 'عينة' : 'Specimen'}</option>
           <option value="schema">{isArabic ? 'رسمة schema' : 'Schema drawing'}</option>
         </select>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={3} required placeholder={isArabic ? 'مثال: قطاع في الكبد' : 'e.g. Liver section'} />
+        <input type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required placeholder={isArabic ? 'اسمك' : 'Your name'} />
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={160} placeholder={isArabic ? 'إيميلك (اختياري، لو عايز رد)' : 'Your email (optional, if you want a reply)'} dir="ltr" />
+        <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={3} required placeholder={isArabic ? 'مثال: قطاع في الكبد' : 'e.g. Liver section'} />
         <input type="text" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hp-field" />
         <button type="submit" disabled={state === 'sending' || !ready}>{isArabic ? 'ابعت الطلب' : 'Send request'}</button>
         {!ready && <small>{isArabic ? 'الخانة لسه متفعلتش.' : 'The request box is not active yet.'}</small>}

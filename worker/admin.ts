@@ -1,6 +1,7 @@
 import type { D1Database } from './types';
 import { cairoDay } from './frames';
 import { ensureSchema, ipHash } from './leaderboard';
+import { ensureSourceSchema, sourceCounts } from './sources';
 import { pushOne } from './push';
 import { listPhotos, decidePhoto } from './photo';
 import { listOpinions, decideOpinion } from './opinions';

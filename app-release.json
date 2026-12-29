@@ -1,7 +1,7 @@
 {
-  "versionCode": 21,
-  "versionName": "1.1.16",
-  "publishedAt": "2026-12-30T01:34:04+02:00",
-  "notesAr": "أول مرة تدخل بحسابك، التطبيق بيسألك اسمك وصورتك، وتقدر تعدّيهم أو تسيبهم لبعدين.",
+  "versionCode": 22,
+  "versionName": "1.1.17",
+  "publishedAt": "2026-12-30T01:39:01+02:00",
+  "notesAr": "التطبيق بقى محتاج أندرويد 7.0 أو أحدث.",
   "file": "public/app/mijharak.apk"
 }

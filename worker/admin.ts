@@ -63,6 +63,13 @@ export async function staffIdentity(request: Request, db: D1Database, now: numbe
   return player ?? 'key';
 }
 
+// True when this call came in with a staff session rather than the admin key. The panel's destructive
+// actions stay key-only: a phone that can approve and reject must not also be able to delete, even if the
+// app is ever changed to call them.
+export function sessionCaller(request: Request): boolean {
+  return !!request.headers.get('x-session-token');
+}
+
 export async function ensureAuditSchema(db: D1Database): Promise<void> {
   await db.prepare('CREATE TABLE IF NOT EXISTS role_log (id TEXT PRIMARY KEY, at INTEGER NOT NULL, by TEXT NOT NULL, target TEXT NOT NULL, from_role TEXT, to_role TEXT)').run();
 }
@@ -219,6 +226,7 @@ export async function handleAdminPhotoDecision(request: Request, db: D1Database,
   const denied = await authorize(request, db, adminKey, now);
   if (denied) return denied;
   const body = await request.json().catch(() => null) as { pub?: unknown; action?: unknown } | null;
+  if (body?.action === 'remove' && sessionCaller(request)) return json({ error: 'destructive_not_allowed' }, 403);
   const ok = typeof body?.pub === 'string' && typeof body?.action === 'string' && await decidePhoto(db, body.pub, body.action);
   return ok ? json({ ok: true }) : json({ error: 'not_found' }, 404);
 }
@@ -235,6 +243,7 @@ export async function handleAdminOpinionDecision(request: Request, db: D1Databas
   const denied = await authorize(request, db, adminKey, now);
   if (denied) return denied;
   const body = await request.json().catch(() => null) as { id?: unknown; action?: unknown } | null;
+  if (body?.action === 'remove' && sessionCaller(request)) return json({ error: 'destructive_not_allowed' }, 403);
   return await decideOpinion(db, body?.id, body?.action) ? json({ ok: true }) : json({ error: 'not_found' }, 404);
 }
 

@@ -76,6 +76,8 @@ export async function handleContact(request: Request, db: D1Database, url: URL, 
     const denied = await authorize(request, db, (request as Request & { adminKey?: string }).adminKey, now);
     if (denied) return denied;
     const body = (await request.json().catch(() => null)) as { id?: unknown; action?: unknown } | null;
+    // Deleting a message stays key-only: a staff session may mark read, never delete.
+    if (body?.action === 'delete' && request.headers.get('x-session-token')) return json({ error: 'destructive_not_allowed' }, 403);
     const id = Number(body?.id);
     if (!Number.isInteger(id) || id <= 0) return json({ error: 'bad_id' }, 400);
     if (body?.action === 'delete') {

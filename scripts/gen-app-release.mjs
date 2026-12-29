@@ -11,6 +11,7 @@ mkdirSync(outDir, { recursive: true });
 const record = {
   versionCode: Number(meta.versionCode),
   versionName: String(meta.versionName),
+  minAndroid: Number(meta.minAndroid ?? 0),
   publishedAt: String(meta.publishedAt),
   notesAr: String(meta.notesAr ?? ''),
   url: '/app/mijharak.apk',

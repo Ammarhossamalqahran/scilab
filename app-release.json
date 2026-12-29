@@ -1,6 +1,7 @@
 {
   "versionCode": 22,
   "versionName": "1.1.17",
+  "minAndroid": 24,
   "publishedAt": "2026-12-30T01:39:01+02:00",
   "notesAr": "التطبيق بقى محتاج أندرويد 7.0 أو أحدث.",
   "file": "public/app/mijharak.apk"

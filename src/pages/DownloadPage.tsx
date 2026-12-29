@@ -5,7 +5,7 @@ import { usePreferences } from '../app/PreferencesContext';
 // The Android app, at one link that never changes. Everything printed here comes from /api/app/version,
 // which is generated from the same record as the file itself, so the page cannot describe a different
 // build than the one being downloaded.
-type Release = { versionCode: number; versionName: string; publishedAt: string; notesAr: string; url: string; published: boolean; sha256: string | null; size: number | null };
+type Release = { versionCode: number; versionName: string; minAndroid?: number; publishedAt: string; notesAr: string; url: string; published: boolean; sha256: string | null; size: number | null };
 
 export function DownloadPage() {
   const { locale } = usePreferences();
@@ -22,6 +22,10 @@ export function DownloadPage() {
     return () => { alive = false; };
   }, []);
 
+  // The minimum lives in the release record, not in this page: 24 is Android 7.0. A phone older than that
+  // is the only one told, and it is told plainly, because the install is what will fail, not the site.
+  const androidMajor = (() => { const m = /Android\s+(\d+)/i.exec(navigator.userAgent); return m ? Number(m[1]) : null; })();
+  const tooOld = !!rel?.minAndroid && androidMajor !== null && androidMajor < 7 && rel.minAndroid >= 24;
   const mb = rel?.size ? (rel.size / 1024 / 1024).toFixed(1) : null;
   const when = rel ? new Date(rel.publishedAt) : null;
   const dateLabel = when ? new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(when) : null;
@@ -52,6 +56,9 @@ export function DownloadPage() {
             <li className="daily-fact">sha256: <bdi dir="ltr" style={{ wordBreak: 'break-all', fontSize: '0.85em' }}>{rel.sha256}</bdi></li>
           </ul>
           {rel.notesAr && <p className="daily-lead">{rel.notesAr}</p>}
+          {tooOld && <p className="daily-hint">{ar
+            ? 'التطبيق بقى محتاج أندرويد 7.0 أو أحدث، فالنسخة الجديدة مش هتتثبت على الموبايل ده. تقدر تكمّل من المتصفح زي ما انت، وكل حاجة بتشتغل.'
+            : 'The app now needs Android 7.0 or newer, so the new build will not install on this phone. You can keep using the site in your browser; everything works there.'}</p>}
           <div className="daily-actions">
             <a className="button button-primary" href={rel.url} download>{ar ? 'نزّل التطبيق (APK)' : 'Download the APK'}</a>
           </div>

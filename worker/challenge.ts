@@ -141,7 +141,11 @@ export function sanitiseSvg(svg: string, figureAr: string): string {
     .replace(/<title>[\s\S]*?<\/title>/gi, '')
     .replace(/<desc>[\s\S]*?<\/desc>/gi, '');
   const label = (figureAr || '').replace(/["<>]/g, '').trim();
-  return out.replace(/<svg\b([^>]*)>/i, (_m, attrs: string) => `<svg${attrs} role="img"${label ? ` aria-label="${label}"` : ''}>`);
+  // The drawing's own root may already carry a role; one role only, and it is the one we mean.
+  return out.replace(/<svg\b([^>]*)>/i, (_m, attrs: string) => {
+    const rest = attrs.replace(/\srole\s*=\s*"[^"]*"/i, '');
+    return `<svg${rest} role="img"${label ? ` aria-label="${label}"` : ''}>`;
+  });
 }
 function shuffled<T>(items: T[]): T[] {
   const out = [...items];

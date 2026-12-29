@@ -76,7 +76,10 @@ for (const q of plates) {
   else if (labels[0] !== `aria-label="${q.plate.ar.replace(/["<>]/g, '').trim()}"`) svgBad++;
   else labelOk++;
   if (/<title>|<desc>|data-[a-z0-9-]+=/i.test(svg)) svgBad++;
-  if (!/role="img"/.test(svg)) svgBad++;
+  // Only the root element's role matters here: the pins inside are buttons, which is correct.
+  const rootTag = svg.slice(0, svg.indexOf('>') + 1);
+  const rootRoles = rootTag.match(/\srole="[^"]*"/g) ?? [];
+  if (rootRoles.length !== 1 || rootRoles[0].trim() !== 'role="img"') svgBad++;
 }
 check('plate svg: one neutral label, no title/desc/data-*', svgBad === 0, `plates=${plates.length} bad=${svgBad} ok=${labelOk}`);
 check('plate.id is the served token, not the slug', plates.every((q) => q.plate.id === q.id), `sample ${plates[0]?.plate?.id}`);

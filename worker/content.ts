@@ -1,4 +1,5 @@
 import type { Env } from './types';
+import { hiddenSlugs } from './hidden';
 
 // Read-only JSON for the Android app. Everything here is generated at build time by scripts/gen-api.mjs
 // from the same data modules the site imports, so a slide or a question can never disagree between the
@@ -27,7 +28,11 @@ export async function handleContent(request: Request, env: Env, url: URL): Promi
   if (url.pathname === '/api/specimens') {
     const body = await asset(env, '/api/specimens.json', url.origin);
     if (!body) return error('not_built', 503);
-    return json(body, 200, 'public, max-age=86400, s-maxage=604800');
+    // The list is filtered by the hidden flag, so it is no longer a static document: a short cache only.
+    const hidden = env.DB ? await hiddenSlugs(env.DB, 'specimen') : new Set<string>();
+    if (!hidden.size) return json(body, 200, 'public, max-age=60, s-maxage=60');
+    const all = JSON.parse(body) as { slug?: string }[];
+    return json(JSON.stringify(all.filter((s) => !s.slug || !hidden.has(s.slug))), 200, 'public, max-age=60, s-maxage=60');
   }
 
   // GET /api/specimens/{slug}: one slide, 404 for a slug that is not in the data.
@@ -39,6 +44,8 @@ export async function handleContent(request: Request, env: Env, url: URL): Promi
     const all = JSON.parse(body) as { slug: string }[];
     const one = all.find((s) => s.slug === slug);
     if (!one) return error('not_found', 404);
+    // A hidden slide answers exactly what an unknown slug answers, so the page cannot tell them apart.
+    if (env.DB && (await hiddenSlugs(env.DB, 'specimen')).has(slug)) return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
     // The related row and the photo credit ride along on the single slide only; the list stays lean.
     const extraBody = await asset(env, '/api/specimen-extras.json', url.origin);
     if (!extraBody) return error('not_built', 503);
@@ -61,7 +68,12 @@ export async function handleContent(request: Request, env: Env, url: URL): Promi
     const [y, m, d] = cairo.split('-').map(Number);
     const dayNumber = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
     // 7919 is prime and coprime with the pool size, so every slide appears once before any repeats.
-    const index = ((dayNumber * 7919) % pool.length + pool.length) % pool.length;
+    let index = ((dayNumber * 7919) % pool.length + pool.length) % pool.length;
+    // A hidden specimen is never the day's slide: step forward to the next one in the same pool.
+    if (env.DB) {
+      const hidden = await hiddenSlugs(env.DB, 'specimen');
+      for (let i = 0; i < pool.length && hidden.has(pool[index]); i += 1) index = (index + 1) % pool.length;
+    }
     return json(JSON.stringify({ date: cairo, id: pool[index], index, pool: pool.length }), 200, 'public, max-age=300, s-maxage=600');
   }
 
@@ -72,7 +84,8 @@ export async function handleContent(request: Request, env: Env, url: URL): Promi
     if (!body) return error('not_built', 503);
     const all = JSON.parse(body) as { total: number; sections: unknown[]; plates: { id: string; section: string }[] };
     const section = (url.searchParams.get('section') ?? '').trim().toLowerCase();
-    const pool = section ? all.plates.filter((p) => p.section === section) : all.plates;
+    const hidden = env.DB ? await hiddenSlugs(env.DB, 'plate') : new Set<string>();
+    const pool = (section ? all.plates.filter((p) => p.section === section) : all.plates).filter((p) => !hidden.has(p.id));
     const rawPer = Number(url.searchParams.get('per'));
     const per = Number.isFinite(rawPer) && rawPer > 0 ? Math.min(Math.floor(rawPer), MAX_SCHEMA_PER) : DEFAULT_SCHEMA_PER;
     const pages = Math.max(1, Math.ceil(pool.length / per));
@@ -81,7 +94,7 @@ export async function handleContent(request: Request, env: Env, url: URL): Promi
     return json(JSON.stringify({
       total: all.total, section: section || null, count: pool.length, page, per, pages,
       sections: all.sections, plates: pool.slice((page - 1) * per, page * per),
-    }), 200, 'public, max-age=86400, s-maxage=604800');
+    }), 200, hidden.size ? 'public, max-age=60, s-maxage=60' : 'public, max-age=86400, s-maxage=604800');
   }
 
   // GET /api/schemas/{id}: one plate with its drawing as SVG source. The drawing is not a file on the
@@ -96,6 +109,7 @@ export async function handleContent(request: Request, env: Env, url: URL): Promi
     // here is what tells a real plate from that fallback: anything that is not the plate JSON is a 404.
     let plate: unknown;
     try { plate = JSON.parse(body); } catch { return error('not_found', 404); }
+    if (env.DB && (await hiddenSlugs(env.DB, 'plate')).has(id)) return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
     return json(JSON.stringify(plate), 200, 'public, max-age=86400, s-maxage=604800');
   }
 

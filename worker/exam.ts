@@ -54,15 +54,17 @@ export function ensureExamSchema(db: D1Database): Promise<void> {
     // about the newest artifacts: the gate nonce table and the two newest attempt/quiz columns. If it
     // cannot answer, or anything is missing, the full setup below runs exactly as before.
     const probe = await db.prepare(
-      "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'exam_gate_nonces') AS nonce_tbl, (SELECT COUNT(*) FROM pragma_table_info('quizzes') WHERE name = 'away_limit') AS away_col, (SELECT COUNT(*) FROM pragma_table_info('quiz_attempts') WHERE name = 'asn') AS asn_col",
-    ).first<{ nonce_tbl: number; away_col: number; asn_col: number }>().catch(() => null);
-    if (probe && probe.nonce_tbl > 0 && probe.away_col > 0 && probe.asn_col > 0) return;
+      "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'exam_gate_nonces') AS nonce_tbl, (SELECT COUNT(*) FROM pragma_table_info('quizzes') WHERE name = 'away_limit') AS away_col, (SELECT COUNT(*) FROM pragma_table_info('quiz_attempts') WHERE name = 'asn') AS asn_col, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'exam_control') AS ctl_tbl, (SELECT COUNT(*) FROM pragma_table_info('quiz_attempts') WHERE name = 'unguarded') AS unguarded_col",
+    ).first<{ nonce_tbl: number; away_col: number; asn_col: number; ctl_tbl: number; unguarded_col: number }>().catch(() => null);
+    if (probe && probe.nonce_tbl > 0 && probe.away_col > 0 && probe.asn_col > 0 && probe.ctl_tbl > 0 && probe.unguarded_col > 0) return;
     await db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS exam_accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL, email_lc TEXT NOT NULL UNIQUE, pw TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'student', created INTEGER NOT NULL)"),
     db.prepare('CREATE TABLE IF NOT EXISTS exam_sessions (h TEXT PRIMARY KEY, account_id TEXT NOT NULL, exp INTEGER NOT NULL)'),
     // Who may act as a doctor, by email. The account itself is the ordinary site account; this table only
     // says which of those accounts the owner has promoted.
     db.prepare('CREATE TABLE IF NOT EXISTS exam_roles (email_lc TEXT PRIMARY KEY, role TEXT NOT NULL, created INTEGER NOT NULL)'),
+    // Exam night: the guard mode and the open flag per quiz, so the switch is not a deploy.
+    db.prepare('CREATE TABLE IF NOT EXISTS exam_control (quiz_id TEXT PRIMARY KEY, gate_mode TEXT, open INTEGER, at INTEGER NOT NULL, by TEXT)'),
     db.prepare("CREATE TABLE IF NOT EXISTS quizzes (id TEXT PRIMARY KEY, doctor_id TEXT NOT NULL, title TEXT NOT NULL, pw TEXT NOT NULL, questions TEXT NOT NULL, rounds INTEGER NOT NULL DEFAULT 1, open INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL, seconds INTEGER NOT NULL DEFAULT 900, status TEXT NOT NULL DEFAULT 'draft')"),
     db.prepare('CREATE TABLE IF NOT EXISTS quiz_attempts (id TEXT PRIMARY KEY, quiz_id TEXT NOT NULL, round INTEGER NOT NULL, account_id TEXT NOT NULL, started INTEGER NOT NULL, submitted INTEGER, score INTEGER, total INTEGER NOT NULL, events TEXT)'),
     db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS quiz_attempt_once ON quiz_attempts (quiz_id, round, account_id)'),
@@ -74,6 +76,8 @@ export function ensureExamSchema(db: D1Database): Promise<void> {
     {
     for (const col of ['seconds INTEGER NOT NULL DEFAULT 900', "status TEXT NOT NULL DEFAULT 'draft'"]) await db.prepare(`ALTER TABLE quizzes ADD COLUMN ${col}`).run().then(() => undefined, () => undefined);
     await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN late INTEGER').run().then(() => undefined, () => undefined);
+    // Exam night: did this attempt start without the guard signing? Only set when the quiz is in 'warn'.
+    await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN unguarded INTEGER').run().then(() => undefined, () => undefined);
     // The guard's paper trail on one attempt: the last signed heartbeat and the flags it reported.
     await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN last_beat INTEGER').run().then(() => undefined, () => undefined);
     await db.prepare('ALTER TABLE quiz_attempts ADD COLUMN flags TEXT').run().then(() => undefined, () => undefined);
@@ -460,12 +464,20 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
       const net = networkVerdict(request, (b?.client ?? null) as { tz?: unknown; lang?: unknown; webrtc?: unknown } | null);
       if (gateMode === 'enforce' && net.block) return json({ error: 'network_refused', reason: net.reason }, 403);
       if (typeof b?.password !== 'string' || !(await checkPassword(b.password, quiz.pw))) return json({ error: 'bad_quiz_password' }, 403);
+      // Exam night: the owner can flip a quiz to 'warn' or close it from the panel, per quiz, without a deploy.
+      const control = await db.prepare('SELECT gate_mode, open FROM exam_control WHERE quiz_id = ?').bind(quiz.id).first<{ gate_mode: string | null; open: number | null }>().catch(() => null);
+      if (control && control.open === 0) return json({ error: 'closed' }, 409);
       // The password gets a student through the door; the extension signature is what says the door is a
-      // browser with the guard in it. 'warn' records nothing and blocks nothing; 'enforce' refuses.
-      const mode = gateMode === 'enforce' ? 'enforce' : gateMode === 'off' ? 'off' : 'warn';
+      // browser with the guard in it. 'warn' lets them in and records that they came without it; 'enforce' refuses.
+      const effective = control?.gate_mode ?? gateMode;
+      const mode = effective === 'enforce' ? 'enforce' : effective === 'off' ? 'off' : 'warn';
+      let unguarded = 0;
       if (mode !== 'off') {
         const gate = await checkGate(db, me.id, quiz.id, (b?.gate ?? null) as GateProof | null, now);
-        if (!gate.ok && mode === 'enforce') return json({ error: 'gate_required', reason: gate.reason }, 403);
+        if (!gate.ok) {
+          if (mode === 'enforce') return json({ error: 'gate_required', reason: gate.reason }, 403);
+          unguarded = 1;
+        }
       }
       const existing = await db.prepare('SELECT id, submitted, score, total FROM quiz_attempts WHERE quiz_id = ? AND round = ? AND account_id = ?')
         .bind(quiz.id, quiz.rounds, me.id).first<{ id: string; submitted: number | null; score: number | null; total: number }>();
@@ -473,10 +485,10 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
       const id = existing?.id ?? crypto.randomUUID();
       if (!existing) {
         const cf = ((request as Request & { cf?: { asn?: number } }).cf ?? {}) as { asn?: number };
-        await db.prepare('INSERT INTO quiz_attempts (id, quiz_id, round, account_id, started, total, last_beat, flags, away_ms, ip, asn) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)')
-          .bind(id, quiz.id, quiz.rounds, me.id, now, (JSON.parse(quiz.questions) as Question[]).length, now, JSON.stringify({ net: net.flags }), request.headers.get('cf-connecting-ip') ?? '', cf.asn ?? 0).run();
+        await db.prepare('INSERT INTO quiz_attempts (id, quiz_id, round, account_id, started, total, last_beat, flags, away_ms, ip, asn, unguarded) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)')
+          .bind(id, quiz.id, quiz.rounds, me.id, now, (JSON.parse(quiz.questions) as Question[]).length, now, JSON.stringify({ net: net.flags }), request.headers.get('cf-connecting-ip') ?? '', cf.asn ?? 0, unguarded).run();
       } else {
-        await db.prepare('UPDATE quiz_attempts SET last_beat = ? WHERE id = ?').bind(now, id).run();
+        await db.prepare('UPDATE quiz_attempts SET last_beat = ?, unguarded = CASE WHEN ? = 1 THEN 1 ELSE unguarded END WHERE id = ?').bind(now, unguarded, id).run();
       }
       // The questions leave without `right`, in a shuffled order, and with each question's options
       // shuffled too, so the answer key is not in the page.

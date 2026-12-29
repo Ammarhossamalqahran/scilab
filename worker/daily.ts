@@ -99,6 +99,8 @@ function daySlide(deck: Deck, day: number, origin: string) {
   };
 }
 
+import { hiddenSlugs } from './hidden';
+
 export async function handleDailySlide(request: Request, env: Env, url: URL): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return error('method_not_allowed', 405);
   const deck = await loadDeck(env, url.origin);
@@ -106,7 +108,16 @@ export async function handleDailySlide(request: Request, env: Env, url: URL): Pr
 
   const wanted = (url.searchParams.get('date') ?? '').trim();
   if (wanted && !isIsoDate(wanted)) return error('bad_date', 400);
-  const day = dayNumberOf(wanted || cairoToday());
+  let day = dayNumberOf(wanted || cairoToday());
+  // A hidden specimen is never the day's slide: walk forward until the slide's answer is one we show.
+  if (env.DB) {
+    const hidden = await hiddenSlugs(env.DB, 'specimen');
+    for (let i = 0; i < 60; i += 1) {
+      const slide = daySlide(deck, day, url.origin);
+      if (!hidden.has(slide.answer)) break;
+      day += 1;
+    }
+  }
   return json(daySlide(deck, day, url.origin));
 }
 

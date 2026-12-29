@@ -10,6 +10,7 @@ import { sessionPlayer } from './session';
 import { staffRole } from './names';
 import { addAdminDevice, removeAdminDevice } from './adminPush';
 import { listExamAccounts, setExamRole } from './exam';
+import { appendThread, cleanBody, ensureThreadSchema } from './threads';
 
 // Owner-only view of the leaderboard, for picking giveaway winners. Protected by ADMIN_KEY, a secret
 // set in the Cloudflare dashboard (never in the repo). Without it the endpoint stays closed.
@@ -54,6 +55,95 @@ export async function authorize(request: Request, db: D1Database, adminKey: stri
   return json({ error: 'forbidden' }, 403);
 }
 
+// Who is acting: the staff player id when the call came with a session token, or 'key' when it came with
+// the admin key. Only used to record who did something, never to decide whether they may.
+export async function staffIdentity(request: Request, db: D1Database, now: number): Promise<string> {
+  if (!request.headers.get('x-session-token')) return 'key';
+  const player = await sessionPlayer(request, db, now).catch(() => null);
+  return player ?? 'key';
+}
+
+export async function ensureAuditSchema(db: D1Database): Promise<void> {
+  await db.prepare('CREATE TABLE IF NOT EXISTS role_log (id TEXT PRIMARY KEY, at INTEGER NOT NULL, by TEXT NOT NULL, target TEXT NOT NULL, from_role TEXT, to_role TEXT)').run();
+}
+
+// GET /api/admin/audit?limit=50: who changed whose rank, newest first. A record only; nothing reads it
+// to make a decision.
+export async function handleAdminAudit(request: Request, db: D1Database, adminKey: string | undefined, now = Date.now()): Promise<Response> {
+  const denied = await authorize(request, db, adminKey, now);
+  if (denied) return denied;
+  await ensureAuditSchema(db);
+  const rows = await db.prepare('SELECT id, at, by, target, from_role, to_role FROM role_log ORDER BY at DESC LIMIT 50').all<{ id: string; at: number; by: string; target: string; from_role: string | null; to_role: string | null }>();
+  const ids = [...new Set((rows.results ?? []).map((r) => r.by).filter((b) => /^[0-9a-f-]{36}$/.test(b)))];
+  const nicks = new Map<string, string>();
+  for (const id of ids) {
+    const p = await db.prepare('SELECT nick FROM players WHERE id = ?').bind(id).first<{ nick: string }>().catch(() => null);
+    if (p) nicks.set(id, p.nick);
+  }
+  return json({ entries: (rows.results ?? []).map((r) => ({ id: r.id, at: r.at, by: r.by, byNick: nicks.get(r.by) ?? null, target: r.target, fromRole: r.from_role, toRole: r.to_role })) });
+}
+
+// Threads, staff side. Same gate as the rest of the panel; nothing here deletes anything.
+export async function handleAdminThreads(request: Request, db: D1Database, url: URL, adminKey: string | undefined, now = Date.now()): Promise<Response> {
+  const denied = await authorize(request, db, adminKey, now);
+  if (denied) return denied;
+  await ensureThreadSchema(db);
+
+  if (url.pathname === '/api/admin/threads' && request.method === 'GET') {
+    const raw = Number(url.searchParams.get('limit'));
+    const limit = Number.isFinite(raw) && raw > 0 ? Math.min(Math.floor(raw), 100) : 50;
+    const rows = await db.prepare(`SELECT m.player_id AS player, p.nick AS nick, m.body AS lastBody, m.created AS lastAt,
+        (SELECT COUNT(*) FROM thread_msgs s WHERE s.player_id = m.player_id AND s.from_role = 'student' AND s.read_at IS NULL) AS unread
+      FROM thread_msgs m JOIN players p ON p.id = m.player_id
+      WHERE m.created = (SELECT MAX(x.created) FROM thread_msgs x WHERE x.player_id = m.player_id)
+      ORDER BY m.created DESC LIMIT ?`).bind(limit).all<{ player: string; nick: string; lastBody: string; lastAt: number; unread: number }>();
+    return json({ threads: (rows.results ?? []).map((r) => ({ player: r.player, nick: r.nick, lastBody: r.lastBody, lastAt: r.lastAt, unread: r.unread })) });
+  }
+
+  const m = url.pathname.match(/^\/api\/admin\/thread\/([0-9a-f-]{36})(\/[a-z]+)?$/);
+  if (m) {
+    const player = m[1];
+    const action = m[2] ?? '';
+    const who = await db.prepare('SELECT nick FROM players WHERE id = ?').bind(player).first<{ nick: string }>().catch(() => null);
+
+    if (action === '' && request.method === 'GET') {
+      const raw = Number(url.searchParams.get('limit'));
+      const limit = Number.isFinite(raw) && raw > 0 ? Math.min(Math.floor(raw), 100) : 50;
+      const before = Number(url.searchParams.get('before'));
+      const rows = Number.isFinite(before) && before > 0
+        ? await db.prepare('SELECT id, from_role, body, created, read_at FROM thread_msgs WHERE player_id = ? AND created < ? ORDER BY created DESC LIMIT ?').bind(player, before, limit).all<{ id: string; from_role: string; body: string; created: number; read_at: number | null }>()
+        : await db.prepare('SELECT id, from_role, body, created, read_at FROM thread_msgs WHERE player_id = ? ORDER BY created DESC LIMIT ?').bind(player, limit).all<{ id: string; from_role: string; body: string; created: number; read_at: number | null }>();
+      const messages = (rows.results ?? []).reverse().map((r) => ({ id: r.id, from: r.from_role === 'staff' ? 'staff' : 'student', body: r.body, at: r.created, readAt: r.read_at }));
+      return json({ player, nick: who?.nick ?? null, messages });
+    }
+
+    if (action === '/reply' && request.method === 'POST') {
+      const body = await request.json().catch(() => null) as { body?: unknown } | null;
+      const text = cleanBody(body?.body);
+      if (!text) return json({ error: 'bad_body' }, 400);
+      const by = await staffIdentity(request, db, now);
+      await db.prepare('CREATE TABLE IF NOT EXISTS code_rl (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)').run();
+      const n = await db.prepare("SELECT COUNT(*) AS n FROM code_rl WHERE kind = 'thread_staff' AND ip = ? AND at > ?").bind(by, now - 3600_000).first<{ n: number }>();
+      if ((n?.n ?? 0) >= 60) return json({ error: 'rate_limited' }, 429);
+      await db.prepare("INSERT INTO code_rl (kind, ip, at) VALUES ('thread_staff', ?, ?)").bind(by, now).run();
+      const message = await appendThread(db, player, 'staff', text, now, by);
+      const subs = await db.prepare('SELECT endpoint FROM push_subs WHERE player_id = ?').bind(player).all<{ endpoint: string }>().catch(() => ({ results: [] as { endpoint: string }[] }));
+      for (const { endpoint } of subs.results ?? []) await pushOne(db, endpoint).catch(() => false);
+      return json({ ok: true, message });
+    }
+
+    if (action === '/read' && request.method === 'POST') {
+      const body = await request.json().catch(() => null) as { ids?: unknown } | null;
+      const ids = Array.isArray(body?.ids) ? (body!.ids as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, 200) : null;
+      const res = ids && ids.length
+        ? await db.prepare(`UPDATE thread_msgs SET read_at = ? WHERE player_id = ? AND from_role = 'student' AND read_at IS NULL AND id IN (${ids.map(() => '?').join(',')})`).bind(now, player, ...ids).run()
+        : await db.prepare("UPDATE thread_msgs SET read_at = ? WHERE player_id = ? AND from_role = 'student' AND read_at IS NULL").bind(now, player).run();
+      return json({ ok: true, marked: res.meta?.changes ?? 0 });
+    }
+  }
+  return json({ error: 'not_found' }, 404);
+}
+
 // POST /api/admin/push {action: 'subscribe'|'unsubscribe', endpoint}: registers this device for owner alerts.
 export async function handleAdminPush(request: Request, db: D1Database, adminKey: string | undefined, now = Date.now()): Promise<Response> {
   const denied = await authorize(request, db, adminKey, now);
@@ -83,6 +173,9 @@ export async function handleAdminWinner(request: Request, db: D1Database, adminK
   const player = await db.prepare('SELECT id FROM players WHERE nick_lc = ?').bind(nick.toLowerCase()).first<{ id: string }>();
   if (!player) return json({ error: 'no_such_player' }, 404);
   await db.prepare('INSERT INTO winner_msgs (player_id, msg, created, seen_at) VALUES (?, ?, ?, NULL) ON CONFLICT(player_id) DO UPDATE SET msg = excluded.msg, created = excluded.created, seen_at = NULL').bind(player.id, message, now).run();
+  // The same text also lands in the player's thread, so a message sent from the old panel shows up where
+  // the app reads messages, and the push below keeps working exactly as it did.
+  await appendThread(db, player.id, 'staff', message, now, 'key').catch(() => undefined);
   const subs = await db.prepare('SELECT endpoint FROM push_subs WHERE player_id = ?').bind(player.id).all<{ endpoint: string }>().catch(() => ({ results: [] as { endpoint: string }[] }));
   let pushed = 0;
   for (const { endpoint } of subs.results) if (await pushOne(db, endpoint)) pushed++;
@@ -160,7 +253,54 @@ export async function handleAdminRole(request: Request, db: D1Database, adminKey
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   const role = body?.role === 'doctor' ? 'doctor' : body?.role === 'student' ? 'student' : null;
   if (!email || !role) return json({ error: 'bad_request' }, 400);
-  return (await setExamRole(db, email, role)) ? json({ ok: true }) : json({ error: 'no_account' }, 404);
+  const before = await db.prepare('SELECT role FROM exam_roles WHERE email_lc = ?').bind(email).first<{ role: string }>().catch(() => null);
+  const changed = await setExamRole(db, email, role);
+  if (!changed) return json({ error: 'no_account' }, 404);
+  // Who changed whose rank, kept as a record only.
+  await ensureAuditSchema(db);
+  await db.prepare('INSERT INTO role_log (id, at, by, target, from_role, to_role) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(crypto.randomUUID(), now, await staffIdentity(request, db, now), email, before?.role ?? null, role).run().catch(() => undefined);
+  return json({ ok: true });
+}
+
+// GET /api/admin/exam-state: every quiz with its switch positions and the three numbers that matter on
+// exam night — started, submitted, and how many started without the guard.
+export async function handleAdminExamState(request: Request, db: D1Database, adminKey: string | undefined, now = Date.now()): Promise<Response> {
+  const denied = await authorize(request, db, adminKey, now);
+  if (denied) return denied;
+  const rows = await db.prepare('SELECT id, title, status, open, rounds, created FROM quizzes ORDER BY created DESC LIMIT 100').all<{ id: string; title: string; status: string; open: number; rounds: number; created: number }>().catch(() => ({ results: [] as { id: string; title: string; status: string; open: number; rounds: number; created: number }[] }));
+  const out = [];
+  for (const q of rows.results ?? []) {
+    const control = await db.prepare('SELECT gate_mode, open FROM exam_control WHERE quiz_id = ?').bind(q.id).first<{ gate_mode: string | null; open: number | null }>().catch(() => null);
+    const counts = await db.prepare("SELECT COUNT(*) AS started, SUM(CASE WHEN submitted IS NOT NULL THEN 1 ELSE 0 END) AS submitted, SUM(CASE WHEN unguarded = 1 THEN 1 ELSE 0 END) AS unguarded FROM quiz_attempts WHERE quiz_id = ? AND round = ?").bind(q.id, q.rounds).first<{ started: number | null; submitted: number | null; unguarded: number | null }>().catch(() => null);
+    out.push({
+      id: q.id, title: q.title, status: q.status, round: q.rounds,
+      open: control?.open === 0 ? false : !!q.open,
+      gateMode: control?.gate_mode ?? null,
+      started: counts?.started ?? 0, submitted: counts?.submitted ?? 0, withoutGuard: counts?.unguarded ?? 0,
+    });
+  }
+  return json({ quizzes: out });
+}
+
+// POST /api/admin/exam-gate {quizId, gate?: "enforce"|"warn"|"off", open?: boolean}: the exam-night switch,
+// per quiz. Closing stops new attempts and leaves the ones already in progress alone.
+export async function handleAdminExamGate(request: Request, db: D1Database, adminKey: string | undefined, now = Date.now()): Promise<Response> {
+  const denied = await authorize(request, db, adminKey, now);
+  if (denied) return denied;
+  const body = await request.json().catch(() => null) as { quizId?: unknown; gate?: unknown; open?: unknown } | null;
+  const quizId = typeof body?.quizId === 'string' && /^[0-9a-f-]{36}$/.test(body.quizId) ? body.quizId : '';
+  const gate = body?.gate === 'enforce' || body?.gate === 'warn' || body?.gate === 'off' ? body.gate : null;
+  const open = typeof body?.open === 'boolean' ? body.open : null;
+  if (!quizId || (!gate && open === null)) return json({ error: 'bad_request' }, 400);
+  const quiz = await db.prepare('SELECT id, open FROM quizzes WHERE id = ?').bind(quizId).first<{ id: string; open: number }>().catch(() => null);
+  if (!quiz) return json({ error: 'no_quiz' }, 404);
+  const by = await staffIdentity(request, db, now);
+  await db.prepare('INSERT INTO exam_control (quiz_id, gate_mode, open, at, by) VALUES (?, ?, ?, ?, ?) ON CONFLICT(quiz_id) DO UPDATE SET gate_mode = COALESCE(excluded.gate_mode, exam_control.gate_mode), open = COALESCE(excluded.open, exam_control.open), at = excluded.at, by = excluded.by')
+    .bind(quizId, gate, open === null ? null : (open ? 1 : 0), now, by).run();
+  if (open !== null) await db.prepare('UPDATE quizzes SET open = ? WHERE id = ?').bind(open ? 1 : 0, quizId).run();
+  const after = await db.prepare('SELECT gate_mode, open FROM exam_control WHERE quiz_id = ?').bind(quizId).first<{ gate_mode: string | null; open: number | null }>();
+  return json({ ok: true, quizId, gateMode: after?.gate_mode ?? null, open: after?.open === 0 ? false : !!quiz.open });
 }
 
 // GET /api/admin/visits: how many different players opened the site each day, and each player's visit streak.

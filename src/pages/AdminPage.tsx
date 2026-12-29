@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
 import { startGoogle } from '../lib/google';
 import { getAdminSession, clearAdminSession, alertState, enableAdminAlerts, disableAdminAlerts, type AlertState } from '../lib/adminSession';
+import { MaintenanceCard } from '../components/MaintenanceCard';
 
 type Row = { nick: string; score: number; correct?: number; games?: number; last_at?: number; month?: string; at?: number };
 type Msg = { nick: string; created: number; seen_at: number | null };
@@ -162,6 +163,7 @@ export function AdminPage() {
       )}
       {data && (
         <>
+          <MaintenanceCard adminKey={key} ar={ar} />
           <div className="admin-msg">
             <b>{ar ? 'إشعارات المالك على الجهاز ده' : 'Owner alerts on this device'}</b>
             <p>{ar ? 'بتوصلك إشعارات لما حد يكسر رقم قياسي، أو يسجل مستخدم جديد، أو يوصل رأي أو صورة محتاجة موافقتك. للجهاز ده بس.' : 'You get a notification when a record is broken, a new user registers, or an opinion or photo needs your approval. This device only.'}</p>

@@ -27,11 +27,16 @@ export type StaffRole = 'owner' | 'doctor' | 'uni_admin' | 'student';
 // The one place the site decides what rank an account has. The name screen, the profile response and the
 // sign-in responses all read this, so a client cannot end up with a different idea from the server.
 export async function staffRole(db: D1Database, player: string, now = Date.now()): Promise<StaffRole> {
-  const row = await db.prepare('SELECT owner, email, university_id FROM players WHERE id = ?').bind(player).first<{ owner: number | null; email: string | null; university_id?: string | null }>();
+  const row = await db.prepare('SELECT owner, email FROM players WHERE id = ?').bind(player).first<{ owner: number | null; email: string | null }>();
   if (row?.owner === 1) return 'owner';
   // A university admin runs its own panel and nothing else: this rank must never reach the site panel.
-  if (row?.university_id) {
-    const uni = await db.prepare('SELECT admin_player, active, expires FROM universities WHERE id = ?').bind(row.university_id).first<{ admin_player: string | null; active: number; expires: number }>().catch(() => null);
+  // The column is read on its own and a missing one reads as "no university": this runs on every sign-in and
+  // every panel call, so a database that has not been through the university migration yet must still let
+  // people in rather than answering 500 everywhere.
+  const uniId = await db.prepare('SELECT university_id FROM players WHERE id = ?').bind(player)
+    .first<{ university_id: string | null }>().then((r) => r?.university_id ?? null, () => null);
+  if (uniId) {
+    const uni = await db.prepare('SELECT admin_player, active, expires FROM universities WHERE id = ?').bind(uniId).first<{ admin_player: string | null; active: number; expires: number }>().catch(() => null);
     if (uni && uni.admin_player === player && uni.active === 1 && uni.expires > now) return 'uni_admin';
   }
   if (!row?.email) return 'student';

@@ -2298,3 +2298,17 @@ body.timed-round .remind-banner { display: none; }
 .exam-gate-steps code { padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 10%, transparent); font-size: 12px; }
 .exam-gate .button { margin-bottom: 8px; }
 .exam-gate-watch { margin: 0; color: var(--muted); font-size: 12px; }
+
+/* Maintenance mode: one blocking screen over the app, and the switch at the top of the panel. */
+.maintenance-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; padding: 48px 22px; background: var(--bg); color: var(--ink); }
+.maintenance-mark { flex: 0 0 64px; width: 64px; height: 64px; color: var(--accent); }
+.maintenance-mark svg { display: block; width: 64px; height: 64px; }
+.maintenance-title { margin: 0; font-family: 'El Messiri', serif; font-size: clamp(24px, 5vw, 36px); }
+.maintenance-text { margin: 0; max-width: 460px; color: var(--ink); line-height: 1.8; font-size: 17px; }
+.maintenance-hint { margin: 0; max-width: 440px; color: var(--ink-soft); line-height: 1.7; font-size: 13px; }
+.maintenance-card.is-on { border-color: var(--coral); }
+.maintenance-field { display: grid; gap: 6px; font-size: 13px; color: var(--ink-soft); }
+.maintenance-field textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); font: inherit; box-sizing: border-box; resize: vertical; }
+.maintenance-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.maintenance-state { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.maintenance-state.is-on { color: var(--coral); }

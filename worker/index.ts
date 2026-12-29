@@ -20,12 +20,14 @@ import { handleContent } from './content';
 import { handleDailySlide, handleDailyDeck } from './daily';
 import { handleThreads } from './threads';
 import { handleAdminHidden } from './hidden';
+import { handleUni, handleAdminUniversities, sweepUniWarnings } from './uni';
 import { handleContact } from './contact';
 import { handleChallenge } from './challenge';
 import { handleAdminAccounts, handleAdminRole } from './admin';
 
 const MONTHLY_CRON = '0 3 1 * *'; // keep in sync with wrangler.jsonc
 const MONTH_END_CRON = '0 18 28-31 * *'; // fires on days 28-31, only the real last day sends
+const UNI_WARN_CRON = '0 9 * * *'; // university expiry warning sweep, once a day at 09:00 UTC
 
 // The worker runs for every request (wrangler.jsonc run_worker_first): it sends plain http to https
 // first, answers /api/*, and hands everything else to the static assets.
@@ -76,6 +78,9 @@ export default {
       if (url.pathname.startsWith('/api/google/')) return await handleGoogle(request, env.DB, url, env.GOOGLE_CLIENT_ID);
       if (url.pathname === '/api/profile') return await handleProfile(request, env.DB);
       if (url.pathname === '/api/thread/mine') return await handleThreads(request, env.DB, url);
+      // The university plan: a scoped panel for one university, and the owner's side of it.
+      if (url.pathname.startsWith('/api/uni/')) return await handleUni(request, env.DB, url);
+      if (url.pathname === '/api/admin/universities' || url.pathname === '/api/admin/university') return await handleAdminUniversities(request, env.DB, url, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/threads' || url.pathname.startsWith('/api/admin/thread/')) return await handleAdminThreads(request, env.DB, url, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/audit') return await handleAdminAudit(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/exam-state') return await handleAdminExamState(request, env.DB, env.ADMIN_KEY);
@@ -103,7 +108,8 @@ export default {
   // Daily reminder (cron in wrangler.jsonc).
   async scheduled(event: { cron?: string }, env: Env): Promise<void> {
     if (!env.DB) return;
-    if (event.cron === MONTHLY_CRON) await purgeLeaderboard(env.DB);
+    if (event.cron === UNI_WARN_CRON) await sweepUniWarnings(env.DB, env);
+    else if (event.cron === MONTHLY_CRON) await purgeLeaderboard(env.DB);
     else if (event.cron === MONTH_END_CRON) { if (isLastDayOfMonth()) await sendDaily(env.DB, fetch, 'monthly'); }
     else await sendDaily(env.DB);
   },

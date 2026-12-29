@@ -1,0 +1,257 @@
+import type { D1Database, Env } from './types';
+import { requireSession } from './session';
+import { authorize, staffIdentity } from './admin';
+import { sendMail } from './mail';
+import { notifyAdmin } from './adminPush';
+
+// The university plan. A university subscribes, the owner issues a code carrying the two quotas, and the
+// account that redeems the code becomes that university's admin: it adds and detaches its own doctors and
+// students, and nothing outside its own row. Membership is a link on the player, never a copy of the person,
+// so detaching takes away the entitlement and leaves the account alone.
+export const UNI_WARN_DAYS = 30;
+const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'; // no look-alikes: a code gets read off a screen
+const MAX_LIMIT = 100000;
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+
+let ready: Promise<void> | null = null;
+export function ensureUniSchema(db: D1Database): Promise<void> {
+  ready ??= (async () => {
+    await db.prepare('CREATE TABLE IF NOT EXISTS universities (id TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL UNIQUE, contact_email TEXT, doctors_limit INTEGER NOT NULL, students_limit INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL, expires INTEGER NOT NULL, admin_player TEXT, warn_sent INTEGER, warn_for INTEGER, updated INTEGER NOT NULL)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS universities_code ON universities (code)').run();
+    await db.prepare('ALTER TABLE players ADD COLUMN university_id TEXT').run().then(() => undefined, () => undefined);
+    await db.prepare('ALTER TABLE players ADD COLUMN uni_role TEXT').run().then(() => undefined, () => undefined);
+    await db.prepare('CREATE INDEX IF NOT EXISTS players_university ON players (university_id) WHERE university_id IS NOT NULL').run().then(() => undefined, () => undefined);
+  })().catch((e) => { ready = null; throw e; });
+  return ready;
+}
+
+// Sixteen characters from a 31-letter alphabet: about eighty bits, which is a password, not a guess.
+function newCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
+}
+
+export type University = { id: string; name: string; code: string; contact_email: string | null; doctors_limit: number; students_limit: number; active: number; created: number; expires: number; admin_player: string | null; warn_sent: number | null; warn_for: number | null; updated: number };
+
+const live = (u: University | null, now: number): boolean => !!u && u.active === 1 && u.expires > now;
+
+// The one place that answers "is this account paid for". Today the site is free, so everybody is entitled;
+// the university branch is explicit so that the day a paid plan exists, this is the only function to change.
+export async function entitled(db: D1Database, player: string, now = Date.now()): Promise<{ entitled: boolean; reason: 'free' | 'university' | 'expired_university' }> {
+  const row = await db.prepare('SELECT university_id FROM players WHERE id = ?').bind(player).first<{ university_id: string | null }>().catch(() => null);
+  if (!row?.university_id) return { entitled: true, reason: 'free' };
+  const uni = await db.prepare('SELECT * FROM universities WHERE id = ?').bind(row.university_id).first<University>().catch(() => null);
+  return live(uni, now) ? { entitled: true, reason: 'university' } : { entitled: false, reason: 'expired_university' };
+}
+
+async function quotas(db: D1Database, uniId: string): Promise<{ doctors: number; students: number }> {
+  const rows = await db.prepare("SELECT uni_role, COUNT(*) AS n FROM players WHERE university_id = ? AND uni_role IN ('doctor','student') GROUP BY uni_role").bind(uniId).all<{ uni_role: string; n: number }>();
+  const pick = (r: string) => (rows.results ?? []).find((x) => x.uni_role === r)?.n ?? 0;
+  return { doctors: pick('doctor'), students: pick('student') };
+}
+
+// The caller's university, and whether the caller is its admin. A member whose university expired keeps the
+// link but loses everything the link gave: the admin panel and the entitlement.
+async function callerUni(db: D1Database, player: string, now: number): Promise<{ uni: University; isAdmin: boolean } | { error: Response }> {
+  const row = await db.prepare('SELECT university_id FROM players WHERE id = ?').bind(player).first<{ university_id: string | null }>();
+  if (!row?.university_id) return { error: json({ error: 'no_university' }, 404) };
+  const uni = await db.prepare('SELECT * FROM universities WHERE id = ?').bind(row.university_id).first<University>();
+  if (!uni) return { error: json({ error: 'no_university' }, 404) };
+  if (!live(uni, now)) return { error: json({ error: 'university_expired' }, 403) };
+  return { uni, isAdmin: uni.admin_player === player };
+}
+
+export async function handleUni(request: Request, db: D1Database, url: URL, now = Date.now()): Promise<Response> {
+  await ensureUniSchema(db);
+  const path = url.pathname;
+
+  // POST /api/uni/redeem {code}: the account that redeems becomes the university's admin.
+  if (path === '/api/uni/redeem' && request.method === 'POST') {
+    const auth = await requireSession(request, db, undefined, now);
+    if ('response' in auth) return auth.response;
+    const player = auth.player;
+    const body = await request.json().catch(() => null) as { code?: unknown } | null;
+    const code = typeof body?.code === 'string' ? body.code.trim().toLowerCase() : '';
+    if (!/^[a-z2-9]{10,24}$/.test(code)) return json({ error: 'bad_code' }, 400);
+    const uni = await db.prepare('SELECT * FROM universities WHERE code = ?').bind(code).first<University>();
+    if (!uni) return json({ error: 'bad_code' }, 404);
+    if (uni.active !== 1) return json({ error: 'university_inactive' }, 403);
+    if (uni.expires <= now) return json({ error: 'code_expired' }, 410);
+    if (uni.admin_player && uni.admin_player !== player) return json({ error: 'admin_taken' }, 409);
+    const mine = await db.prepare('SELECT university_id FROM players WHERE id = ?').bind(player).first<{ university_id: string | null }>();
+    if (mine?.university_id && mine.university_id !== uni.id) return json({ error: 'already_in_university' }, 409);
+    await db.prepare('UPDATE universities SET admin_player = ?, updated = ? WHERE id = ?').bind(player, now, uni.id).run();
+    await db.prepare("UPDATE players SET university_id = ?, uni_role = 'admin' WHERE id = ?").bind(uni.id, player).run();
+    return json({ ok: true, university: { name: uni.name, doctorsLimit: uni.doctors_limit, studentsLimit: uni.students_limit, expires: uni.expires } });
+  }
+
+  const auth = await requireSession(request, db, url.searchParams.get('player') ?? '', now);
+  if ('response' in auth) return auth.response;
+  const player = auth.player;
+
+  // GET /api/uni/state: the admin's own numbers.
+  if (path === '/api/uni/state' && request.method === 'GET') {
+    const mine = await callerUni(db, player, now);
+    if ('error' in mine) return mine.error;
+    if (!mine.isAdmin) return json({ error: 'not_uni_admin' }, 403);
+    const used = await quotas(db, mine.uni.id);
+    // Absolute numbers and an absolute timestamp: the app formats the countdown itself so it ticks without
+    // a server call, and shows "حاطط 500 وفاضل 500" from used/remaining rather than computing it.
+    return json({
+      name: mine.uni.name,
+      doctorsLimit: mine.uni.doctors_limit, doctorsUsed: used.doctors, doctorsRemaining: Math.max(0, mine.uni.doctors_limit - used.doctors),
+      studentsLimit: mine.uni.students_limit, studentsUsed: used.students, studentsRemaining: Math.max(0, mine.uni.students_limit - used.students),
+      expires: mine.uni.expires, now, active: mine.uni.active === 1,
+    });
+  }
+
+  // GET /api/uni/members: this university's people, and nobody else's.
+  if (path === '/api/uni/members' && request.method === 'GET') {
+    const mine = await callerUni(db, player, now);
+    if ('error' in mine) return mine.error;
+    if (!mine.isAdmin) return json({ error: 'not_uni_admin' }, 403);
+    const rows = await db.prepare('SELECT id, nick, email, uni_role, created FROM players WHERE university_id = ? ORDER BY created DESC LIMIT 5000').bind(mine.uni.id).all<{ id: string; nick: string; email: string | null; uni_role: string | null; created: number }>();
+    return json({ members: (rows.results ?? []).map((r) => ({ player: r.id, nick: r.nick, email: r.email, role: r.uni_role ?? 'student', created: r.created })) });
+  }
+
+  // GET /api/uni/lookup?nick=: find an account to attach. Only accounts that belong to no university, so a
+  // search can never surface somebody else's student.
+  if (path === '/api/uni/lookup' && request.method === 'GET') {
+    const mine = await callerUni(db, player, now);
+    if ('error' in mine) return mine.error;
+    if (!mine.isAdmin) return json({ error: 'not_uni_admin' }, 403);
+    const q = (url.searchParams.get('nick') ?? '').trim().toLowerCase();
+    if (q.length < 2) return json({ candidates: [] });
+    const rows = await db.prepare('SELECT id, nick FROM players WHERE nick_lc LIKE ? AND (university_id IS NULL OR university_id = ?) ORDER BY nick LIMIT 20').bind(`${q}%`, mine.uni.id).all<{ id: string; nick: string }>();
+    return json({ candidates: (rows.results ?? []).map((r) => ({ player: r.id, nick: r.nick })) });
+  }
+
+  // POST /api/uni/member {player|nick, role, action}: add or detach. Detach takes the membership away and
+  // leaves the account alone; nothing here deletes a person.
+  if (path === '/api/uni/member' && request.method === 'POST') {
+    const mine = await callerUni(db, player, now);
+    if ('error' in mine) return mine.error;
+    if (!mine.isAdmin) return json({ error: 'not_uni_admin' }, 403);
+    const body = await request.json().catch(() => null) as { player?: unknown; nick?: unknown; role?: unknown; action?: unknown } | null;
+    const role = body?.role === 'doctor' ? 'doctor' : body?.role === 'student' ? 'student' : null;
+    const action = body?.action === 'detach' ? 'detach' : body?.action === 'add' || body?.action === undefined ? 'add' : null;
+    if (!role || !action) return json({ error: 'bad_request' }, 400);
+    const byId = typeof body?.player === 'string' && /^[0-9a-f-]{36}$/.test(body.player) ? body.player : '';
+    const byNick = typeof body?.nick === 'string' ? body.nick.trim().toLowerCase() : '';
+    const target = byId
+      ? await db.prepare('SELECT id, nick, university_id FROM players WHERE id = ?').bind(byId).first<{ id: string; nick: string; university_id: string | null }>()
+      : byNick ? await db.prepare('SELECT id, nick, university_id FROM players WHERE nick_lc = ?').bind(byNick).first<{ id: string; nick: string; university_id: string | null }>() : null;
+    if (!target) return json({ error: 'no_such_player' }, 404);
+
+    if (action === 'detach') {
+      // Only this university's own people, and never its admin through this route.
+      if (target.university_id !== mine.uni.id) return json({ error: 'not_yours' }, 403);
+      if (target.id === mine.uni.admin_player) return json({ error: 'is_admin' }, 409);
+      await db.prepare('UPDATE players SET university_id = NULL, uni_role = NULL WHERE id = ? AND university_id = ?').bind(target.id, mine.uni.id).run();
+      return json({ ok: true, action: 'detach', player: target.id, nick: target.nick });
+    }
+
+    if (target.university_id && target.university_id !== mine.uni.id) return json({ error: 'in_another_university' }, 409);
+    const used = await quotas(db, mine.uni.id);
+    const limit = role === 'doctor' ? mine.uni.doctors_limit : mine.uni.students_limit;
+    const taken = role === 'doctor' ? used.doctors : used.students;
+    const already = await db.prepare('SELECT uni_role FROM players WHERE id = ?').bind(target.id).first<{ uni_role: string | null }>();
+    const counts = already?.uni_role !== role; // re-adding the same person at the same rank costs nothing
+    if (counts && taken >= limit) return json({ error: 'limit_reached', quota: role === 'doctor' ? 'doctors' : 'students', limit, used: taken }, 409);
+    await db.prepare('UPDATE players SET university_id = ?, uni_role = ? WHERE id = ?').bind(mine.uni.id, role, target.id).run();
+    return json({ ok: true, action: 'add', player: target.id, nick: target.nick, role, used: counts ? taken + 1 : taken, limit });
+  }
+
+  return json({ error: 'not_found' }, 404);
+}
+
+// Owner side: create or edit a university, and see every one with its numbers.
+export async function handleAdminUniversities(request: Request, db: D1Database, url: URL, adminKey: string | undefined, now = Date.now()): Promise<Response> {
+  const denied = await authorize(request, db, adminKey, now);
+  if (denied) return denied;
+  await ensureUniSchema(db);
+
+  if (url.pathname === '/api/admin/universities' && request.method === 'GET') {
+    const rows = await db.prepare('SELECT * FROM universities ORDER BY created DESC LIMIT 200').all<University>();
+    const out = [];
+    for (const u of rows.results ?? []) {
+      const used = await quotas(db, u.id);
+      out.push({ id: u.id, name: u.name, code: u.code, contactEmail: u.contact_email, doctorsLimit: u.doctors_limit, studentsLimit: u.students_limit, doctorsUsed: used.doctors, studentsUsed: used.students, active: u.active === 1, created: u.created, expires: u.expires, expired: u.expires <= now, adminPlayer: u.admin_player, warnSent: u.warn_sent });
+    }
+    return json({ universities: out });
+  }
+
+  if (url.pathname === '/api/admin/university' && request.method === 'POST') {
+    const body = await request.json().catch(() => null) as { id?: unknown; name?: unknown; code?: unknown; contactEmail?: unknown; doctorsLimit?: unknown; studentsLimit?: unknown; active?: unknown; expires?: unknown; adminPlayer?: unknown } | null;
+    const id = typeof body?.id === 'string' && /^[0-9a-f-]{36}$/.test(body.id) ? body.id : null;
+    const num = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_LIMIT ? v as number : null);
+    const by = await staffIdentity(request, db, now);
+
+    if (id) {
+      // Edit: only the fields sent, so raising one limit never disturbs the other.
+      const before = await db.prepare('SELECT * FROM universities WHERE id = ?').bind(id).first<University>();
+      if (!before) return json({ error: 'no_university' }, 404);
+      const name = typeof body?.name === 'string' && body.name.trim() ? body.name.trim().slice(0, 120) : before.name;
+      const contact = typeof body?.contactEmail === 'string' ? body.contactEmail.trim().toLowerCase().slice(0, 160) : before.contact_email;
+      const doctors = num(body?.doctorsLimit) ?? before.doctors_limit;
+      const students = num(body?.studentsLimit) ?? before.students_limit;
+      const active = typeof body?.active === 'boolean' ? (body.active ? 1 : 0) : before.active;
+      const expires = Number.isFinite(Number(body?.expires)) && Number(body?.expires) > 0 ? Math.floor(Number(body?.expires)) : before.expires;
+      const admin = body?.adminPlayer === null ? null : typeof body?.adminPlayer === 'string' && /^[0-9a-f-]{36}$/.test(body.adminPlayer) ? body.adminPlayer : before.admin_player;
+      // A new term re-arms the expiry warning; nothing else does.
+      const warnFor = expires !== before.expires ? null : before.warn_for;
+      const warnSent = expires !== before.expires ? null : before.warn_sent;
+      await db.prepare('UPDATE universities SET name = ?, contact_email = ?, doctors_limit = ?, students_limit = ?, active = ?, expires = ?, admin_player = ?, warn_for = ?, warn_sent = ?, updated = ? WHERE id = ?')
+        .bind(name, contact, doctors, students, active, expires, admin, warnFor, warnSent, now, id).run();
+      if (admin && admin !== before.admin_player) await db.prepare("UPDATE players SET university_id = ?, uni_role = 'admin' WHERE id = ?").bind(id, admin).run();
+      return json({ ok: true, id });
+    }
+
+    const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 120) : '';
+    const doctors = num(body?.doctorsLimit);
+    const students = num(body?.studentsLimit);
+    const expires = Math.floor(Number(body?.expires));
+    if (!name || doctors === null || students === null || !Number.isFinite(expires) || expires <= now) return json({ error: 'bad_request' }, 400);
+    const contact = typeof body?.contactEmail === 'string' && body.contactEmail.includes('@') ? body.contactEmail.trim().toLowerCase().slice(0, 160) : null;
+    // The owner types the name and the two limits; the code is always generated here.
+    const code = newCode();
+    const taken = await db.prepare('SELECT id FROM universities WHERE code = ?').bind(code).first();
+    if (taken) return json({ error: 'code_taken' }, 409);
+    const newId = crypto.randomUUID();
+    await db.prepare('INSERT INTO universities (id, name, code, contact_email, doctors_limit, students_limit, active, created, expires, admin_player, warn_sent, warn_for, updated) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, NULL, NULL, NULL, ?)')
+      .bind(newId, name, code, contact, doctors, students, now, expires, now).run();
+    return json({ ok: true, university: { id: newId, name, code, doctorsLimit: doctors, studentsLimit: students, expires, contactEmail: contact, createdBy: by } });
+  }
+
+  return json({ error: 'not_found' }, 404);
+}
+
+// The daily sweep: universities inside the warning window that have not been warned about this term.
+// With no mail provider configured nothing is stamped, so the warning is not lost — it waits for the key.
+export async function sweepUniWarnings(db: D1Database, env: Env, now = Date.now()): Promise<{ checked: number; warned: number; failed: number; unconfigured: number }> {
+  await ensureUniSchema(db);
+  const soon = now + UNI_WARN_DAYS * 86400_000;
+  const rows = await db.prepare('SELECT * FROM universities WHERE active = 1 AND expires > ? AND expires <= ? AND (warn_for IS NULL OR warn_for != expires)').bind(now, soon).all<University>();
+  let warned = 0, failed = 0, unconfigured = 0;
+  for (const u of rows.results ?? []) {
+    const to = u.contact_email;
+    if (!to) { failed += 1; continue; }
+    const days = Math.max(1, Math.round((u.expires - now) / 86400_000));
+    const res = await sendMail(env, to, `Mijharak: اشتراك ${u.name} بيخلص`, `اشتراك الجامعة (${u.name}) على منصة مجهرك بيخلص خلال ${days} يوم.\n\nللتجديد أو الاستفسار، رد على الإيميل ده.\n\nمجهرك`);
+    if (res.sent) { await db.prepare('UPDATE universities SET warn_sent = ?, warn_for = ?, updated = ? WHERE id = ?').bind(now, u.expires, now, u.id).run(); warned += 1; }
+    else if (res.reason === 'not_configured') unconfigured += 1;
+    else failed += 1;
+  }
+  // No mail provider yet: the warning still has to exist, so it goes to the owner's devices and is stamped
+  // the same way, which keeps it to one message per term rather than one every morning.
+  if (unconfigured > 0) {
+    await notifyAdmin(db, 'review', now).catch(() => undefined);
+    for (const u of rows.results ?? []) {
+      if (u.contact_email) continue;
+      await db.prepare('UPDATE universities SET warn_sent = ?, warn_for = ?, updated = ? WHERE id = ?').bind(now, u.expires, now, u.id).run().catch(() => undefined);
+    }
+  }
+  return { checked: (rows.results ?? []).length, warned, failed, unconfigured };
+}

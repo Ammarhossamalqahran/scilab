@@ -22,13 +22,18 @@ export async function isOwner(db: D1Database, player: string): Promise<boolean> 
 // doctor (an exam account with role 'doctor' whose email is the one this player signed in with). Staff may
 // take a name that pretends to be the administration; a student may not. The obscene-word list is not a
 // rank question and applies to everyone, the owner included.
-export type StaffRole = 'owner' | 'doctor' | 'student';
+export type StaffRole = 'owner' | 'doctor' | 'uni_admin' | 'student';
 
 // The one place the site decides what rank an account has. The name screen, the profile response and the
 // sign-in responses all read this, so a client cannot end up with a different idea from the server.
-export async function staffRole(db: D1Database, player: string): Promise<StaffRole> {
-  const row = await db.prepare('SELECT owner, email FROM players WHERE id = ?').bind(player).first<{ owner: number | null; email: string | null }>();
+export async function staffRole(db: D1Database, player: string, now = Date.now()): Promise<StaffRole> {
+  const row = await db.prepare('SELECT owner, email, university_id FROM players WHERE id = ?').bind(player).first<{ owner: number | null; email: string | null; university_id?: string | null }>();
   if (row?.owner === 1) return 'owner';
+  // A university admin runs its own panel and nothing else: this rank must never reach the site panel.
+  if (row?.university_id) {
+    const uni = await db.prepare('SELECT admin_player, active, expires FROM universities WHERE id = ?').bind(row.university_id).first<{ admin_player: string | null; active: number; expires: number }>().catch(() => null);
+    if (uni && uni.admin_player === player && uni.active === 1 && uni.expires > now) return 'uni_admin';
+  }
   if (!row?.email) return 'student';
   // A doctor is a promoted email in exam_roles (exam.ts writes it); the older exam_accounts role column
   // is checked too, so an account promoted before that table existed is still staff.
@@ -39,8 +44,11 @@ export async function staffRole(db: D1Database, player: string): Promise<StaffRo
   return doctor ? 'doctor' : 'student';
 }
 
+// Site staff, explicitly. A university admin is deliberately not in this set: it has its own panel, and
+// `role !== 'student'` would have handed it role promotion and winner messages.
 export async function isStaff(db: D1Database, player: string): Promise<boolean> {
-  return (await staffRole(db, player)) !== 'student';
+  const role = await staffRole(db, player);
+  return role === 'owner' || role === 'doctor';
 }
 
 export async function nickBlocked(db: D1Database, player: string, nickLc: string): Promise<boolean> {

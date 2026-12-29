@@ -1,5 +1,6 @@
 import type { D1Database } from './types';
 import { requireSession, startSession } from './session';
+import { staffRole } from './names';
 
 // Where an account came from. Two doors exist: the site's own sign-in page ('web') and the app's one-time
 // handshake ('android'). The source is written by the sign-in flow itself. The browser flow never reads a
@@ -76,7 +77,8 @@ export async function handleAppLink(request: Request, db: D1Database, url: URL, 
     const session = await startSession(db, row.player, now);
     await recordSignIn(db, row.player, 'android', now, 0);
     const player = await db.prepare('SELECT nick, avatar, frame FROM players WHERE id = ?').bind(row.player).first<{ nick: string; avatar: string | null; frame: string | null }>();
-    const out = json({ player: row.player, nick: player?.nick ?? null, avatar: player?.avatar ?? null, frame: player?.frame ?? null, session: session.token, source: 'android' });
+    const role = await staffRole(db, row.player);
+    const out = json({ player: row.player, nick: player?.nick ?? null, avatar: player?.avatar ?? null, frame: player?.frame ?? null, role, staff: role !== 'student', session: session.token, source: 'android' });
     // The same token the body carries, in the header every session-guarded route also accepts.
     out.headers.set('x-session-token', session.token);
     return out;

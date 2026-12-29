@@ -2,7 +2,7 @@ import type { D1Database } from './types';
 import { canWear, SERVER_FRAMES, OWNER_ONLY } from './frames';
 import { ensureSchema, ipHash } from './leaderboard';
 import { requireSession } from './session';
-import { isStaff, nickBlocked, screenNick } from './names';
+import { isStaff, nickBlocked, screenNick, staffRole } from './names';
 
 // POST /api/profile {player, nick?, avatar?}: change the name and/or avatar of an existing player.
 // Same trust level as posting a score: whoever holds the player id (kept in the browser) can edit it.
@@ -54,5 +54,7 @@ export async function handleProfile(request: Request, db: D1Database, now = Date
       nick = clean;
     }
   }
-  return json({ ok: true, nick });
+  // The rank travels with the profile answer so a client never has to infer it from the name.
+  const role = await staffRole(db, player);
+  return json({ ok: true, nick, role, staff: role !== 'student' });
 }

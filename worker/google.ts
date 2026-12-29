@@ -5,6 +5,7 @@ import { ensureSchema, ipHash } from './leaderboard';
 import { hashCode } from './hash';
 import { ownerSessionFor } from './adminAuth';
 import { recordSignIn } from './sources';
+import { staffRole } from './names';
 
 // Optional "Link your Google account". Sign-in uses Google Identity Services in the browser; here the
 // returned ID token is verified (Google's public signing keys, our Client ID as audience). Only a salted
@@ -112,7 +113,8 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     if (linked) await saveIdentity(player, linked, 'google');
     const session = await startSession(db, player, now);
     await recordSignIn(db, player, 'web', now);
-    return withCookie(json({ ok: true, admin: await ownerSessionFor(db, sub, now) }), session.cookie, session.token);
+    const role = await staffRole(db, player);
+    return withCookie(json({ ok: true, admin: await ownerSessionFor(db, sub, now), role, staff: role !== 'student' }), session.cookie, session.token);
   }
   // Sign in on a new device: find the player linked to this Google account.
   if (url.pathname === '/api/google/signin') {
@@ -136,8 +138,9 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
           await adoptOldPlayer(db, id, body?.adopt, now).catch(() => undefined);
           const session = await startSession(db, id, now);
           await recordSignIn(db, id, 'web', now);
-          return withCookie(json({ player: id, nick, avatar: null, admin, created: true }), session.cookie, session.token);
-        } catch { const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null }>(); if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, 'web', now); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin }), session.cookie, session.token); } }
+          const role = await staffRole(db, id);
+          return withCookie(json({ player: id, nick, avatar: null, admin, role, staff: role !== 'student', created: true }), session.cookie, session.token);
+        } catch { const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null }>(); if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, 'web', now); const role = await staffRole(db, again.id); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin, role, staff: role !== 'student' }), session.cookie, session.token); } }
       }
       return json({ error: 'nick_taken', admin }, 409);
     }
@@ -146,14 +149,16 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     await adoptOldPlayer(db, row.id, body?.adopt, now).catch(() => undefined);
     const session = await startSession(db, row.id, now);
     await recordSignIn(db, row.id, 'web', now);
-    return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin }), session.cookie, session.token);
+    const role = await staffRole(db, row.id);
+    return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin, role, staff: role !== 'student' }), session.cookie, session.token);
   }
   if (url.pathname === '/api/google/status') {
     const auth = await requireSession(request, db, player, now);
     if ('response' in auth) return auth.response;
     const row = await db.prepare('SELECT google_hash, owner, frame, email, provider FROM players WHERE id = ?').bind(auth.player).first<{ google_hash: string | null; owner: number | null; frame: string | null; email: string | null; provider: string | null }>();
     // `owner` is already public (leaderboard mark). It only tells the app whether to try a silent owner re-check; it grants nothing.
-    return json({ linked: !!row?.google_hash, owner: row?.owner === 1, frame: row?.frame ?? null, email: row?.email ?? null, provider: row?.provider ?? 'google' });
+    const role = await staffRole(db, auth.player);
+    return json({ linked: !!row?.google_hash, owner: row?.owner === 1, role, staff: role !== 'student', frame: row?.frame ?? null, email: row?.email ?? null, provider: row?.provider ?? 'google' });
   }
   if (url.pathname === '/api/google/unlink') {
     const auth = await requireSession(request, db, player, now);

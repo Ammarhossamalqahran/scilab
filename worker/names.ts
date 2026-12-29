@@ -22,17 +22,25 @@ export async function isOwner(db: D1Database, player: string): Promise<boolean> 
 // doctor (an exam account with role 'doctor' whose email is the one this player signed in with). Staff may
 // take a name that pretends to be the administration; a student may not. The obscene-word list is not a
 // rank question and applies to everyone, the owner included.
-export async function isStaff(db: D1Database, player: string): Promise<boolean> {
+export type StaffRole = 'owner' | 'doctor' | 'student';
+
+// The one place the site decides what rank an account has. The name screen, the profile response and the
+// sign-in responses all read this, so a client cannot end up with a different idea from the server.
+export async function staffRole(db: D1Database, player: string): Promise<StaffRole> {
   const row = await db.prepare('SELECT owner, email FROM players WHERE id = ?').bind(player).first<{ owner: number | null; email: string | null }>();
-  if (row?.owner === 1) return true;
-  if (!row?.email) return false;
+  if (row?.owner === 1) return 'owner';
+  if (!row?.email) return 'student';
   // A doctor is a promoted email in exam_roles (exam.ts writes it); the older exam_accounts role column
   // is checked too, so an account promoted before that table existed is still staff.
   const email = row.email.toLowerCase();
   const promoted = await db.prepare("SELECT 1 AS x FROM exam_roles WHERE email_lc = ? AND role = 'doctor' LIMIT 1").bind(email).first<{ x: number }>().catch(() => null);
-  if (promoted) return true;
+  if (promoted) return 'doctor';
   const doctor = await db.prepare("SELECT 1 AS x FROM exam_accounts WHERE role = 'doctor' AND lower(email) = ? LIMIT 1").bind(email).first<{ x: number }>().catch(() => null);
-  return !!doctor;
+  return doctor ? 'doctor' : 'student';
+}
+
+export async function isStaff(db: D1Database, player: string): Promise<boolean> {
+  return (await staffRole(db, player)) !== 'student';
 }
 
 export async function nickBlocked(db: D1Database, player: string, nickLc: string): Promise<boolean> {

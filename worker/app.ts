@@ -1,5 +1,7 @@
 import type { Env } from './types';
 import { authorize, staffIdentity } from './admin';
+import { sessionPlayer } from './session';
+import { staffRole } from './names';
 
 // The Android app, served from one stable URL forever. The file at /app/mijharak.apk is replaced on every
 // release, and everything the page and the app read about it comes from one generated record,
@@ -46,10 +48,24 @@ async function maintenanceState(env: Env): Promise<{ enabled: boolean; messageAr
 }
 
 export async function handleApp(request: Request, env: Env, url: URL): Promise<Response> {
-  // GET /api/app/state: public, no session, so the app can ask on launch and on resume.
+  // GET /api/app/state: public and unauthenticated, so the app can ask on launch and on resume. The session
+  // is read only when it happens to be there, and only to answer one question the client must not be able
+  // to answer for itself: is this visitor staff, and so allowed through the maintenance screen. A student
+  // cannot claim it, because the server decides it from the cookie and the rank table.
   if (url.pathname === '/api/app/state' && request.method === 'GET') {
-    if (!env.DB) return json({ maintenance: { enabled: false, messageAr: DEFAULT_MAINTENANCE_AR } });
-    return json({ maintenance: await maintenanceState(env) }, 200, 'no-store');
+    if (!env.DB) return json({ maintenance: { enabled: false, messageAr: DEFAULT_MAINTENANCE_AR }, exempt: false });
+    const maintenance = await maintenanceState(env);
+    let exempt = false;
+    if (maintenance.enabled) {
+      try {
+        const player = await sessionPlayer(request, env.DB);
+        if (player) {
+          const role = await staffRole(env.DB, player);
+          exempt = role === 'owner' || role === 'doctor' || role === 'uni_admin';
+        }
+      } catch { exempt = false; }
+    }
+    return json({ maintenance, exempt }, 200, 'no-store');
   }
 
   // POST /api/admin/maintenance {enabled, messageAr?}: the switch itself, same gate as the panel.

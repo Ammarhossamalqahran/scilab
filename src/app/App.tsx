@@ -4,6 +4,7 @@ import { ErrorScreen } from '../components/ErrorScreen';
 import { RouteTitle } from './RouteTitle';
 import { PageTracker } from './PageTracker';
 import { AppShell } from '../components/AppShell';
+import { MaintenanceGate } from '../components/MaintenanceGate';
 import { HomePage } from '../pages/HomePage';
 
 // The home page ships in the entry because it is the first thing a student sees. Everything else
@@ -41,7 +42,7 @@ const wait = (page: ReactElement) => <Suspense fallback={null}>{page}</Suspense>
 
 export function App() {
   return (
-    <>
+    <MaintenanceGate>
     <RouteTitle />
       <PageTracker />
     <Routes>
@@ -77,6 +78,6 @@ export function App() {
         <Route path="*" element={<ErrorScreen kind="notFound" />} />
       </Route>
     </Routes>
-    </>
+    </MaintenanceGate>
   );
 }

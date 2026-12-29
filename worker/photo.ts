@@ -65,8 +65,9 @@ export async function handlePhoto(request: Request, db: D1Database, url: URL, no
     return new Response(bin, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
   }
 
-  // The player's own photo and its status (pending / approved / rejected).
-  if (url.pathname === '/api/photo/mine' && request.method === 'GET') {
+  // The player's own photo and its status (pending / approved / rejected). The site's page calls this with
+  // its cookie; the app calls the same handler through /api/app/photo/mine below, holding the session token.
+  if ((url.pathname === '/api/photo/mine' || url.pathname === '/api/app/photo/mine') && request.method === 'GET') {
     const claimed = url.searchParams.get('player') ?? '';
     const auth = await requireSession(request, db, claimed, now);
     if ('response' in auth) return auth.response;

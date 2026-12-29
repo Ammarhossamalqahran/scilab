@@ -33,6 +33,17 @@ function cookieValue(request: Request): string {
   return '';
 }
 
+// The app holds the token itself: POST /api/app/redeem returns it in its JSON body, and every sign-in
+// response carries it in the x-session-token header, because a native HTTP client keeps no cookie jar.
+// It is the same credential the cookie carries, so it is accepted from an explicit header too. Neither
+// header can be set by a cross-site form or image, so this adds no CSRF surface to the cookie path.
+function headerValue(request: Request): string {
+  const bearer = /^Bearer\s+([0-9a-f]{64})$/i.exec((request.headers.get('authorization') ?? '').trim());
+  if (bearer) return bearer[1];
+  const direct = (request.headers.get('x-session-token') ?? '').trim();
+  return TOKEN_RE.test(direct) ? direct : '';
+}
+
 const randomToken = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -52,7 +63,7 @@ export async function startSession(db: D1Database, player: string, now = Date.no
 export const clearCookie = `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 
 export async function sessionPlayer(request: Request, db: D1Database, now = Date.now()): Promise<string | null> {
-  const token = cookieValue(request);
+  const token = cookieValue(request) || headerValue(request);
   if (!TOKEN_RE.test(token)) return null;
   await ensureSessionSchema(db);
   const row = await db.prepare('SELECT player, expires FROM sessions WHERE token = ?').bind(token).first<{ player: string; expires: number }>();
@@ -65,7 +76,7 @@ export async function sessionPlayer(request: Request, db: D1Database, now = Date
 }
 
 export async function endSession(request: Request, db: D1Database): Promise<void> {
-  const token = cookieValue(request);
+  const token = cookieValue(request) || headerValue(request);
   if (!TOKEN_RE.test(token)) return;
   await ensureSessionSchema(db);
   await db.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run().catch(() => undefined);
@@ -83,8 +94,10 @@ export async function requireSession(request: Request, db: D1Database, claimed?:
   return { player };
 }
 
-export function withCookie(response: Response, cookie: string): Response {
+export function withCookie(response: Response, cookie: string, token?: string): Response {
   const out = new Response(response.body, response);
   out.headers.append('set-cookie', cookie);
+  // The same session, in a form a client without a cookie jar can keep and send back.
+  if (token) out.headers.set('x-session-token', token);
   return out;
 }

@@ -76,7 +76,10 @@ export async function handleAppLink(request: Request, db: D1Database, url: URL, 
     const session = await startSession(db, row.player, now);
     await recordSignIn(db, row.player, 'android', now, 0);
     const player = await db.prepare('SELECT nick, avatar, frame FROM players WHERE id = ?').bind(row.player).first<{ nick: string; avatar: string | null; frame: string | null }>();
-    return json({ player: row.player, nick: player?.nick ?? null, avatar: player?.avatar ?? null, frame: player?.frame ?? null, session: session.token, source: 'android' });
+    const out = json({ player: row.player, nick: player?.nick ?? null, avatar: player?.avatar ?? null, frame: player?.frame ?? null, session: session.token, source: 'android' });
+    // The same token the body carries, in the header every session-guarded route also accepts.
+    out.headers.set('x-session-token', session.token);
+    return out;
   }
 
   return json({ error: 'not_found' }, 404);

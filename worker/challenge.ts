@@ -42,7 +42,23 @@ type BankQuestion = {
 type Bank = { v: number; counts: { total: number; slide: number; plate: number }; bySection: Record<string, number>; questions: BankQuestion[] };
 
 type Answer = { q: string; c: number | null; ok: boolean; p: number; ms: number; to: boolean };
+type Pair = { s: string; b: string }; // served id -> bank id
 type Round = { id: string; created: number; expires: number; qids: string[]; served: number; answers: Answer[]; score: number; streak: number; best: number; finished: number | null };
+// What the round hands out and what it accepts back: the served ids in order, and the two directions of
+// the pairing. A round stored before this change holds plain bank ids, which map to themselves, so a
+// round already in flight when the worker updates still answers correctly.
+type RoundIds = { served: string[]; toBank: Map<string, string>; toServed: Map<string, string> };
+function roundIds(qids: (string | Pair)[]): RoundIds {
+  const served: string[] = [];
+  const toBank = new Map<string, string>();
+  const toServed = new Map<string, string>();
+  for (const q of qids) {
+    const s = typeof q === 'string' ? q : q.s;
+    const b = typeof q === 'string' ? q : q.b;
+    served.push(s); toBank.set(s, b); toServed.set(b, s);
+  }
+  return { served, toBank, toServed };
+}
 
 const cors = {
   'access-control-allow-origin': '*',
@@ -82,7 +98,8 @@ async function loadPlate(env: Env, origin: string, id: string, fallbackAr: strin
     const res = await env.ASSETS.fetch(new Request(new URL(`/api/schemas/${id}.json`, origin).toString()));
     if (res.ok) {
       const body = JSON.parse(await res.text()) as { svg?: string; shortAr?: string; ar?: string };
-      plate = { svg: typeof body.svg === 'string' ? body.svg : '', ar: body.shortAr ?? body.ar ?? fallbackAr };
+      const ar = body.shortAr ?? body.ar ?? fallbackAr;
+      plate = { svg: typeof body.svg === 'string' ? sanitiseSvg(body.svg, ar) : '', ar };
     }
   } catch { /* an unreadable plate still leaves a question the app can show by name */ }
   if (plateCache.size > 60) plateCache.clear();
@@ -107,6 +124,25 @@ const randomId = (): string => {
   crypto.getRandomValues(bytes);
   return `r-${[...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 };
+// The id a question is served under. The bank's own ids spell the answer out — a plate id is the schema
+// slug plus the pinned structure ("p:human-heart:vena-cavae") and a slide id is the specimen slug — so
+// the client gets a random token per served question instead, and the round keeps the pairing.
+const opaqueId = (): string => {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return `q-${[...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+};
+// The drawing carries an aria-label on every structure, one of which names the very structure the pin
+// points at, so the answer was readable straight off the served SVG. Every structure label goes; the
+// figure keeps one neutral name of its own, so a screen reader still says what the picture is.
+export function sanitiseSvg(svg: string, figureAr: string): string {
+  const out = svg
+    .replace(/\s(?:aria-label|aria-labelledby|aria-describedby|data-[a-z0-9-]+)\s*=\s*"[^"]*"/gi, '')
+    .replace(/<title>[\s\S]*?<\/title>/gi, '')
+    .replace(/<desc>[\s\S]*?<\/desc>/gi, '');
+  const label = (figureAr || '').replace(/["<>]/g, '').trim();
+  return out.replace(/<svg\b([^>]*)>/i, (_m, attrs: string) => `<svg${attrs} role="img"${label ? ` aria-label="${label}"` : ''}>`);
+}
 function shuffled<T>(items: T[]): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
@@ -143,17 +179,19 @@ const readRound = (row: Row): Round => ({
 
 // What the client is allowed to see of a question: the picture (or the plate and its pin) and the four
 // names. Never `answer`, and for a slide never the real /specimens/ path, whose slug spells the name out.
-async function publicQuestion(env: Env, origin: string, q: BankQuestion) {
+async function publicQuestion(env: Env, origin: string, q: BankQuestion, servedId: string) {
   if (q.type === 'plate') {
     const plate = await loadPlate(env, origin, q.plate ?? '', q.plateAr ?? '');
     return {
-      id: q.id, type: 'plate', section: q.section,
-      plate: { id: q.plate, ar: plate.ar, pin: q.pin, x: q.pinX, y: q.pinY, svg: plate.svg },
+      id: servedId, type: 'plate', section: q.section,
+      // `id` inside the plate is the served token too: the schema slug named the figure, and the figure
+      // is the question, so it stays server-side.
+      plate: { id: servedId, ar: plate.ar, pin: q.pin, x: q.pinX, y: q.pinY, svg: plate.svg },
       options: q.options,
     };
   }
   return {
-    id: q.id, type: 'slide', section: q.section,
+    id: servedId, type: 'slide', section: q.section,
     prompt: q.prompt,
     image: q.imageAlias ? `${origin}/api/challenge/img/${q.imageAlias}.webp` : null,
     options: q.options,
@@ -189,8 +227,9 @@ async function startRound(request: Request, env: Env, url: URL, db: D1Database, 
 
   const id = randomId();
   const expires = now + ROUND_TTL_MS;
+  const pairs: Pair[] = questions.map((q) => ({ s: opaqueId(), b: q.id }));
   await db.prepare('INSERT INTO challenge_rounds (id, created, expires, ip, qids, served, answers, score, streak, best, finished) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, NULL)')
-    .bind(id, now, expires, ip, JSON.stringify(questions.map((q) => q.id)), now, '[]').run();
+    .bind(id, now, expires, ip, JSON.stringify(pairs), now, '[]').run();
   // Abandoned rounds would otherwise pile up in D1 forever; one cheap sweep on a small share of starts.
   if (Math.random() < 0.02) await db.prepare('DELETE FROM challenge_rounds WHERE created < ?').bind(now - 2 * 86400_000).run().catch(() => undefined);
 
@@ -202,7 +241,7 @@ async function startRound(request: Request, env: Env, url: URL, db: D1Database, 
     rules,
     total: questions.length,
     section: section || null,
-    questions: await Promise.all(questions.map((q) => publicQuestion(env, url.origin, q))),
+    questions: await Promise.all(questions.map((q, i) => publicQuestion(env, url.origin, q, pairs[i].s))),
   });
 }
 
@@ -219,12 +258,14 @@ async function submitAnswer(request: Request, env: Env, url: URL, db: D1Database
   if (row.finished) return fail('round_finished', 409);
   if (now > row.expires) return fail('round_expired', 410);
   const round = readRound(row);
-  const question = bank.questions.find((q) => q.id === qid);
+  const ids = roundIds(round.qids as unknown as (string | Pair)[]);
+  const bankId = ids.toBank.get(qid);
+  const question = bankId ? bank.questions.find((q) => q.id === bankId) : undefined;
   if (!question) return fail('no_question', 404);
 
   // Only the question that is on screen can be answered, so a client cannot answer ahead of the round.
   const index = round.answers.length;
-  const expected = round.qids[index];
+  const expected = ids.served[index];
   if (qid !== expected) return fail('wrong_question', 409, { expected });
 
   // No choice at all means the clock ran out on the app's side; a choice that is not one of the four
@@ -275,11 +316,13 @@ async function finishRound(request: Request, env: Env, url: URL, db: D1Database,
   const round = readRound(row);
   if (!row.finished) await db.prepare('UPDATE challenge_rounds SET finished = ? WHERE id = ?').bind(now, roundId).run();
 
+  const ids = roundIds(round.qids as unknown as (string | Pair)[]);
   const results = round.qids.map((qid, i) => {
-    const question = bank.questions.find((q) => q.id === qid);
+    const bankId = ids.toBank.get(ids.served[i]);
+    const question = bankId ? bank.questions.find((q) => q.id === bankId) : undefined;
     const a = round.answers[i];
     return {
-      id: qid,
+      id: ids.served[i],
       type: question?.type ?? 'slide',
       section: question?.section ?? '',
       answered: !!a,

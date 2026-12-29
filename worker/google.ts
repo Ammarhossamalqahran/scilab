@@ -6,6 +6,7 @@ import { hashCode } from './hash';
 import { ownerSessionFor } from './adminAuth';
 import { recordSignIn } from './sources';
 import { staffRole } from './names';
+import { attachByDomain } from './uni';
 
 // Optional "Link your Google account". Sign-in uses Google Identity Services in the browser; here the
 // returned ID token is verified (Google's public signing keys, our Client ID as audience). Only a salted
@@ -94,6 +95,8 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     const email = typeof c.email === 'string' && c.email.includes('@') ? c.email.trim().toLowerCase().slice(0, 160) : null;
     const name = (c.name || c.given_name || '').trim().slice(0, 80) || null;
     await db.prepare('UPDATE players SET email = ?, name = ?, provider = ? WHERE id = ?').bind(email, name, provider, id).run().catch(() => undefined);
+    // A university-domain email joins its university here, where the account is written.
+    if (email) await attachByDomain(db, id, email, now).catch(() => undefined);
   };
   // Why the last sign-in was refused, readable in D1. A code and a timestamp only: no token, no identity.
   const noteFailure = async (code: string) => { await db.prepare("INSERT INTO kv (k, v) VALUES ('google_last', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(`${url.pathname} ${code} ${now}`).run().catch(() => undefined); };

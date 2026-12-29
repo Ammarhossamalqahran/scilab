@@ -9,6 +9,10 @@ import { notifyAdmin } from './adminPush';
 // students, and nothing outside its own row. Membership is a link on the player, never a copy of the person,
 // so detaching takes away the entitlement and leaves the account alone.
 export const UNI_WARN_DAYS = 30;
+// A logo is stored as a data URL in D1, exactly like the profile photos, because the Worker has no R2 bucket
+// and adding one for a 30 KB image would be a second thing to keep in sync. The app crops it to a square
+// before upload, so every university's mark renders the same way in the same slot.
+export const MAX_LOGO_CHARS = 60_000;
 const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'; // no look-alikes: a code gets read off a screen
 const MAX_LIMIT = 100000;
 
@@ -23,6 +27,10 @@ export function ensureUniSchema(db: D1Database): Promise<void> {
     await db.prepare('ALTER TABLE players ADD COLUMN university_id TEXT').run().then(() => undefined, () => undefined);
     await db.prepare('ALTER TABLE players ADD COLUMN uni_role TEXT').run().then(() => undefined, () => undefined);
     await db.prepare('CREATE INDEX IF NOT EXISTS players_university ON players (university_id) WHERE university_id IS NOT NULL').run().then(() => undefined, () => undefined);
+    await db.prepare('ALTER TABLE universities ADD COLUMN logo TEXT').run().then(() => undefined, () => undefined);
+    // Domains are their own table: a university usually has several, and a domain belongs to one university.
+    await db.prepare('CREATE TABLE IF NOT EXISTS university_domains (domain TEXT PRIMARY KEY, university_id TEXT NOT NULL, created INTEGER NOT NULL)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS university_domains_uni ON university_domains (university_id)').run();
   })().catch((e) => { ready = null; throw e; });
   return ready;
 }
@@ -87,6 +95,18 @@ export async function handleUni(request: Request, db: D1Database, url: URL, now 
     return json({ ok: true, university: { name: uni.name, doctorsLimit: uni.doctors_limit, studentsLimit: uni.students_limit, expires: uni.expires } });
   }
 
+  // GET /api/uni/logo/:id: the university's mark, public like any logo on any site. No session: the app draws
+  // it on a signed-out screen too.
+  const logoMatch = path.match(/^\/api\/uni\/logo\/([0-9a-f-]{36})$/);
+  if (logoMatch && request.method === 'GET') {
+    const row = await db.prepare('SELECT logo FROM universities WHERE id = ?').bind(logoMatch[1]).first<{ logo: string | null }>();
+    if (!row?.logo) return new Response('not found', { status: 404 });
+    const m = /^data:(image\/(?:png|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(row.logo);
+    if (!m) return new Response('not found', { status: 404 });
+    const bin = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+    return new Response(bin, { headers: { 'content-type': m[1], 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
+  }
+
   const auth = await requireSession(request, db, url.searchParams.get('player') ?? '', now);
   if ('response' in auth) return auth.response;
   const player = auth.player;
@@ -104,7 +124,29 @@ export async function handleUni(request: Request, db: D1Database, url: URL, now 
       doctorsLimit: mine.uni.doctors_limit, doctorsUsed: used.doctors, doctorsRemaining: Math.max(0, mine.uni.doctors_limit - used.doctors),
       studentsLimit: mine.uni.students_limit, studentsUsed: used.students, studentsRemaining: Math.max(0, mine.uni.students_limit - used.students),
       expires: mine.uni.expires, now, active: mine.uni.active === 1,
+      logo: mine.uni.logo ? `/api/uni/logo/${mine.uni.id}` : null,
     });
+  }
+
+  // POST /api/uni/logo {image}: the finished square, cropped by the app. Same rule as the profile photos:
+  // the real bytes are checked, not the label, and the size cap is enforced here rather than trusted.
+  if (path === '/api/uni/logo' && request.method === 'POST') {
+    const mine = await callerUni(db, player, now);
+    if ('error' in mine) return mine.error;
+    if (!mine.isAdmin) return json({ error: 'not_uni_admin' }, 403);
+    const body = await request.json().catch(() => null) as { image?: unknown } | null;
+    const image = typeof body?.image === 'string' ? body.image : '';
+    if (image.length > MAX_LOGO_CHARS) return json({ error: 'too_large', max: MAX_LOGO_CHARS }, 413);
+    const m = /^data:(image\/(?:png|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(image);
+    if (!m) return json({ error: 'bad_image' }, 400);
+    let bin: string;
+    try { bin = atob(m[2]); } catch { return json({ error: 'bad_image' }, 400); }
+    if (bin.length < 200) return json({ error: 'bad_image' }, 400);
+    const png = bin.charCodeAt(0) === 0x89 && bin.charCodeAt(1) === 0x50;
+    const jpeg = bin.charCodeAt(0) === 0xff && bin.charCodeAt(1) === 0xd8 && bin.charCodeAt(2) === 0xff;
+    if (!png && !jpeg) return json({ error: 'bad_image' }, 400);
+    await db.prepare('UPDATE universities SET logo = ?, updated = ? WHERE id = ?').bind(image, now, mine.uni.id).run();
+    return json({ ok: true, logo: `/api/uni/logo/${mine.uni.id}`, bytes: bin.length });
   }
 
   // GET /api/uni/members: this university's people, and nobody else's.
@@ -215,6 +257,7 @@ export async function handleAdminUniversities(request: Request, db: D1Database, 
     const expires = Math.floor(Number(body?.expires));
     if (!name || doctors === null || students === null || !Number.isFinite(expires) || expires <= now) return json({ error: 'bad_request' }, 400);
     const contact = typeof body?.contactEmail === 'string' && body.contactEmail.includes('@') ? body.contactEmail.trim().toLowerCase().slice(0, 160) : null;
+    const domains = Array.isArray(body?.domains) ? (body!.domains as unknown[]).filter((d): d is string => typeof d === 'string').map((d) => d.trim().toLowerCase().replace(/^@/, '')).filter((d) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)).slice(0, 20) : [];
     // The owner types the name and the two limits; the code is always generated here.
     const code = newCode();
     const taken = await db.prepare('SELECT id FROM universities WHERE code = ?').bind(code).first();
@@ -222,10 +265,26 @@ export async function handleAdminUniversities(request: Request, db: D1Database, 
     const newId = crypto.randomUUID();
     await db.prepare('INSERT INTO universities (id, name, code, contact_email, doctors_limit, students_limit, active, created, expires, admin_player, warn_sent, warn_for, updated) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, NULL, NULL, NULL, ?)')
       .bind(newId, name, code, contact, doctors, students, now, expires, now).run();
-    return json({ ok: true, university: { id: newId, name, code, doctorsLimit: doctors, studentsLimit: students, expires, contactEmail: contact, createdBy: by } });
+    for (const d of domains) await db.prepare('INSERT INTO university_domains (domain, university_id, created) VALUES (?, ?, ?) ON CONFLICT(domain) DO NOTHING').bind(d, newId, now).run().catch(() => undefined);
+    return json({ ok: true, university: { id: newId, name, code, doctorsLimit: doctors, studentsLimit: students, expires, contactEmail: contact, domains, createdBy: by } });
   }
 
   return json({ error: 'not_found' }, 404);
+}
+
+// A sign-in that carries a university-domain email joins that university without anyone typing a name. It
+// never moves an account that already belongs somewhere, and never makes anyone an admin.
+export async function attachByDomain(db: D1Database, player: string, email: string | null, now = Date.now()): Promise<string | null> {
+  if (!email || !email.includes('@')) return null;
+  const domain = email.trim().toLowerCase().split('@').pop() || '';
+  if (!domain) return null;
+  await ensureUniSchema(db);
+  const hit = await db.prepare('SELECT d.university_id AS id, u.active AS active, u.expires AS expires FROM university_domains d JOIN universities u ON u.id = d.university_id WHERE d.domain = ?').bind(domain).first<{ id: string; active: number; expires: number }>().catch(() => null);
+  if (!hit || hit.active !== 1 || hit.expires <= now) return null;
+  const me = await db.prepare('SELECT university_id FROM players WHERE id = ?').bind(player).first<{ university_id: string | null }>();
+  if (!me || me.university_id) return null;
+  await db.prepare("UPDATE players SET university_id = ?, uni_role = 'student' WHERE id = ?").bind(hit.id, player).run();
+  return hit.id;
 }
 
 // The daily sweep: universities inside the warning window that have not been warned about this term.

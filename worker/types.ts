@@ -13,4 +13,8 @@ export interface Env {
   EXAM_GATE?: string;
   // Cloudflare Turnstile secret. Unset means the check is off.
   TURNSTILE_SECRET?: string;
-  TURNSTILE_SITE_KEY?: string; DB?: D1Database; AI?: AiBinding; ADMIN_KEY?: string; GOOGLE_CLIENT_ID?: string; MS_CLIENT_ID?: string; MS_CLIENT_SECRET?: string; MS_TENANT?: string; MS_REDIRECT?: string; ASSETS: { fetch(request: Request): Promise<Response> } }
+  TURNSTILE_SITE_KEY?: string;
+  // Outbound mail for the university expiry warning. Unset means the sweep notifies the owner instead.
+  RESEND_API_KEY?: string;
+  MAIL_FROM?: string;
+  DB?: D1Database; AI?: AiBinding; ADMIN_KEY?: string; GOOGLE_CLIENT_ID?: string; MS_CLIENT_ID?: string; MS_CLIENT_SECRET?: string; MS_TENANT?: string; MS_REDIRECT?: string; ASSETS: { fetch(request: Request): Promise<Response> } }

@@ -2,6 +2,7 @@ import type { D1Database } from './types';
 import { startSession, withCookie, sessionPlayer } from './session';
 import { hashCode } from './hash';
 import { ownerSessionFor } from './adminAuth';
+import { staffRole } from './names';
 import { recordSignIn } from './sources';
 
 // Microsoft sign-in for the university accounts. The browser sends the visitor to Microsoft with a PKCE
@@ -66,6 +67,16 @@ export async function handleMicrosoft(request: Request, db: D1Database, url: URL
   const verifier = typeof body?.verifier === 'string' ? body.verifier : '';
   const nonce = typeof body?.nonce === 'string' ? body.nonce : '';
   const redirect = typeof body?.redirect === 'string' && /^https:\/\/[^ ]+$/.test(body.redirect) ? body.redirect : env.redirect || '';
+
+  // A native app signs in with MSAL and already holds an ID token, so there is no code to swap and no PKCE
+  // verifier to send. The token is checked against the same published keys, the same audience and the same
+  // nonce, and then both callers share one sign-in path. The nonce is required here: it is the only thing
+  // tying a token handed to us to the request that asked for it.
+  if (typeof body?.idToken === 'string') {
+    const checked = await verifyMsToken(body.idToken, env.id, env.tenant || 'common', now, fetchImpl, nonce || undefined);
+    if (!checked.claims) return json({ error: 'bad_token', why: checked.why }, 401);
+    return await signInWithClaims(db, checked.claims, now);
+  }
   if (!code || !verifier || !nonce || !redirect) return json({ error: 'bad_request' }, 400);
   const tenant = env.tenant || 'common';
 
@@ -77,6 +88,13 @@ export async function handleMicrosoft(request: Request, db: D1Database, url: URL
   const checked = await verifyMsToken(tokens.id_token, env.id, tenant, now, fetchImpl, nonce);
   if (!checked.claims) return json({ error: 'bad_token', why: checked.why }, 401);
   const claims = checked.claims;
+  return await signInWithClaims(db, claims, now);
+}
+
+// One place that turns verified Microsoft claims into a session, whether they came from a code swap in the
+// browser or an ID token handed in by the app. Every answer carries role and staff as well as the session
+// header, because the app decides who sees the panel from those two fields and nothing else.
+async function signInWithClaims(db: D1Database, claims: MsClaims, now: number): Promise<Response> {
   const email = (claims.email ?? '').trim().toLowerCase();
   if (!email.includes('@')) return json({ error: 'no_email' }, 400);
 
@@ -84,10 +102,11 @@ export async function handleMicrosoft(request: Request, db: D1Database, url: URL
   const row = await db.prepare('SELECT id, nick, avatar, frame FROM players WHERE google_hash = ?').bind(hashSub).first<{ id: string; nick: string; avatar: string | null; frame: string | null }>();
   const admin = await ownerSessionFor(db, claims.oid, now).catch(() => null);
   if (row) {
+    const role = await staffRole(db, row.id);
     await db.prepare('UPDATE players SET email = ?, name = ?, provider = ? WHERE id = ?').bind(email, (claims.name ?? '').slice(0, 80) || null, 'microsoft', row.id).run().catch(() => undefined);
     const session = await startSession(db, row.id, now);
     await recordSignIn(db, row.id, 'web', now);
-    return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin }), session.cookie, session.token);
+    return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin, role, staff: role !== 'student' }), session.cookie, session.token);
   }
   // A first sign-in with Microsoft makes the account, named after the display name the university holds.
   const base = (claims.name || email.split('@')[0]).normalize('NFC').replace(/[^\p{L}\p{N} _\-.]/gu, '').trim().replace(/\s+/g, ' ').slice(0, 12).trim();
@@ -99,10 +118,11 @@ export async function handleMicrosoft(request: Request, db: D1Database, url: URL
       await db.prepare('INSERT INTO players (id, nick, nick_lc, created, google_hash, email, name, provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, nick, nick.toLowerCase(), now, hashSub, email, (claims.name ?? '').slice(0, 80) || null, 'microsoft').run();
       const session = await startSession(db, id, now);
       await recordSignIn(db, id, 'web', now);
-      return withCookie(json({ player: id, nick, avatar: null, admin, created: true }), session.cookie, session.token);
+      const role = await staffRole(db, id);
+      return withCookie(json({ player: id, nick, avatar: null, admin, role, staff: role !== 'student', created: true }), session.cookie, session.token);
     } catch {
       const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(hashSub).first<{ id: string; nick: string; avatar: string | null }>();
-      if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, 'web', now); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin }), session.cookie, session.token); }
+      if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, 'web', now); const role = await staffRole(db, again.id); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin, role, staff: role !== 'student' }), session.cookie, session.token); }
     }
   }
   return json({ error: 'nick_taken', admin }, 409);

@@ -9,7 +9,7 @@ import { validSession, SESSION_PREFIX } from './adminAuth';
 import { sessionPlayer } from './session';
 import { staffRole } from './names';
 import { addAdminDevice, removeAdminDevice } from './adminPush';
-import { listExamAccounts, setExamRole } from './exam';
+import { ensureExamSchema, listExamAccounts, setExamRole } from './exam';
 import { appendThread, cleanBody, ensureThreadSchema } from './threads';
 
 // Owner-only view of the leaderboard, for picking giveaway winners. Protected by ADMIN_KEY, a secret
@@ -268,6 +268,7 @@ export async function handleAdminRole(request: Request, db: D1Database, adminKey
 export async function handleAdminExamState(request: Request, db: D1Database, adminKey: string | undefined, now = Date.now()): Promise<Response> {
   const denied = await authorize(request, db, adminKey, now);
   if (denied) return denied;
+  await ensureExamSchema(db);
   const rows = await db.prepare('SELECT id, title, status, open, rounds, created FROM quizzes ORDER BY created DESC LIMIT 100').all<{ id: string; title: string; status: string; open: number; rounds: number; created: number }>().catch(() => ({ results: [] as { id: string; title: string; status: string; open: number; rounds: number; created: number }[] }));
   const out = [];
   for (const q of rows.results ?? []) {
@@ -288,6 +289,8 @@ export async function handleAdminExamState(request: Request, db: D1Database, adm
 export async function handleAdminExamGate(request: Request, db: D1Database, adminKey: string | undefined, now = Date.now()): Promise<Response> {
   const denied = await authorize(request, db, adminKey, now);
   if (denied) return denied;
+  // The exam schema owns exam_control and the unguarded column; make sure they exist before writing.
+  await ensureExamSchema(db);
   const body = await request.json().catch(() => null) as { quizId?: unknown; gate?: unknown; open?: unknown } | null;
   const quizId = typeof body?.quizId === 'string' && /^[0-9a-f-]{36}$/.test(body.quizId) ? body.quizId : '';
   const gate = body?.gate === 'enforce' || body?.gate === 'warn' || body?.gate === 'off' ? body.gate : null;

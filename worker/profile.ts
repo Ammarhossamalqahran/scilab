@@ -2,7 +2,7 @@ import type { D1Database } from './types';
 import { canWear, SERVER_FRAMES, OWNER_ONLY } from './frames';
 import { ensureSchema, ipHash } from './leaderboard';
 import { requireSession } from './session';
-import { nickBlocked } from './names';
+import { isOwner, nickBlocked, screenNick } from './names';
 
 // POST /api/profile {player, nick?, avatar?}: change the name and/or avatar of an existing player.
 // Same trust level as posting a score: whoever holds the player id (kept in the browser) can edit it.
@@ -40,6 +40,12 @@ export async function handleProfile(request: Request, db: D1Database, now = Date
   if (typeof body?.nick === 'string') {
     const clean = body.nick.trim().replace(/\s+/g, ' ');
     if (!NICK_RE.test(clean)) return json({ error: 'bad_nick' }, 400);
+    // The owner keeps his own name; everyone else is refused a name that pretends to be the administration,
+    // and nobody may store an obscene one. The stored name is never rewritten, only accepted or refused.
+    const verdict = screenNick(clean);
+    if (verdict && !(verdict.code === 'nick_impersonation' && (await isOwner(db, player)))) {
+      return json({ error: verdict.code, messageAr: verdict.messageAr }, 400);
+    }
     if (clean !== row.nick) {
       if (await nickBlocked(db, player, clean.toLowerCase())) return json({ error: 'nick_reserved' }, 409);
       const taken = await db.prepare('SELECT id FROM players WHERE nick_lc = ? AND id != ?').bind(clean.toLowerCase(), player).first();

@@ -22,3 +22,62 @@ export async function nickBlocked(db: D1Database, player: string, nickLc: string
   if (!(await isReservedNick(db, nickLc))) return false;
   return !(await isOwner(db, player));
 }
+
+// ---------------------------------------------------------------------------
+// Name screening. A display name is the one thing a student can put in front of everyone else, so the
+// server checks it before storing it: nothing that pretends to be the site's administration, and nothing
+// obscene. The stored name is never rewritten — the checks only decide whether to accept it.
+//
+// The comparison runs on a normalised copy, because the obvious spellings are not the ones that get used:
+// leet digits, Arabic letter variants, tatweel, zero-width characters, spaces and punctuation all collapse
+// to the same plain letters before anything is compared.
+
+const AR_DIACRITICS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+const ZERO_WIDTH = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g;
+const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '!': 'i', '|': 'l' };
+
+export function normaliseNick(raw: string): string {
+  let s = raw.normalize('NFKC').toLowerCase();
+  s = s.replace(AR_DIACRITICS, '').replace(ZERO_WIDTH, '').replace(/\u0640/g, ''); // harakat, zero-width, tatweel
+  s = s.replace(/[أإآٱ]/g, 'ا').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/ة/g, 'ه').replace(/[ک]/g, 'ك').replace(/[ی]/g, 'ي');
+  s = s.replace(/[013457@$!|]/g, (c) => LEET[c] ?? c);
+  s = s.replace(/[^\p{L}\p{N}]/gu, '');
+  s = s.replace(/(.)\1+/gu, '$1'); // aaddmmiinn -> admin
+  return s;
+}
+
+// Names that pretend to be the administration, in both languages and their common misspellings.
+const IMPERSONATION = ['admin', 'administrator', 'owner', 'ادمن', 'ادمين', 'مالك', 'اونر', 'الاداره'];
+
+// Data-driven so it can grow without touching the logic. Everything is written already normalised
+// (lowercase, Arabic variants unified, no tatweel or diacritics).
+const PROFANITY = [
+  // Arabic
+  'شرموط', 'شرموطه', 'عرص', 'قحبه', 'قحب', 'كسم', 'كسمك', 'طيز', 'خول', 'لبوه', 'متناك', 'منيك', 'نيك',
+  'زبر', 'زبي', 'احا', 'عاهر', 'عاهره', 'ديوث', 'خرا', 'خراء', 'وسخ',
+  // English
+  'fuck', 'fucking', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'whore', 'slut', 'nigger', 'nigga',
+  'asshole', 'bastard', 'rape', 'sex', 'porn', 'horny', 'nude', 'naked',
+];
+
+// Short entries are matched as the whole name only, so a real name that happens to contain three letters
+// in a row is not refused. Four letters or more are matched anywhere inside the name.
+function hits(normalised: string, word: string): boolean {
+  const w = normaliseNick(word);
+  if (!w) return false;
+  return w.length >= 4 ? normalised.includes(w) : normalised === w;
+}
+
+export type NickVerdict = { code: 'nick_impersonation' | 'nick_profanity'; messageAr: string } | null;
+
+export function screenNick(raw: string): NickVerdict {
+  const n = normaliseNick(raw);
+  if (!n) return null;
+  if (IMPERSONATION.some((word) => hits(n, word))) {
+    return { code: 'nick_impersonation', messageAr: 'الاسم ده محجوز للإدارة. اختار اسم تاني.' };
+  }
+  if (PROFANITY.some((word) => hits(n, word))) {
+    return { code: 'nick_profanity', messageAr: 'الاسم فيه كلمة مرفوضة. اختار اسم تاني.' };
+  }
+  return null;
+}

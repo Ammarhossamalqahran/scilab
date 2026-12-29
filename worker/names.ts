@@ -18,9 +18,21 @@ export async function isOwner(db: D1Database, player: string): Promise<boolean> 
   return row?.owner === 1;
 }
 
+// The site has two ranks above a student: the owner (players.owner, set only by his own sign-in) and a
+// doctor (an exam account with role 'doctor' whose email is the one this player signed in with). Staff may
+// take a name that pretends to be the administration; a student may not. The obscene-word list is not a
+// rank question and applies to everyone, the owner included.
+export async function isStaff(db: D1Database, player: string): Promise<boolean> {
+  const row = await db.prepare('SELECT owner, email FROM players WHERE id = ?').bind(player).first<{ owner: number | null; email: string | null }>();
+  if (row?.owner === 1) return true;
+  if (!row?.email) return false;
+  const doctor = await db.prepare("SELECT 1 AS x FROM exam_accounts WHERE role = 'doctor' AND lower(email) = ? LIMIT 1").bind(row.email.toLowerCase()).first<{ x: number }>().catch(() => null);
+  return !!doctor;
+}
+
 export async function nickBlocked(db: D1Database, player: string, nickLc: string): Promise<boolean> {
   if (!(await isReservedNick(db, nickLc))) return false;
-  return !(await isOwner(db, player));
+  return !(await isStaff(db, player));
 }
 
 // ---------------------------------------------------------------------------

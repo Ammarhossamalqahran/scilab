@@ -32,7 +32,7 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
     if (!blocked) return;
     const id = window.setInterval(() => {
       void fetchAppState().then((s) => { if (s) setState(s); });
-    }, 60_000);
+    }, 15_000);
     return () => window.clearInterval(id);
   }, [blocked]);
 

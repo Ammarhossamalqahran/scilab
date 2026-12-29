@@ -2,7 +2,7 @@ import type { Env } from './types';
 import { handleLeaderboard, purgeLeaderboard } from './leaderboard';
 import { handlePlan } from './plan';
 import { handleAppLink } from './sources';
-import { handleApp } from './app';
+import { handleApp, maintenanceGate } from './app';
 import { handleBeacon } from './beacon';
 import { handleMicrosoft } from './ms';
 import { handleAdminGoogle } from './adminAuth';
@@ -49,6 +49,9 @@ export default {
     if (url.pathname === '/api/daily-deck.json') return env.ASSETS.fetch(request);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (!env.DB) return new Response(JSON.stringify({ error: 'no_database' }), { status: 503, headers: { 'content-type': 'application/json' } });
+    // Maintenance mode, before any route sees the request. The exemptions live in one function in app.ts.
+    const gate = await maintenanceGate(request, env, url).catch(() => null);
+    if (gate) return gate;
     try {
       if (url.pathname === '/api/admin/google' || url.pathname === '/api/admin/logout' || url.pathname === '/api/admin/check') return await handleAdminGoogle(request, env.DB, url, env.GOOGLE_CLIENT_ID);
       if (url.pathname === '/api/contact' || url.pathname === '/api/admin/messages' || url.pathname === '/api/admin/message') {

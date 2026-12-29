@@ -47,6 +47,36 @@ async function maintenanceState(env: Env): Promise<{ enabled: boolean; messageAr
   }
 }
 
+// The switch, for every API route rather than only for the screen. One kv read serves a five-second window
+// per isolate, so the cost is one cheap read every few seconds instead of one per request, and turning the
+// switch on takes effect within seconds. Only while it is on is a session looked up at all.
+let gateCache: { at: number; enabled: boolean; messageAr: string } | null = null;
+
+async function maintenanceCached(env: Env, now: number): Promise<{ enabled: boolean; messageAr: string }> {
+  if (gateCache && now - gateCache.at < 5000) return gateCache;
+  const state = await maintenanceState(env);
+  gateCache = { at: now, ...state };
+  return state;
+}
+
+// Routes that must keep answering while the site is in maintenance: the state call the app asks for, the
+// switch itself and the whole panel, the sign-in routes that mint a session, and the app's own version and
+// code redemption. Everything else answers 503 with a body the app recognises, so a student's app shows the
+// maintenance screen instead of a generic failure. Staff are read from the session, never from the client.
+export async function maintenanceGate(request: Request, env: Env, url: URL, now = Date.now()): Promise<Response | null> {
+  const path = url.pathname;
+  if (path === '/api/app/state' || path === '/api/app/version' || path === '/api/app/code' || path === '/api/app/redeem') return null;
+  if (path.startsWith('/api/admin/') || path.startsWith('/api/google/') || path.startsWith('/api/ms/')) return null;
+  if (!env.DB) return null;
+  const state = await maintenanceCached(env, now);
+  if (!state.enabled) return null;
+  try {
+    const player = await sessionPlayer(request, env.DB);
+    if (player && (await staffRole(env.DB, player)) !== 'student') return null;
+  } catch { /* a failed lookup is not a reason to lock anybody out of an answer */ }
+  return json({ error: 'maintenance', messageAr: state.messageAr }, 503);
+}
+
 export async function handleApp(request: Request, env: Env, url: URL): Promise<Response> {
   // GET /api/app/state: public and unauthenticated, so the app can ask on launch and on resume. The session
   // is read only when it happens to be there, and only to answer one question the client must not be able

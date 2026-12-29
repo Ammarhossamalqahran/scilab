@@ -78,6 +78,8 @@ export default {
       if (url.pathname === '/api/progress') return await handleProgress(request, env.DB, url);
       if (url.pathname === '/api/plan') return await handlePlan(request, env, url, url.origin);
       if (url.pathname === '/api/app/code' || url.pathname === '/api/app/redeem') return await handleAppLink(request, env.DB, url);
+      // The app's own photo, reached with the session token instead of a cookie. Same handler as /api/photo/mine.
+      if (url.pathname === '/api/app/photo/mine') return await handlePhoto(request, env.DB, url);
       if (url.pathname === '/api/app/version') return await handleApp(request, env, url);
       // The Challenge game. New routes only, so no existing page or endpoint changes shape.
       if (url.pathname.startsWith('/api/challenge/')) return await handleChallenge(request, env, url);

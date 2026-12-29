@@ -2,6 +2,7 @@
 // session token it holds (from POST /api/app/redeem, or the x-session-token header on a sign-in response)
 // must open the same session-guarded routes. Runs the real handlers against a stub database.
 import { handlePhoto } from '../worker/photo.ts';
+import worker from '../worker/index.ts';
 import { handleProfile } from '../worker/profile.ts';
 
 const PLAYER = '11111111-1111-4111-8111-111111111111';
@@ -82,6 +83,18 @@ const check = (name, ok, detail) => { if (!ok) bad++; console.log(`${ok ? 'PASS'
   const res = await profile({}, { player: PLAYER, nick: 'Ammar3' });
   const body = await res.json();
   check('player id alone -> 401', res.status === 401 && body.error === 'no_session', `-> ${res.status} ${JSON.stringify(body)}`);
+}
+// 8. Through the worker's own router, not the handler directly: the path must be routed, and the token
+//    must open it there too. This is the case that would otherwise 404 in production while passing above.
+{
+  const env = { DB: stubDb(), ASSETS: { fetch: async () => new Response('asset') }, ADMIN_KEY: 'k' };
+  const url = 'https://example.com/api/app/photo/mine';
+  const res = await worker.fetch(new Request(url), env);
+  const body = await res.json();
+  check('router: no credential -> 401 (not 404)', res.status === 401 && body.error === 'no_session', `-> ${res.status} ${JSON.stringify(body)}`);
+  const res2 = await worker.fetch(new Request(url, { headers: { 'x-session-token': TOKEN } }), env);
+  const body2 = await res2.json();
+  check('router: token -> own photo', res2.status === 200 && body2.status === 'approved', `-> ${res2.status} ${JSON.stringify(body2).slice(0, 60)}`);
 }
 console.log(bad === 0 ? 'ALL PASS' : `${bad} FAILURES`);
 process.exit(bad === 0 ? 0 : 1);

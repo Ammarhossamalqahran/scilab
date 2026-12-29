@@ -3,7 +3,7 @@ import { ensurePhotoSchema } from './photo';
 import type { D1Database } from './types';
 import { notifyAdmin } from './adminPush';
 import { requireSession } from './session';
-import { nickBlocked } from './names';
+import { isOwner, nickBlocked, screenNick } from './names';
 
 // Rules the server enforces. The game itself runs in the browser, so these checks make cheating
 // harder, not impossible: a server-issued game ticket, minimum/maximum play time, a cap on answers per
@@ -156,6 +156,12 @@ export async function handleLeaderboard(request: Request, db: D1Database, url: U
     if ('response' in auth) return auth.response;
     const player = auth.player;
     if (!NICK_RE.test(nick)) return json({ error: 'bad_nick' }, 400);
+    // The same screen the rename endpoint applies: a score post also writes players.nick, so a reserved or
+    // obscene name must not get in through this door either. The owner keeps his own name.
+    const nickVerdict = screenNick(nick);
+    if (nickVerdict && !(nickVerdict.code === 'nick_impersonation' && (await isOwner(db, player)))) {
+      return json({ error: nickVerdict.code, messageAr: nickVerdict.messageAr }, 400);
+    }
     if (![score, correct, streak].every((n) => Number.isInteger(n) && n >= 0)) return json({ error: 'bad_numbers' }, 400);
     const game = await db.prepare('SELECT started, used, mode FROM games WHERE id = ?').bind(ticket).first<{ started: number; used: number; mode: string }>();
     if (!game || game.used) return json({ error: 'bad_ticket' }, 403);

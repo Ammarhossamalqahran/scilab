@@ -94,6 +94,8 @@ export default {
       // The app's own photo, reached with the session token instead of a cookie. Same handler as /api/photo/mine.
       if (url.pathname === '/api/app/photo/mine') return await handlePhoto(request, env.DB, url);
       if (url.pathname === '/api/app/version') return await handleApp(request, env, url);
+      if (url.pathname === '/api/app/state') return await handleApp(request, env, url);
+      if (url.pathname === '/api/admin/maintenance') return await handleApp(request, env, url);
       // The Challenge game. New routes only, so no existing page or endpoint changes shape.
       if (url.pathname.startsWith('/api/challenge/')) return await handleChallenge(request, env, url);
       if (url.pathname.startsWith('/api/inbox')) return await handleInbox(request, env.DB, url);

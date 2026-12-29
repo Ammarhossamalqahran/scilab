@@ -31,6 +31,10 @@ export function ensureUniSchema(db: D1Database): Promise<void> {
     // Domains are their own table: a university usually has several, and a domain belongs to one university.
     await db.prepare('CREATE TABLE IF NOT EXISTS university_domains (domain TEXT PRIMARY KEY, university_id TEXT NOT NULL, created INTEGER NOT NULL)').run();
     await db.prepare('CREATE INDEX IF NOT EXISTS university_domains_uni ON university_domains (university_id)').run();
+    // The list the university is paying for, by email, written before the account exists. A domain proves
+    // which university an email claims; this row proves the university wants that person.
+    await db.prepare('CREATE TABLE IF NOT EXISTS university_members (id TEXT PRIMARY KEY, university_id TEXT NOT NULL, email_lc TEXT NOT NULL, role TEXT NOT NULL, added_by TEXT, added_at INTEGER NOT NULL, player_id TEXT, attached_at INTEGER, UNIQUE (university_id, email_lc))').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS university_members_email ON university_members (email_lc)').run();
   })().catch((e) => { ready = null; throw e; });
   return ready;
 }
@@ -54,10 +58,13 @@ export async function entitled(db: D1Database, player: string, now = Date.now())
   return live(uni, now) ? { entitled: true, reason: 'university' } : { entitled: false, reason: 'expired_university' };
 }
 
-async function quotas(db: D1Database, uniId: string): Promise<{ doctors: number; students: number }> {
-  const rows = await db.prepare("SELECT uni_role, COUNT(*) AS n FROM players WHERE university_id = ? AND uni_role IN ('doctor','student') GROUP BY uni_role").bind(uniId).all<{ uni_role: string; n: number }>();
-  const pick = (r: string) => (rows.results ?? []).find((x) => x.uni_role === r)?.n ?? 0;
-  return { doctors: pick('doctor'), students: pick('student') };
+// The quota is the pre-registered list, not the signed-in accounts: an email the university entered holds
+// its slot until the university takes it out, whether or not that person has installed the app yet. The
+// dashboard shows both numbers so "used" is never mistaken for "active".
+async function quotas(db: D1Database, uniId: string): Promise<{ doctors: number; students: number; doctorsAttached: number; studentsAttached: number }> {
+  const rows = await db.prepare("SELECT role, COUNT(*) AS n, SUM(CASE WHEN attached_at IS NOT NULL THEN 1 ELSE 0 END) AS a FROM university_members WHERE university_id = ? GROUP BY role").bind(uniId).all<{ role: string; n: number; a: number | null }>();
+  const pick = (r: string, k: 'n' | 'a') => (rows.results ?? []).find((x) => x.role === r)?.[k] ?? 0;
+  return { doctors: pick('doctor', 'n'), students: pick('student', 'n'), doctorsAttached: pick('doctor', 'a'), studentsAttached: pick('student', 'a') };
 }
 
 // The caller's university, and whether the caller is its admin. A member whose university expired keeps the
@@ -121,8 +128,8 @@ export async function handleUni(request: Request, db: D1Database, url: URL, now 
     // a server call, and shows "حاطط 500 وفاضل 500" from used/remaining rather than computing it.
     return json({
       name: mine.uni.name,
-      doctorsLimit: mine.uni.doctors_limit, doctorsUsed: used.doctors, doctorsRemaining: Math.max(0, mine.uni.doctors_limit - used.doctors),
-      studentsLimit: mine.uni.students_limit, studentsUsed: used.students, studentsRemaining: Math.max(0, mine.uni.students_limit - used.students),
+      doctorsLimit: mine.uni.doctors_limit, doctorsUsed: used.doctors, doctorsRemaining: Math.max(0, mine.uni.doctors_limit - used.doctors), doctorsAttached: used.doctorsAttached,
+      studentsLimit: mine.uni.students_limit, studentsUsed: used.students, studentsRemaining: Math.max(0, mine.uni.students_limit - used.students), studentsAttached: used.studentsAttached,
       expires: mine.uni.expires, now, active: mine.uni.active === 1,
       logo: mine.uni.logo ? `/api/uni/logo/${mine.uni.id}` : null,
     });
@@ -154,8 +161,8 @@ export async function handleUni(request: Request, db: D1Database, url: URL, now 
     const mine = await callerUni(db, player, now);
     if ('error' in mine) return mine.error;
     if (!mine.isAdmin) return json({ error: 'not_uni_admin' }, 403);
-    const rows = await db.prepare('SELECT id, nick, email, uni_role, created FROM players WHERE university_id = ? ORDER BY created DESC LIMIT 5000').bind(mine.uni.id).all<{ id: string; nick: string; email: string | null; uni_role: string | null; created: number }>();
-    return json({ members: (rows.results ?? []).map((r) => ({ player: r.id, nick: r.nick, email: r.email, role: r.uni_role ?? 'student', created: r.created })) });
+    const rows = await db.prepare('SELECT m.id, m.email_lc, m.role, m.added_at, m.player_id, m.attached_at, p.nick AS nick FROM university_members m LEFT JOIN players p ON p.id = m.player_id WHERE m.university_id = ? ORDER BY m.added_at DESC LIMIT 5000').bind(mine.uni.id).all<{ id: string; email_lc: string; role: string; added_at: number; player_id: string | null; attached_at: number | null; nick: string | null }>();
+    return json({ members: (rows.results ?? []).map((r) => ({ email: r.email_lc, role: r.role, addedAt: r.added_at, player: r.player_id, nick: r.nick, attached: r.attached_at !== null, attachedAt: r.attached_at })) });
   }
 
   // GET /api/uni/lookup?nick=: find an account to attach. Only accounts that belong to no university, so a
@@ -170,40 +177,80 @@ export async function handleUni(request: Request, db: D1Database, url: URL, now 
     return json({ candidates: (rows.results ?? []).map((r) => ({ player: r.id, nick: r.nick })) });
   }
 
-  // POST /api/uni/member {player|nick, role, action}: add or detach. Detach takes the membership away and
-  // leaves the account alone; nothing here deletes a person.
+  // POST /api/uni/member {emails:[...]|email|nick, role, action}: pre-register the people the university is
+  // paying for, or take one out. The list is by email and exists before the account does; a nick is accepted
+  // for someone whose email is not on the university's domain.
   if (path === '/api/uni/member' && request.method === 'POST') {
     const mine = await callerUni(db, player, now);
     if ('error' in mine) return mine.error;
     if (!mine.isAdmin) return json({ error: 'not_uni_admin' }, 403);
-    const body = await request.json().catch(() => null) as { player?: unknown; nick?: unknown; role?: unknown; action?: unknown } | null;
+    const body = await request.json().catch(() => null) as { email?: unknown; emails?: unknown; nick?: unknown; role?: unknown; action?: unknown } | null;
     const role = body?.role === 'doctor' ? 'doctor' : body?.role === 'student' ? 'student' : null;
     const action = body?.action === 'detach' ? 'detach' : body?.action === 'add' || body?.action === undefined ? 'add' : null;
     if (!role || !action) return json({ error: 'bad_request' }, 400);
-    const byId = typeof body?.player === 'string' && /^[0-9a-f-]{36}$/.test(body.player) ? body.player : '';
-    const byNick = typeof body?.nick === 'string' ? body.nick.trim().toLowerCase() : '';
-    const target = byId
-      ? await db.prepare('SELECT id, nick, university_id FROM players WHERE id = ?').bind(byId).first<{ id: string; nick: string; university_id: string | null }>()
-      : byNick ? await db.prepare('SELECT id, nick, university_id FROM players WHERE nick_lc = ?').bind(byNick).first<{ id: string; nick: string; university_id: string | null }>() : null;
-    if (!target) return json({ error: 'no_such_player' }, 404);
+    const clean = (v: unknown) => typeof v === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim().toLowerCase()) ? v.trim().toLowerCase() : '';
+    const list = Array.isArray(body?.emails) ? (body!.emails as unknown[]).map(clean).filter(Boolean).slice(0, 2000) : [];
+    const single = clean(body?.email);
+    const emails = single ? [single] : list;
+    const nick = typeof body?.nick === 'string' ? body.nick.trim().toLowerCase() : '';
 
     if (action === 'detach') {
-      // Only this university's own people, and never its admin through this route.
-      if (target.university_id !== mine.uni.id) return json({ error: 'not_yours' }, 403);
-      if (target.id === mine.uni.admin_player) return json({ error: 'is_admin' }, 409);
-      await db.prepare('UPDATE players SET university_id = NULL, uni_role = NULL WHERE id = ? AND university_id = ?').bind(target.id, mine.uni.id).run();
-      return json({ ok: true, action: 'detach', player: target.id, nick: target.nick });
+      const target = emails[0] ?? '';
+      if (!target) return json({ error: 'bad_request' }, 400);
+      // Only this university's own list, and never its admin.
+      const row = await db.prepare('SELECT player_id FROM university_members WHERE university_id = ? AND email_lc = ?').bind(mine.uni.id, target).first<{ player_id: string | null }>();
+      if (!row) return json({ error: 'not_yours' }, 404);
+      if (row.player_id && row.player_id === mine.uni.admin_player) return json({ error: 'is_admin' }, 409);
+      await db.prepare('DELETE FROM university_members WHERE university_id = ? AND email_lc = ?').bind(mine.uni.id, target).run();
+      if (row.player_id) await db.prepare('UPDATE players SET university_id = NULL, uni_role = NULL WHERE id = ? AND university_id = ?').bind(row.player_id, mine.uni.id).run();
+      return json({ ok: true, action: 'detach', email: target });
     }
 
-    if (target.university_id && target.university_id !== mine.uni.id) return json({ error: 'in_another_university' }, 409);
+    // A nick add is for a person whose email is not on the university's domain: find the account and use its
+    // email if it has one, otherwise key the row on the player id so the quota still counts a person.
+    if (!emails.length && nick) {
+      const p = await db.prepare('SELECT id, email FROM players WHERE nick_lc = ?').bind(nick).first<{ id: string; email: string | null }>();
+      if (!p) return json({ error: 'no_such_player' }, 404);
+      emails.push(p.email ? p.email.toLowerCase() : `id:${p.id}`);
+    }
+    if (!emails.length) return json({ error: 'bad_request' }, 400);
+
     const used = await quotas(db, mine.uni.id);
     const limit = role === 'doctor' ? mine.uni.doctors_limit : mine.uni.students_limit;
-    const taken = role === 'doctor' ? used.doctors : used.students;
-    const already = await db.prepare('SELECT uni_role FROM players WHERE id = ?').bind(target.id).first<{ uni_role: string | null }>();
-    const counts = already?.uni_role !== role; // re-adding the same person at the same rank costs nothing
-    if (counts && taken >= limit) return json({ error: 'limit_reached', quota: role === 'doctor' ? 'doctors' : 'students', limit, used: taken }, 409);
-    await db.prepare('UPDATE players SET university_id = ?, uni_role = ? WHERE id = ?').bind(mine.uni.id, role, target.id).run();
-    return json({ ok: true, action: 'add', player: target.id, nick: target.nick, role, used: counts ? taken + 1 : taken, limit });
+    let taken = role === 'doctor' ? used.doctors : used.students;
+    let added = 0, already = 0, refused = 0;
+    for (const email of emails) {
+      const exists = await db.prepare('SELECT id FROM university_members WHERE university_id = ? AND email_lc = ?').bind(mine.uni.id, email).first();
+      if (exists) { already += 1; continue; }
+      if (taken >= limit) { refused += 1; continue; }
+      // An account for this email may already exist: attach it the moment the row is written.
+      const acct = email.startsWith('id:') ? await db.prepare('SELECT id FROM players WHERE id = ?').bind(email.slice(3)).first<{ id: string }>() : await db.prepare('SELECT id FROM players WHERE lower(email) = ?').bind(email).first<{ id: string }>();
+      const free = acct ? await db.prepare('SELECT university_id FROM players WHERE id = ?').bind(acct.id).first<{ university_id: string | null }>() : null;
+      const attachable = !!acct && !free?.university_id;
+      await db.prepare('INSERT INTO university_members (id, university_id, email_lc, role, added_by, added_at, player_id, attached_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(crypto.randomUUID(), mine.uni.id, email, role, player, now, attachable ? acct!.id : null, attachable ? now : null).run();
+      if (attachable) await db.prepare('UPDATE players SET university_id = ?, uni_role = ? WHERE id = ?').bind(mine.uni.id, role, acct!.id).run();
+      taken += 1; added += 1;
+    }
+    if (!added && refused) return json({ error: 'limit_reached', quota: role === 'doctor' ? 'doctors' : 'students', limit, used: taken }, 409);
+    return json({ ok: true, action: 'add', role, added, alreadyInList: already, refusedForQuota: refused, used: taken, limit });
+  }
+
+  // GET /api/uni/me: what a signed-in person can show about their university, including why they are not in
+  // one yet. `invited:false` with a claimed domain means "your university has a list, you are not on it".
+  if (path === '/api/uni/me' && request.method === 'GET') {
+    const row = await db.prepare('SELECT university_id, uni_role, email FROM players WHERE id = ?').bind(player).first<{ university_id: string | null; uni_role: string | null; email: string | null }>();
+    if (row?.university_id) {
+      const uni = await db.prepare('SELECT name, logo, active, expires FROM universities WHERE id = ?').bind(row.university_id).first<{ name: string; logo: string | null; active: number; expires: number }>();
+      if (uni) return json({ university: { name: uni.name, logo: uni.logo ? `/api/uni/logo/${row.university_id}` : null, role: row.uni_role ?? 'student', active: uni.active === 1 && uni.expires > now } });
+    }
+    const email = row?.email ?? '';
+    const domain = email.includes('@') ? email.split('@').pop()!.toLowerCase() : '';
+    if (domain) {
+      const claim = await db.prepare('SELECT u.name AS name FROM university_domains d JOIN universities u ON u.id = d.university_id WHERE d.domain = ?').bind(domain).first<{ name: string }>().catch(() => null);
+      if (claim) return json({ university: null, invited: false, claimedBy: claim.name });
+    }
+    return json({ university: null, invited: null });
   }
 
   return json({ error: 'not_found' }, 404);
@@ -272,19 +319,25 @@ export async function handleAdminUniversities(request: Request, db: D1Database, 
   return json({ error: 'not_found' }, 404);
 }
 
-// A sign-in that carries a university-domain email joins that university without anyone typing a name. It
-// never moves an account that already belongs somewhere, and never makes anyone an admin.
-export async function attachByDomain(db: D1Database, player: string, email: string | null, now = Date.now()): Promise<string | null> {
-  if (!email || !email.includes('@')) return null;
-  const domain = email.trim().toLowerCase().split('@').pop() || '';
-  if (!domain) return null;
+// A sign-in joins a university only when both facts line up: the domain says which university the email
+// claims, and the university's own list says it wants that person. A domain alone is not a right to enter.
+export async function attachByInvite(db: D1Database, player: string, email: string | null, now = Date.now()): Promise<'attached' | 'not_invited' | 'none'> {
+  if (!email || !email.includes('@')) return 'none';
+  const emailLc = email.trim().toLowerCase();
+  const domain = emailLc.split('@').pop() || '';
+  if (!domain) return 'none';
   await ensureUniSchema(db);
-  const hit = await db.prepare('SELECT d.university_id AS id, u.active AS active, u.expires AS expires FROM university_domains d JOIN universities u ON u.id = d.university_id WHERE d.domain = ?').bind(domain).first<{ id: string; active: number; expires: number }>().catch(() => null);
-  if (!hit || hit.active !== 1 || hit.expires <= now) return null;
+  const claim = await db.prepare('SELECT d.university_id AS id, u.active AS active, u.expires AS expires FROM university_domains d JOIN universities u ON u.id = d.university_id WHERE d.domain = ?').bind(domain).first<{ id: string; active: number; expires: number }>().catch(() => null);
+  if (!claim || claim.active !== 1 || claim.expires <= now) return 'none';
   const me = await db.prepare('SELECT university_id FROM players WHERE id = ?').bind(player).first<{ university_id: string | null }>();
-  if (!me || me.university_id) return null;
-  await db.prepare("UPDATE players SET university_id = ?, uni_role = 'student' WHERE id = ?").bind(hit.id, player).run();
-  return hit.id;
+  if (!me) return 'none';
+  if (me.university_id) return me.university_id === claim.id ? 'attached' : 'none';
+  const row = await db.prepare('SELECT id, role, player_id FROM university_members WHERE university_id = ? AND email_lc = ?').bind(claim.id, emailLc).first<{ id: string; role: string; player_id: string | null }>();
+  if (!row) return 'not_invited';
+  if (row.player_id && row.player_id !== player) return 'none';
+  await db.prepare('UPDATE university_members SET player_id = ?, attached_at = ? WHERE id = ?').bind(player, now, row.id).run();
+  await db.prepare('UPDATE players SET university_id = ?, uni_role = ? WHERE id = ?').bind(claim.id, row.role, player).run();
+  return 'attached';
 }
 
 // The daily sweep: universities inside the warning window that have not been warned about this term.

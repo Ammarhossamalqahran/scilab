@@ -1,4 +1,5 @@
 import type { Env } from './types';
+import { authorize, staffIdentity } from './admin';
 
 // The Android app, served from one stable URL forever. The file at /app/mijharak.apk is replaced on every
 // release, and everything the page and the app read about it comes from one generated record,
@@ -28,7 +29,43 @@ async function release(env: Env, origin: string): Promise<Release | null> {
   try { return JSON.parse(await res.text()) as Release; } catch { return null; }
 }
 
+export const DEFAULT_MAINTENANCE_AR = 'التطبيق في وقت صيانة قصير. جرّب تاني بعد شوية.';
+
+// Maintenance mode. One row in kv, read by the app on launch and on resume without a session, and flipped
+// from the panel. Staff pass through, so the switch can never lock out the account that turns it off.
+async function maintenanceState(env: Env): Promise<{ enabled: boolean; messageAr: string }> {
+  try {
+    const row = await env.DB!.prepare("SELECT v FROM kv WHERE k = 'maintenance'").bind().first<{ v: string }>();
+    if (!row?.v) return { enabled: false, messageAr: DEFAULT_MAINTENANCE_AR };
+    const parsed = JSON.parse(row.v) as { enabled?: boolean; messageAr?: string };
+    return { enabled: parsed.enabled === true, messageAr: parsed.messageAr || DEFAULT_MAINTENANCE_AR };
+  } catch {
+    // A failed read is not an outage: the app must never turn a network blip into a maintenance screen.
+    return { enabled: false, messageAr: DEFAULT_MAINTENANCE_AR };
+  }
+}
+
 export async function handleApp(request: Request, env: Env, url: URL): Promise<Response> {
+  // GET /api/app/state: public, no session, so the app can ask on launch and on resume.
+  if (url.pathname === '/api/app/state' && request.method === 'GET') {
+    if (!env.DB) return json({ maintenance: { enabled: false, messageAr: DEFAULT_MAINTENANCE_AR } });
+    return json({ maintenance: await maintenanceState(env) }, 200, 'no-store');
+  }
+
+  // POST /api/admin/maintenance {enabled, messageAr?}: the switch itself, same gate as the panel.
+  if (url.pathname === '/api/admin/maintenance' && request.method === 'POST') {
+    if (!env.DB) return json({ error: 'no_database' }, 503);
+    const denied = await authorize(request, env.DB, env.ADMIN_KEY, Date.now());
+    if (denied) return denied;
+    const body = await request.json().catch(() => null) as { enabled?: unknown; messageAr?: unknown } | null;
+    if (typeof body?.enabled !== 'boolean') return json({ error: 'bad_request' }, 400);
+    const messageAr = typeof body?.messageAr === 'string' && body.messageAr.trim() ? body.messageAr.trim().slice(0, 300) : DEFAULT_MAINTENANCE_AR;
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)').run();
+    await env.DB.prepare("INSERT INTO kv (k, v) VALUES ('maintenance', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")
+      .bind(JSON.stringify({ enabled: body.enabled, messageAr, at: Date.now(), by: await staffIdentity(request, env.DB, Date.now()) })).run();
+    return json({ ok: true, maintenance: { enabled: body.enabled, messageAr } });
+  }
+
   // GET /api/app/version: what the app checks on open, and what the download page prints.
   if (url.pathname === '/api/app/version') {
     const v = await release(env, url.origin);

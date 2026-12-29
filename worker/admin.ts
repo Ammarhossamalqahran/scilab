@@ -6,6 +6,8 @@ import { pushOne } from './push';
 import { listPhotos, decidePhoto } from './photo';
 import { listOpinions, decideOpinion } from './opinions';
 import { validSession, SESSION_PREFIX } from './adminAuth';
+import { sessionPlayer } from './session';
+import { staffRole } from './names';
 import { addAdminDevice, removeAdminDevice } from './adminPush';
 import { listExamAccounts, setExamRole } from './exam';
 
@@ -23,6 +25,16 @@ async function same(a: string, b: string): Promise<boolean> {
 }
 
 export async function authorize(request: Request, db: D1Database, adminKey: string | undefined, now: number): Promise<Response | null> {
+  // The app holds a session token rather than the admin key: a staff account (owner or doctor) is enough
+  // here, so a lost phone is cut off by demoting the rank instead of rotating the one key everything uses.
+  // A student session, or a token that resolves to nobody, is refused without counting as a failed key try.
+  const token = (request.headers.get('x-session-token') ?? '').trim();
+  if (/^[0-9a-f]{64}$/.test(token)) {
+    await ensureSchema(db);
+    const player = await sessionPlayer(request, db, now);
+    if (player && (await staffRole(db, player)) !== 'student') return null;
+    return json({ error: 'forbidden' }, 403);
+  }
   const given = request.headers.get('x-admin-key') ?? '';
   const isSession = given.startsWith(SESSION_PREFIX);
   if (!isSession && (!adminKey || adminKey.length < 8)) return json({ error: 'admin_not_configured' }, 503);

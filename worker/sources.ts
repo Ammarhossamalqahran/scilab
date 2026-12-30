@@ -29,6 +29,20 @@ export function ensureSourceSchema(db: D1Database): Promise<void> {
   return ready;
 }
 
+// A request that carries the app's marker is attributed to the app in the visit table, once per Cairo day per
+// player: the column counts sign-ins by door, and without this an account that stays signed in inside the app
+// never appears there at all.
+export async function noteAppVisit(db: D1Database, player: string, now = Date.now()): Promise<void> {
+  try {
+    await ensureSourceSchema(db);
+    const day = new Date(now + 2 * 3600_000).toISOString().slice(0, 10);
+    const seen = await db.prepare("SELECT 1 AS x FROM sign_ins WHERE player = ? AND source = 'android' AND date(at / 1000, 'unixepoch', '+2 hours') = ? LIMIT 1").bind(player, day).first<{ x: number }>();
+    if (seen) return;
+    await db.prepare('UPDATE players SET source = ?, source_inferred = 0 WHERE id = ?').bind('android', player).run().catch(() => undefined);
+    await db.prepare('INSERT INTO sign_ins (player, source, at, inferred) VALUES (?, ?, ?, 0)').bind(player, 'android', now).run().catch(() => undefined);
+  } catch { /* counting must never break a request */ }
+}
+
 export async function recordSignIn(db: D1Database, player: string, source: Source, now: number, inferred = 0): Promise<void> {
   await db.prepare('UPDATE players SET source = ?, source_inferred = ? WHERE id = ?').bind(source, inferred, player).run().catch(() => undefined);
   await db.prepare('INSERT INTO sign_ins (player, source, at, inferred) VALUES (?, ?, ?, ?)').bind(player, source, now, inferred).run().catch(() => undefined);

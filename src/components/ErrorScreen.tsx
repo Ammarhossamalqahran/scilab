@@ -2,15 +2,16 @@ import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from '
 import { Link } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesContext';
 import { onFailure, type Failure } from '../lib/failure';
+import { startGoogle } from '../lib/google';
 
 // One screen for every way the app can fail: a crash, a wrong link, a lost connection, a browser
 // without WebGL, or an API answer that came back with a real HTTP status. Each cause keeps its own
 // one-line explanation; the buttons are the same everywhere.
-type Kind = 'notFound' | 'schemaMissing' | 'crash' | 'offline' | 'webgl' | 'http';
+type Kind = 'notFound' | 'schemaMissing' | 'crash' | 'offline' | 'webgl' | 'http' | 'signin';
 
 type Copy = { code: string; ar: { title: string; text: string }; en: { title: string; text: string } };
 
-const copy: Record<Exclude<Kind, 'http'>, Copy> = {
+const copy: Record<Exclude<Kind, 'http' | 'signin'>, Copy> = {
   notFound: {
     code: '404',
     ar: { title: 'الصفحة مش موجودة', text: 'الصفحة دي مش موجودة أو اللينك غلط. ارجع للمعمل واختار قسم.' },
@@ -66,7 +67,7 @@ function httpCopy(status: number): Copy {
 
 export function ErrorScreen({ kind, status }: { kind: Kind; status?: number }) {
   const { locale } = usePreferences();
-  const c: Copy = kind === 'http' ? httpCopy(status ?? 500) : copy[kind];
+  const c: Copy = kind === 'http' ? httpCopy(status ?? 500) : copy[kind === 'signin' ? 'offline' : kind];
   const text = c[locale];
   useEffect(() => { document.title = `${c.code} | مجهرك`; }, [c.code]);
   return (
@@ -95,6 +96,26 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 // Losing the connection on its own does not replace the app: the site keeps an offline pack so the
 // student can carry on reading what is saved, and the header badge says the connection is gone
 // (components/OfflineBadge.tsx). Only a request that could not be served shows the offline screen.
+// The site now asks everyone to sign in, so this is the first screen most visitors see rather than a failure.
+// Same visual language as the error screens, with the two doors the site actually has.
+function SignInScreen() {
+  const { locale } = usePreferences();
+  const ar = locale === 'ar';
+  return (
+    <div className="error-screen">
+      <div className="eyebrow">{ar ? 'الدخول' : 'SIGN IN'}</div>
+      <h1 className="error-title">{ar ? 'ادخل الأول عشان تكمّل' : 'Sign in to continue'}</h1>
+      <p className="error-text">{ar
+        ? 'المعمل بقى بيسأل عن حساب عشان يحفظ نتايجك وتقدمك. ادخل بجوجل أو بحساب الجامعة، وكل حاجة هتفضل زي ما هي.'
+        : 'The lab now asks for an account so your scores and progress are kept. Sign in with Google or your university account; everything else stays the same.'}</p>
+      <div className="error-actions">
+        <button type="button" className="button button-primary" onClick={() => void startGoogle('signin')}>{ar ? 'دخول بجوجل' : 'Sign in with Google'}</button>
+        <Link className="button" to="/auth/ms">{ar ? 'حساب الجامعة (مايكروسوفت)' : 'University account (Microsoft)'}</Link>
+      </div>
+    </div>
+  );
+}
+
 export function FailureGate({ children }: { children: ReactNode }) {
   const [failure, setFailure] = useState<Failure | null>(null);
   useEffect(() => {
@@ -104,5 +125,6 @@ export function FailureGate({ children }: { children: ReactNode }) {
     return () => { off(); window.removeEventListener('online', online); };
   }, []);
   if (!failure) return <>{children}</>;
+  if (failure.kind === 'signin') return <SignInScreen />;
   return <ErrorScreen kind={failure.kind} status={failure.kind === 'http' ? failure.status : undefined} />;
 }

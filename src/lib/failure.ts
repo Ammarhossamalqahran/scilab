@@ -1,7 +1,7 @@
 // One place failures are reported from, so every page failure lands on the same screen
 // (see components/ErrorScreen.tsx). A response carries its real status; a request that never
 // reached the server is the offline case and never gets a made-up code.
-export type Failure = { kind: 'http'; status: number } | { kind: 'offline' };
+export type Failure = { kind: 'http'; status: number } | { kind: 'offline' } | { kind: 'signin' };
 
 const EVENT = 'scilab-failure';
 
@@ -27,6 +27,15 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
   } catch (error) {
     reportFailure({ kind: 'offline' });
     throw error;
+  }
+  if (res.status === 401) {
+    // Registration is mandatory now, so a signed-out visitor is the normal first state, not an error. It gets a
+    // sign-in screen; every other status keeps the error screen it had.
+    let why = '';
+    try { why = ((await res.clone().json()) as { error?: string }).error ?? ''; } catch { /* not json */ }
+    if (why === 'no_session') reportFailure({ kind: 'signin' });
+    else reportFailure({ kind: 'http', status: 401 });
+    return res;
   }
   if (res.status >= 400) reportFailure({ kind: 'http', status: res.status });
   return res;

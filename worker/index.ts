@@ -3,6 +3,8 @@ import { handleLeaderboard, purgeLeaderboard } from './leaderboard';
 import { handlePlan } from './plan';
 import { handleAppLink } from './sources';
 import { handleApp, maintenanceGate } from './app';
+import { sessionPlayer } from './session';
+import { noteAppVisit } from './sources';
 import { handleAchievements } from './achievements';
 import { handleBeacon } from './beacon';
 import { handleMicrosoft } from './ms';
@@ -53,6 +55,25 @@ export default {
     // Maintenance mode, before any route sees the request. The exemptions live in one function in app.ts.
     const gate = await maintenanceGate(request, env, url).catch(() => null);
     if (gate) return gate;
+    // Registration is mandatory: every content route needs a session. The open list is short and deliberate -
+    // the doors that let a person sign in, the app's own state and version and code handshake, the panel, the
+    // push endpoints a service worker calls without cookies, and the public images (a profile photo and a
+    // university logo are drawn on pages and in the app before anybody signs in).
+    const mandatorySignIn = !(
+      url.pathname.startsWith('/api/google/') || url.pathname.startsWith('/api/ms/') ||
+      url.pathname === '/api/app/state' || url.pathname === '/api/app/version' ||
+      url.pathname === '/api/app/code' || url.pathname === '/api/app/redeem' ||
+      url.pathname.startsWith('/api/admin/') ||
+      url.pathname === '/api/push/vapid-key' || url.pathname.startsWith('/api/push/kind') ||
+      url.pathname.startsWith('/api/photo/') || url.pathname === '/api/photo' ||
+      url.pathname.startsWith('/api/uni/logo/')
+    );
+    if (mandatorySignIn) {
+      const who = await sessionPlayer(request, env.DB).catch(() => null);
+      if (!who) return new Response(JSON.stringify({ error: 'no_session' }), { status: 401, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+      // The app says so on every request; the visit table then counts it as the app, once a day.
+      if ((request.headers.get('x-client') ?? '').trim().toLowerCase() === 'android') await noteAppVisit(env.DB, who, Date.now()).catch(() => undefined);
+    }
     try {
       if (url.pathname === '/api/admin/google' || url.pathname === '/api/admin/logout' || url.pathname === '/api/admin/check') return await handleAdminGoogle(request, env.DB, url, env.GOOGLE_CLIENT_ID);
       if (url.pathname === '/api/contact' || url.pathname === '/api/admin/messages' || url.pathname === '/api/admin/message') {

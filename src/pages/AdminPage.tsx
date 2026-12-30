@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
 import { startGoogle } from '../lib/google';
-import { getAdminSession, clearAdminSession, alertState, enableAdminAlerts, disableAdminAlerts, type AlertState } from '../lib/adminSession';
+import { getAdminSession, clearAdminSession, alertState, enableAdminAlerts, disableAdminAlerts, AlertFailure, type AlertState } from '../lib/adminSession';
 import { MaintenanceCard } from '../components/MaintenanceCard';
 
 type Row = { nick: string; score: number; correct?: number; games?: number; last_at?: number; month?: string; at?: number };
@@ -62,7 +62,12 @@ export function AdminPage() {
   async function toggleAlerts() {
     setAlertErr('');
     try { setAlerts(alerts === 'on' ? await disableAdminAlerts(key) : await enableAdminAlerts(key)); }
-    catch { setAlertErr(ar ? 'ماتفعّلش. جرب تاني.' : 'Could not turn on. Try again.'); }
+    catch (e) {
+      // The step and the browser's own words, small and Latin, so the next report says what broke instead of
+      // "it did not work": permission, worker, vapid key, subscribe, or the server's answer.
+      const detail = e instanceof AlertFailure ? e.message : String((e as Error)?.message ?? e).slice(0, 120);
+      setAlertErr(`${ar ? 'ماتفعّلش.' : 'Could not turn on.'} (${detail})`);
+    }
   }
   const [to, setTo] = useState<string | null>(null);
   const [text, setText] = useState('');

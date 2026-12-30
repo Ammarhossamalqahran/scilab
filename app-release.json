@@ -1,8 +1,8 @@
 {
-  "versionCode": 27,
-  "versionName": "1.1.22",
+  "versionCode": 29,
+  "versionName": "1.1.24",
   "minAndroid": 24,
-  "publishedAt": "2026-12-30T11:30:02+02:00",
-  "notesAr": "الصيانة بقت تظهر صح، وأزرار حسابك اتظبطت.",
+  "publishedAt": "2026-12-30T15:39:48+02:00",
+  "notesAr": "الصيانة بقت في اللوحة، والتطبيق بيسأل بحسابك فمش بيتقفل عليك، ولازم تسجل دخول الأول.",
   "file": "public/app/mijharak.apk"
 }

@@ -316,6 +316,37 @@ export async function handleAdminUniversities(request: Request, db: D1Database, 
     return json({ ok: true, university: { id: newId, name, code, doctorsLimit: doctors, studentsLimit: students, expires, contactEmail: contact, domains, createdBy: by } });
   }
 
+  // POST /api/admin/university/code {id}: a fresh code for a university that already exists. The code lives on
+  // the university row and nowhere else, so writing a new one kills the old one in the same instant, and it
+  // changes nothing about the accounts: being attached is a fact about the account, not about the code. No
+  // date is attached to a code either: what stops new redemptions is the subscription lapsing, which is read
+  // from the university on every redeem.
+  if (url.pathname === '/api/admin/university/code' && request.method === 'POST') {
+    // Issuing or replacing a code is the owner's alone: a university admin adds and removes its own people and
+    // stops there, and a doctor is not the owner either. Enforced here, not by hiding a button, so a session
+    // that was not meant to do this cannot do it however it asks. The admin key is the owner's own secret and
+    // keeps working, exactly as it does for the rest of the panel.
+    const sessionish = !!request.headers.get('x-session-token') || (request.headers.get('x-admin-key') ?? '').startsWith('gs.');
+    if (sessionish) {
+      const who = await sessionPlayer(request, db, now).catch(() => null);
+      const rank = who ? await staffRole(db, who).catch(() => 'student' as const) : 'student';
+      if (rank !== 'owner') return json({ error: 'owner_only' }, 403);
+    }
+    const body = await request.json().catch(() => null) as { id?: unknown } | null;
+    const id = typeof body?.id === 'string' && /^[0-9a-f-]{36}$/.test(body.id) ? body.id : null;
+    if (!id) return json({ error: 'bad_request' }, 400);
+    const uni = await db.prepare('SELECT id FROM universities WHERE id = ?').bind(id).first<{ id: string }>();
+    if (!uni) return json({ error: 'no_university' }, 404);
+    let code = newCode();
+    for (let i = 0; i < 5; i++) {
+      const taken = await db.prepare('SELECT id FROM universities WHERE code = ?').bind(code).first();
+      if (!taken) break;
+      code = newCode();
+    }
+    await db.prepare('UPDATE universities SET code = ?, updated = ? WHERE id = ?').bind(code, now, id).run();
+    return json({ ok: true, id, code });
+  }
+
   return json({ error: 'not_found' }, 404);
 }
 

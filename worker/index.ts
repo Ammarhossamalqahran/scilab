@@ -86,7 +86,7 @@ export default {
       if (url.pathname === '/api/thread/mine') return await handleThreads(request, env.DB, url);
       // The university plan: a scoped panel for one university, and the owner's side of it.
       if (url.pathname.startsWith('/api/uni/')) return await handleUni(request, env.DB, url);
-      if (url.pathname === '/api/admin/universities' || url.pathname === '/api/admin/university') return await handleAdminUniversities(request, env.DB, url, env.ADMIN_KEY);
+      if (url.pathname === '/api/admin/universities' || url.pathname === '/api/admin/university' || url.pathname === '/api/admin/university/code') return await handleAdminUniversities(request, env.DB, url, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/threads' || url.pathname.startsWith('/api/admin/thread/')) return await handleAdminThreads(request, env.DB, url, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/audit') return await handleAdminAudit(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/exam-state') return await handleAdminExamState(request, env.DB, env.ADMIN_KEY);

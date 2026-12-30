@@ -51,9 +51,12 @@ async function maintenanceState(env: Env): Promise<{ enabled: boolean; messageAr
 // per isolate, so the cost is one cheap read every few seconds instead of one per request, and turning the
 // switch on takes effect within seconds. Only while it is on is a session looked up at all.
 let gateCache: { at: number; enabled: boolean; messageAr: string } | null = null;
+// Its own short life, deliberately separate from the content caches (a specimen list keeps 60 seconds at the
+// edge, a specimen a week): the switch must reach a phone in seconds, and nothing else here shares its clock.
+const MAINTENANCE_TTL_MS = 5000;
 
 async function maintenanceCached(env: Env, now: number): Promise<{ enabled: boolean; messageAr: string }> {
-  if (gateCache && now - gateCache.at < 5000) return gateCache;
+  if (gateCache && now - gateCache.at < MAINTENANCE_TTL_MS) return gateCache;
   const state = await maintenanceState(env);
   gateCache = { at: now, ...state };
   return state;
@@ -74,7 +77,10 @@ export async function maintenanceGate(request: Request, env: Env, url: URL, now 
     const player = await sessionPlayer(request, env.DB);
     if (player && (await staffRole(env.DB, player)) !== 'student') return null;
   } catch { /* a failed lookup is not a reason to lock anybody out of an answer */ }
-  return json({ error: 'maintenance', messageAr: state.messageAr }, 503);
+  const blocked = json({ error: 'maintenance', messageAr: state.messageAr }, 503);
+  // No cache anywhere may keep a maintenance answer: not the browser, not an intermediary.
+  blocked.headers.set('cdn-cache-control', 'no-store');
+  return blocked;
 }
 
 export async function handleApp(request: Request, env: Env, url: URL): Promise<Response> {
@@ -95,7 +101,7 @@ export async function handleApp(request: Request, env: Env, url: URL): Promise<R
         }
       } catch { exempt = false; }
     }
-    return json({ maintenance, exempt }, 200, 'no-store');
+    return json({ maintenance, exempt }, 200, 'no-store, max-age=0');
   }
 
   // POST /api/admin/maintenance {enabled, messageAr?}: the switch itself, same gate as the panel.

@@ -16,11 +16,16 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
     };
     check();
     const onVisible = () => { if (document.visibilityState === 'visible') check(); };
+    // A phone that is already open is the case that matters: waiting for a resume can be minutes. While the
+    // page is visible it asks every ten seconds, which with the server's five-second cache is a switch that
+    // lands in about a quarter of a minute at worst and usually under ten seconds.
+    const tick = window.setInterval(() => { if (document.visibilityState === 'visible') check(); }, 10_000);
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', check);
     window.addEventListener('pageshow', check);
     return () => {
       alive = false;
+      window.clearInterval(tick);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', check);
       window.removeEventListener('pageshow', check);
@@ -32,7 +37,7 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
     if (!blocked) return;
     const id = window.setInterval(() => {
       void fetchAppState().then((s) => { if (s) setState(s); });
-    }, 15_000);
+    }, 10_000);
     return () => window.clearInterval(id);
   }, [blocked]);
 

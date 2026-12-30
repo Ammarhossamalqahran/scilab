@@ -3,6 +3,7 @@ import { startSession, withCookie, sessionPlayer } from './session';
 import { hashCode } from './hash';
 import { ownerSessionFor } from './adminAuth';
 import { staffRole } from './names';
+import { attachByInvite } from './uni';
 import { recordSignIn } from './sources';
 
 // Microsoft sign-in for the university accounts. The browser sends the visitor to Microsoft with a PKCE
@@ -103,6 +104,8 @@ async function signInWithClaims(db: D1Database, claims: MsClaims, now: number): 
   const admin = await ownerSessionFor(db, claims.oid, now).catch(() => null);
   if (row) {
     const role = await staffRole(db, row.id);
+    // A university-domain email is attached here, where the account is written, exactly as on the Google path.
+    await attachByInvite(db, row.id, email, now).catch(() => undefined);
     await db.prepare('UPDATE players SET email = ?, name = ?, provider = ? WHERE id = ?').bind(email, (claims.name ?? '').slice(0, 80) || null, 'microsoft', row.id).run().catch(() => undefined);
     const session = await startSession(db, row.id, now);
     await recordSignIn(db, row.id, 'web', now);
@@ -116,6 +119,7 @@ async function signInWithClaims(db: D1Database, claims: MsClaims, now: number): 
     const nick = i === 0 ? stem : `${stem}${Math.floor(10 + Math.random() * 990)}`;
     try {
       await db.prepare('INSERT INTO players (id, nick, nick_lc, created, google_hash, email, name, provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, nick, nick.toLowerCase(), now, hashSub, email, (claims.name ?? '').slice(0, 80) || null, 'microsoft').run();
+      await attachByInvite(db, id, email, now).catch(() => undefined);
       const session = await startSession(db, id, now);
       await recordSignIn(db, id, 'web', now);
       const role = await staffRole(db, id);

@@ -237,8 +237,11 @@ export async function handleUni(request: Request, db: D1Database, url: URL, now 
     return json({ ok: true, action: 'add', role, added, alreadyInList: already, refusedForQuota: refused, used: taken, limit });
   }
 
-  // GET /api/uni/me: what a signed-in person can show about their university, including why they are not in
-  // one yet. `invited:false` with a claimed domain means "your university has a list, you are not on it".
+  // GET /api/uni/me: what a signed-in person can show about their university. Two separate rules live here and
+  // must never be read as one: a domain only says which university an email claims, and being on that
+  // university's list is what attaches an account. Missing from the list is NOT a refusal - the person signs in
+  // as a normal student, unattached, and gets one short line to act on. Nobody is ever blocked for being
+  // absent from a list.
   if (path === '/api/uni/me' && request.method === 'GET') {
     const row = await db.prepare('SELECT university_id, uni_role, email FROM players WHERE id = ?').bind(player).first<{ university_id: string | null; uni_role: string | null; email: string | null }>();
     if (row?.university_id) {
@@ -249,7 +252,13 @@ export async function handleUni(request: Request, db: D1Database, url: URL, now 
     const domain = email.includes('@') ? email.split('@').pop()!.toLowerCase() : '';
     if (domain) {
       const claim = await db.prepare('SELECT u.name AS name FROM university_domains d JOIN universities u ON u.id = d.university_id WHERE d.domain = ?').bind(domain).first<{ name: string }>().catch(() => null);
-      if (claim) return json({ university: null, invited: false, claimedBy: claim.name });
+      // Signed in, not on the list: not blocked, just told, in the owner's own register, what to do next.
+      if (claim) return json({
+        university: null,
+        invited: false,
+        claimedBy: claim.name,
+        messageAr: `لو جامعتك مشتركة، كلّم اللي بيدير حساب الجامعة عندكم وهو يضيفك. (${claim.name})`,
+      });
     }
     return json({ university: null, invited: null });
   }
@@ -352,7 +361,9 @@ export async function handleAdminUniversities(request: Request, db: D1Database, 
 }
 
 // A sign-in joins a university only when both facts line up: the domain says which university the email
-// claims, and the university's own list says it wants that person. A domain alone is not a right to enter.
+// claims, and the university's own list says it wants that person. A domain alone is not a right to enter -
+// and being missing from the list is not a reason to refuse anybody: that account simply stays a normal
+// student, and /api/uni/me gives it one line to act on.
 export async function attachByInvite(db: D1Database, player: string, email: string | null, now = Date.now()): Promise<'attached' | 'not_invited' | 'none'> {
   if (!email || !email.includes('@')) return 'none';
   const emailLc = email.trim().toLowerCase();

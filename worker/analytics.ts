@@ -86,9 +86,13 @@ export async function handleAdminAnalytics(request: Request, db: D1Database, adm
   }
   const people = [...seen.values()].slice(0, 50).map((a) => ({ ...a, lastClock: clock(a.lastAt) }));
 
+  // Each day counts a person once, so adding the days counts somebody once per day they came. That is a
+  // count of sign-ins, not of people, and the field is named for what it is so the panel cannot label it as
+  // people by accident. The number of distinct accounts over the whole window is a different question and is
+  // answered by the people list below, which is one row per account.
   const totals = {
     visitors: list.reduce((n, d) => n + d.visitors, 0),
-    signedIn: list.reduce((n, d) => n + d.signedIn, 0),
+    signIns: list.reduce((n, d) => n + d.signedIn, 0),
     sessionsMeasured: list.reduce((n, d) => n + d.sessions, 0),
   };
 

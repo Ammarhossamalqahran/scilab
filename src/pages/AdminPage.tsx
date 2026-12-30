@@ -9,7 +9,7 @@ type Msg = { nick: string; created: number; seen_at: number | null };
 type Photo = { nick: string; pub: string; status: string; updated: number; image: string };
 type Data = { month: string; thisMonth: Row[]; archive: Row[]; messages?: Msg[] };
 type SourceCounts = { totals: { source: string; players: number; inferred: number }[]; days: { day: string; web: number; android: number; inferred: number }[]; recorded: number; inferred: number };
-type Analytics = { from: string; today: string; days: { day: string; visitors: number; signedIn: number; googleWeb: number; googleApp: number; msWeb: number; msApp: number; other: number; sessions: number; avgSessionMin: number | null; lastVisit: string | null }[]; people: { player: string; nick: string | null; provider: string | null; door: string | null; sessions: number; lastAt: number | null; lastMin: number | null; lastClock: string | null }[]; totals: { visitors: number; signedIn: number; sessionsMeasured: number } };
+type Analytics = { from: string; today: string; days: { day: string; visitors: number; signedIn: number; googleWeb: number; googleApp: number; msWeb: number; msApp: number; other: number; sessions: number; avgSessionMin: number | null; lastVisit: string | null }[]; people: { player: string; nick: string | null; provider: string | null; door: string | null; sessions: number; lastAt: number | null; lastMin: number | null; lastClock: string | null }[]; totals: { visitors: number; signIns: number; sessionsMeasured: number } };
 type Visits = { today: string; todayPlayers: number; totalPlayers: number; withAccount: number; series: { day: string; players: number }[]; players: { id: string; nick: string; email: string | null; name: string | null; provider: string | null; source: string | null; sourceInferred: boolean; days: number; current: number; best: number; last: string }[]; topPages: { path: string; views: number }[]; exits: { path: string; stops: number }[]; playerPages: Record<string, { path: string; ms: number }[]> };
 const KEY = 'scilab-admin-key';
 // A US-format date and time is Latin digits with a comma and a Latin AM/PM, so inside an Arabic sentence
@@ -300,7 +300,9 @@ export function AdminPage() {
                         <bdi dir="ltr" className="visit-source-date">{d.day}</bdi>
                         <ul className="visit-pages">
                           <li><span>{ar ? 'زوار' : 'Visitors'}</span><span>{d.visitors}</span></li>
-                          <li><span>{ar ? 'المسجلين' : 'Signed in'}</span><span>{d.signedIn}</span></li>
+                          {/* Accounts that signed in on this day, counted once each. The sum over the days is a
+                              count of sign-ins, not of people, so the label says accounts, never people. */}
+                          <li><span>{ar ? 'حسابات دخلت' : 'Accounts signed in'}</span><span>{d.signedIn}</span></li>
                           <li><span>{ar ? 'جوجل (ويب · تطبيق)' : 'Google (web · app)'}</span><span><bdi dir="ltr">{d.googleWeb} · {d.googleApp}</bdi></span></li>
                           <li><span>{ar ? 'مايكروسوفت (ويب · تطبيق)' : 'Microsoft (web · app)'}</span><span><bdi dir="ltr">{d.msWeb} · {d.msApp}</bdi></span></li>
                           <li><span>{ar ? 'مدة الجلسة' : 'Session length'}</span><span>{d.avgSessionMin === null ? '—' : <bdi dir="ltr">{`${d.avgSessionMin} ${ar ? 'دقيقة' : 'min'}`}</bdi>}</span></li>

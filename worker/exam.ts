@@ -325,7 +325,10 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
       const out = [];
       for (const r of rows.results) {
         const stats = await db.prepare('SELECT COUNT(*) AS n, MAX(score) AS best, AVG(score) AS avg FROM quiz_attempts WHERE quiz_id = ? AND round = ? AND submitted IS NOT NULL').bind(r.id, r.rounds).first<{ n: number; best: number | null; avg: number | null }>();
-        out.push({ ...quizRow(r), seconds: (r as { seconds?: number }).seconds ?? 900, attempts: stats?.n ?? 0, best: stats?.best ?? null, average: stats?.avg ?? null });
+        // count and taken are what the app's list reads, so a doctor opening the app sees the same shape a
+        // student does. taken is the doctor's own attempt, which a doctor cannot make, so it is false.
+        const approved = approvedOnly(JSON.parse(r.questions) as Question[]).length;
+        out.push({ ...quizRow(r), seconds: (r as { seconds?: number }).seconds ?? 900, attempts: stats?.n ?? 0, best: stats?.best ?? null, average: stats?.avg ?? null, count: approved, taken: false });
       }
       return json({ role: me.role, quizzes: out });
     }

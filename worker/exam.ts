@@ -1,6 +1,7 @@
 import type { D1Database } from './types';
 import { ipHash } from './leaderboard';
 import { sessionPlayer } from './session';
+import { awardExamSubmitted } from './achievements';
 
 // Exam accounts, quizzes and attempts.
 //
@@ -577,6 +578,8 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     const limit = (await db.prepare('SELECT seconds FROM quizzes WHERE id = ?').bind(attempt.quiz_id).first<{ seconds: number }>())?.seconds ?? 900;
     const late = now - attempt.started > (limit + 60) * 1000 ? 1 : 0;
     await db.prepare('UPDATE quiz_attempts SET submitted = ?, score = ?, events = ?, late = ? WHERE id = ?').bind(now, score, JSON.stringify(events), late, attempt.id).run();
+    // A submitted exam is one of the deeds a badge is made of, and this is the moment it becomes true.
+    await awardExamSubmitted(db, attempt.account_id, now).catch(() => undefined);
     return json({ ok: true, score, total: questions.length });
   }
 

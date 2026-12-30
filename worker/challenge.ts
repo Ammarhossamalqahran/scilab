@@ -1,5 +1,7 @@
+import { sessionPlayer } from './session';
 import type { D1Database, Env } from './types';
 import { ipHash } from './leaderboard';
+import { awardChallengeFinished } from './achievements';
 
 // The Challenge game: a round of ten identification questions against a clock, served by the Worker.
 //
@@ -311,14 +313,21 @@ async function submitAnswer(request: Request, env: Env, url: URL, db: D1Database
 async function finishRound(request: Request, env: Env, url: URL, db: D1Database, now: number): Promise<Response> {
   const bank = await loadBank(env, url.origin);
   if (!bank) return fail('not_built', 503);
-  const body = await request.json().catch(() => null) as { round?: unknown } | null;
+  const body = await request.json().catch(() => null) as { round?: unknown; player?: unknown } | null;
   const roundId = typeof body?.round === 'string' ? body.round : '';
   if (!roundId) return fail('bad_request', 400);
+  // A round belongs to an address, not an account, so a badge can only be awarded when the caller says who it
+  // is and holds that account's session. No session, no award; the round itself is unaffected.
+  const claimed = typeof body?.player === 'string' && /^[0-9a-f-]{36}$/.test(body.player) ? body.player : '';
 
   const row = await db.prepare('SELECT * FROM challenge_rounds WHERE id = ?').bind(roundId).first<Row>();
   if (!row) return fail('no_round', 404);
   const round = readRound(row);
   if (!row.finished) await db.prepare('UPDATE challenge_rounds SET finished = ? WHERE id = ?').bind(now, roundId).run();
+  if (claimed) {
+    const holder = await sessionPlayer(request, db, now).catch(() => null);
+    if (holder && holder === claimed) await awardChallengeFinished(db, claimed, now).catch(() => undefined);
+  }
 
   const ids = roundIds(round.qids as unknown as (string | Pair)[]);
   const results = round.qids.map((qid, i) => {

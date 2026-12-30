@@ -3,6 +3,7 @@ import { handleLeaderboard, purgeLeaderboard } from './leaderboard';
 import { handlePlan } from './plan';
 import { handleAppLink } from './sources';
 import { handleApp, maintenanceGate } from './app';
+import { handleAchievements } from './achievements';
 import { handleBeacon } from './beacon';
 import { handleMicrosoft } from './ms';
 import { handleAdminGoogle } from './adminAuth';
@@ -80,6 +81,8 @@ export default {
       if (url.pathname.startsWith('/api/exam/')) return await handleExam(request, env.DB, url, Date.now(), env.EXAM_GATE);
       if (url.pathname.startsWith('/api/google/')) return await handleGoogle(request, env.DB, url, env.GOOGLE_CLIENT_ID);
       if (url.pathname === '/api/profile') return await handleProfile(request, env.DB);
+      // Badges and titles: read what this player has, wear one title that is open to him.
+      if (url.pathname.startsWith('/api/me/')) return await handleAchievements(request, env.DB, url);
       if (url.pathname === '/api/thread/mine') return await handleThreads(request, env.DB, url);
       // The university plan: a scoped panel for one university, and the owner's side of it.
       if (url.pathname.startsWith('/api/uni/')) return await handleUni(request, env.DB, url);

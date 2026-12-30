@@ -126,7 +126,10 @@ export async function handleApp(request: Request, env: Env, url: URL): Promise<R
   if (url.pathname === '/api/app/version') {
     const v = await release(env, url.origin);
     if (!v) return json({ error: 'not_built' }, 503);
-    return json({ ...v, url: new URL(APK_PATH, url.origin).toString() }, 200, 'public, max-age=60, s-maxage=300');
+    // Never cached at the edge: this is the answer a phone acts on when it opens, and a publish must be
+    // visible in seconds. Five minutes of stale version is how a real bug gets mistaken for a cache, or a
+    // cache for a bug. The download itself keeps its own caching - that file is immutable and hash-checked.
+    return json({ ...v, url: new URL(APK_PATH, url.origin).toString() }, 200, 'public, max-age=0, s-maxage=0, must-revalidate');
   }
 
   // GET /app/mijharak.apk: the download itself, at a URL that never changes.

@@ -16,6 +16,25 @@ import { recordSignIn, doorOf } from './sources';
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
+// How long a resend of the same ID token is still treated as a retry rather than a replay. The app may
+// resend when a response never arrived; two minutes covers that without keeping a window open.
+const REPLAY_GRACE_MS = 120_000;
+
+// One row per ID token that has signed somebody in. The token itself is never stored, only its hash.
+let replayReady: Promise<void> | null = null;
+function ensureReplaySchema(db: D1Database): Promise<void> {
+  replayReady ??= (async () => {
+    await db.prepare('CREATE TABLE IF NOT EXISTS ms_used_tokens (hash TEXT PRIMARY KEY, player TEXT NOT NULL, at INTEGER NOT NULL)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS ms_used_tokens_at ON ms_used_tokens (at)').run().catch(() => undefined);
+  })().catch((e) => { replayReady = null; throw e; });
+  return replayReady;
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export type MsEnv = { id?: string; secret?: string; tenant?: string; redirect?: string };
 const authority = (tenant: string) => `https://login.microsoftonline.com/${tenant || 'common'}`;
 
@@ -63,20 +82,42 @@ export async function handleMicrosoft(request: Request, db: D1Database, url: URL
   if (url.pathname === '/api/ms/config' && request.method === 'GET') return json({ clientId: env.id || '', tenant: env.tenant || 'common', redirect: env.redirect || '' });
   if (request.method !== 'POST') return json({ error: 'not_found' }, 404);
   if (!env.id || !env.secret) return json({ error: 'not_configured' }, 503);
-  const body = await request.json().catch(() => null) as { code?: unknown; verifier?: unknown; nonce?: unknown; redirect?: unknown; adopt?: unknown } | null;
+  const body = await request.json().catch(() => null) as { code?: unknown; verifier?: unknown; nonce?: unknown; redirect?: unknown; adopt?: unknown; idToken?: unknown; door?: unknown } | null;
   const code = typeof body?.code === 'string' ? body.code : '';
   const verifier = typeof body?.verifier === 'string' ? body.verifier : '';
   const nonce = typeof body?.nonce === 'string' ? body.nonce : '';
   const redirect = typeof body?.redirect === 'string' && /^https:\/\/[^ ]+$/.test(body.redirect) ? body.redirect : env.redirect || '';
 
   // A native app signs in with MSAL and already holds an ID token, so there is no code to swap and no PKCE
-  // verifier to send. The token is checked against the same published keys, the same audience and the same
-  // nonce, and then both callers share one sign-in path. The nonce is required here: it is the only thing
-  // tying a token handed to us to the request that asked for it.
+  // verifier to send. MSAL generates its own nonce and does not hand it to the app, so the app sends none:
+  // the token is accepted on its signature, issuer, audience, expiry and object id. The field is still read,
+  // and a caller that does send one must send the matching value, so nothing is loosened for the web flow.
+  //
+  // What replaces the nonce is single use: the token's hash is recorded the first time it signs anybody in,
+  // and the same token cannot sign anybody in again. A resend within REPLAY_GRACE_MS - the app retrying after
+  // a response it never received - is allowed through and mints a fresh session for the same account, because
+  // the token is verified again on that path too. After the grace window the answer is why "replay", which is
+  // its own reason so a double submit is never reported as a bad token.
   if (typeof body?.idToken === 'string') {
     const checked = await verifyMsToken(body.idToken, env.id, env.tenant || 'common', now, fetchImpl, nonce || undefined);
     if (!checked.claims) return json({ error: 'bad_token', why: checked.why }, 401);
-    return await signInWithClaims(db, checked.claims, now, doorOf(request));
+    // The door: the app marks every request X-Client: android, and the app may also say door "app" in the
+    // body. The body field can only ever label a sign-in, never grant anything, so a browser claiming it
+    // mislabels a number and gets nothing.
+    const claimedDoor = typeof body?.door === 'string' && /^(app|android)$/i.test(body.door.trim());
+    const door = doorOf(request) === 'android' || claimedDoor ? 'android' : 'web';
+    const hash = await sha256Hex(body.idToken);
+    await ensureReplaySchema(db);
+    const used = await db.prepare('SELECT player, at FROM ms_used_tokens WHERE hash = ?').bind(hash).first<{ player: string; at: number }>();
+    if (used && now - used.at > REPLAY_GRACE_MS) return json({ error: 'bad_token', why: 'replay' }, 401);
+    const res = await signInWithClaims(db, checked.claims, now, door);
+    if (res.ok && !used) {
+      // Only a token that actually signed somebody in is recorded, so a rejected token leaves no row.
+      const body2 = await res.clone().json().catch(() => null) as { player?: unknown } | null;
+      const player = typeof body2?.player === 'string' ? body2.player : null;
+      if (player) await db.prepare('INSERT OR IGNORE INTO ms_used_tokens (hash, player, at) VALUES (?, ?, ?)').bind(hash, player, now).run().catch(() => undefined);
+    }
+    return res;
   }
   if (!code || !verifier || !nonce || !redirect) return json({ error: 'bad_request' }, 400);
   const tenant = env.tenant || 'common';

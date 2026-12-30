@@ -55,9 +55,9 @@ export function ensureExamSchema(db: D1Database): Promise<void> {
     // about the newest artifacts: the gate nonce table and the two newest attempt/quiz columns. If it
     // cannot answer, or anything is missing, the full setup below runs exactly as before.
     const probe = await db.prepare(
-      "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'exam_gate_nonces') AS nonce_tbl, (SELECT COUNT(*) FROM pragma_table_info('quizzes') WHERE name = 'away_limit') AS away_col, (SELECT COUNT(*) FROM pragma_table_info('quiz_attempts') WHERE name = 'asn') AS asn_col, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'exam_control') AS ctl_tbl, (SELECT COUNT(*) FROM pragma_table_info('quiz_attempts') WHERE name = 'unguarded') AS unguarded_col",
-    ).first<{ nonce_tbl: number; away_col: number; asn_col: number; ctl_tbl: number; unguarded_col: number }>().catch(() => null);
-    if (probe && probe.nonce_tbl > 0 && probe.away_col > 0 && probe.asn_col > 0 && probe.ctl_tbl > 0 && probe.unguarded_col > 0) return;
+      "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'exam_gate_nonces') AS nonce_tbl, (SELECT COUNT(*) FROM pragma_table_info('quizzes') WHERE name = 'away_limit') AS away_col, (SELECT COUNT(*) FROM pragma_table_info('quiz_attempts') WHERE name = 'asn') AS asn_col, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'exam_control') AS ctl_tbl, (SELECT COUNT(*) FROM pragma_table_info('quiz_attempts') WHERE name = 'unguarded') AS unguarded_col, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'exam_gate_keys_door') AS door_tbl",
+    ).first<{ nonce_tbl: number; away_col: number; asn_col: number; ctl_tbl: number; unguarded_col: number; door_tbl: number }>().catch(() => null);
+    if (probe && probe.nonce_tbl > 0 && probe.away_col > 0 && probe.asn_col > 0 && probe.ctl_tbl > 0 && probe.unguarded_col > 0 && probe.door_tbl > 0) return;
     await db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS exam_accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL, email_lc TEXT NOT NULL UNIQUE, pw TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'student', created INTEGER NOT NULL)"),
     db.prepare('CREATE TABLE IF NOT EXISTS exam_sessions (h TEXT PRIMARY KEY, account_id TEXT NOT NULL, exp INTEGER NOT NULL)'),
@@ -72,6 +72,10 @@ export function ensureExamSchema(db: D1Database): Promise<void> {
     // The exam extension proves itself with a keypair it makes on install. The server pins the public key
     // to the account on first use, and each start needs a fresh single-use nonce signed by that key.
     db.prepare('CREATE TABLE IF NOT EXISTS exam_gate_keys (player TEXT PRIMARY KEY, pub TEXT NOT NULL, created INTEGER NOT NULL)'),
+    // One pinned key per account per door. A student who sat with the extension and then moves to the app
+    // must not have one door's key refuse the other's signature; each door keeps its own pin, and both are
+    // recorded on the attempt so the doctor can see where it was kept alive from.
+    db.prepare('CREATE TABLE IF NOT EXISTS exam_gate_keys_door (player TEXT NOT NULL, kind TEXT NOT NULL, pub TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (player, kind))'),
     db.prepare('CREATE TABLE IF NOT EXISTS exam_gate_nonces (nonce TEXT PRIMARY KEY, player TEXT NOT NULL, quiz TEXT NOT NULL, expires INTEGER NOT NULL)'),
     ]);
     {
@@ -231,30 +235,52 @@ async function verifyGateSignature(pubB64: string, message: string, sigB64: stri
 
 type GateProof = { nonce?: unknown; sig?: unknown; pub?: unknown };
 
-async function checkBeatSignature(db: D1Database, player: string, attemptId: string, proof: GateProof | null, now: number): Promise<{ ok: boolean; reason: string }> {
+// Which door a request came through: the browser extension ('ext') or the Android app ('app'). The app
+// marks every request X-Client: android. A browser claiming that marker only chooses which pin slot it is
+// checked against - a signature still has to verify against a key already pinned in that slot.
+type Door = 'ext' | 'app';
+const doorOf = (request: Request): Door => ((request.headers.get('x-client') ?? '').trim().toLowerCase() === 'android' ? 'app' : 'ext');
+
+async function pinnedKey(db: D1Database, player: string, door: Door, now: number): Promise<string | null> {
+  const row = await db.prepare('SELECT pub FROM exam_gate_keys_door WHERE player = ? AND kind = ?').bind(player, door).first<{ pub: string }>().catch(() => null);
+  if (row) return row.pub;
+  if (door !== 'ext') return null;
+  // An account pinned before the per-door table existed keeps the key it already had: that key was made by
+  // the extension, so it belongs in the extension slot, and it is copied there once.
+  const old = await db.prepare('SELECT pub FROM exam_gate_keys WHERE player = ?').bind(player).first<{ pub: string }>().catch(() => null);
+  if (!old) return null;
+  await db.prepare('INSERT OR IGNORE INTO exam_gate_keys_door (player, kind, pub, created) VALUES (?, ?, ?, ?)').bind(player, 'ext', old.pub, now).run().catch(() => undefined);
+  return old.pub;
+}
+
+async function pinKey(db: D1Database, player: string, door: Door, pub: string, now: number): Promise<void> {
+  await db.prepare('INSERT OR IGNORE INTO exam_gate_keys_door (player, kind, pub, created) VALUES (?, ?, ?, ?)').bind(player, door, pub, now).run().catch(() => undefined);
+}
+
+async function checkBeatSignature(db: D1Database, player: string, attemptId: string, proof: GateProof | null, now: number, door: Door = 'ext'): Promise<{ ok: boolean; reason: string }> {
   if (!proof || typeof proof.nonce !== 'string' || typeof proof.sig !== 'string' || typeof proof.pub !== 'string' || !proof.sig || !proof.pub) return { ok: false, reason: 'missing' };
   const nonce = proof.nonce;
   const row = await db.prepare('SELECT player, quiz, expires FROM exam_gate_nonces WHERE nonce = ?').bind(nonce).first<{ player: string; quiz: string; expires: number }>();
   await db.prepare('DELETE FROM exam_gate_nonces WHERE nonce = ?').bind(nonce).run().catch(() => undefined);
   if (!row || row.player !== player || row.quiz !== `beat:${attemptId}` || row.expires < now) return { ok: false, reason: 'nonce' };
-  const pinned = await db.prepare('SELECT pub FROM exam_gate_keys WHERE player = ?').bind(player).first<{ pub: string }>();
-  if (pinned && pinned.pub !== proof.pub) return { ok: false, reason: 'key' };
+  const pinned = await pinnedKey(db, player, door, now);
+  if (pinned && pinned !== proof.pub) return { ok: false, reason: 'key' };
   if (!(await verifyGateSignature(proof.pub, `${nonce}:beat:${attemptId}:${player}`, proof.sig))) return { ok: false, reason: 'sig' };
-  if (!pinned) await db.prepare('INSERT INTO exam_gate_keys (player, pub, created) VALUES (?, ?, ?) ON CONFLICT(player) DO NOTHING').bind(player, proof.pub, now).run().catch(() => undefined);
+  if (!pinned) await pinKey(db, player, door, proof.pub, now);
   return { ok: true, reason: '' };
 }
 
-async function checkGate(db: D1Database, player: string, quizId: string, proof: GateProof | null, now: number): Promise<{ ok: boolean; reason: string }> {
+async function checkGate(db: D1Database, player: string, quizId: string, proof: GateProof | null, now: number, door: Door = 'ext'): Promise<{ ok: boolean; reason: string }> {
   if (!proof || typeof proof.nonce !== 'string' || typeof proof.sig !== 'string' || typeof proof.pub !== 'string' || !proof.sig || !proof.pub) return { ok: false, reason: 'missing' };
   const nonce = proof.nonce;
   const row = await db.prepare('SELECT player, quiz, expires FROM exam_gate_nonces WHERE nonce = ?').bind(nonce).first<{ player: string; quiz: string; expires: number }>();
   // A nonce is spent whether or not it checks out, so a captured one cannot be tried again.
   await db.prepare('DELETE FROM exam_gate_nonces WHERE nonce = ?').bind(nonce).run().catch(() => undefined);
   if (!row || row.player !== player || row.quiz !== quizId || row.expires < now) return { ok: false, reason: 'nonce' };
-  const pinned = await db.prepare('SELECT pub FROM exam_gate_keys WHERE player = ?').bind(player).first<{ pub: string }>();
-  if (pinned && pinned.pub !== proof.pub) return { ok: false, reason: 'key' };
+  const pinned = await pinnedKey(db, player, door, now);
+  if (pinned && pinned !== proof.pub) return { ok: false, reason: 'key' };
   if (!(await verifyGateSignature(proof.pub, `${nonce}:${quizId}:${player}`, proof.sig))) return { ok: false, reason: 'sig' };
-  if (!pinned) await db.prepare('INSERT INTO exam_gate_keys (player, pub, created) VALUES (?, ?, ?) ON CONFLICT(player) DO NOTHING').bind(player, proof.pub, now).run().catch(() => undefined);
+  if (!pinned) await pinKey(db, player, door, proof.pub, now);
   return { ok: true, reason: '' };
 }
 
@@ -474,7 +500,7 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
       const mode = effective === 'enforce' ? 'enforce' : effective === 'off' ? 'off' : 'warn';
       let unguarded = 0;
       if (mode !== 'off') {
-        const gate = await checkGate(db, me.id, quiz.id, (b?.gate ?? null) as GateProof | null, now);
+        const gate = await checkGate(db, me.id, quiz.id, (b?.gate ?? null) as GateProof | null, now, doorOf(request));
         if (!gate.ok) {
           if (mode === 'enforce') return json({ error: 'gate_required', reason: gate.reason }, 403);
           unguarded = 1;
@@ -487,7 +513,7 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
       if (!existing) {
         const cf = ((request as Request & { cf?: { asn?: number } }).cf ?? {}) as { asn?: number };
         await db.prepare('INSERT INTO quiz_attempts (id, quiz_id, round, account_id, started, total, last_beat, flags, away_ms, ip, asn, unguarded) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)')
-          .bind(id, quiz.id, quiz.rounds, me.id, now, (JSON.parse(quiz.questions) as Question[]).length, now, JSON.stringify({ net: net.flags }), request.headers.get('cf-connecting-ip') ?? '', cf.asn ?? 0, unguarded).run();
+          .bind(id, quiz.id, quiz.rounds, me.id, now, (JSON.parse(quiz.questions) as Question[]).length, now, JSON.stringify({ net: net.flags, door: doorOf(request) }), request.headers.get('cf-connecting-ip') ?? '', cf.asn ?? 0, unguarded).run();
       } else {
         await db.prepare('UPDATE quiz_attempts SET last_beat = ?, unguarded = CASE WHEN ? = 1 THEN 1 ELSE unguarded END WHERE id = ?').bind(now, unguarded, id).run();
       }
@@ -518,7 +544,8 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     if (attempt.submitted) return json({ error: 'already_submitted' }, 409);
     const b = await body();
     const mode = gateMode === 'enforce' ? 'enforce' : gateMode === 'off' ? 'off' : 'warn';
-    const gate = mode === 'off' ? { ok: true, reason: '' } : await checkBeatSignature(db, me.id, attemptId, (b?.gate ?? null) as GateProof | null, now);
+    const door = doorOf(request);
+    const gate = mode === 'off' ? { ok: true, reason: '' } : await checkBeatSignature(db, me.id, attemptId, (b?.gate ?? null) as GateProof | null, now, door);
     if (!gate.ok && mode === 'enforce') return json({ error: 'gate_required', reason: gate.reason }, 403);
     const incoming = (b?.events ?? {}) as Record<string, unknown>;
     const num = (v: unknown) => Math.min(Math.max(Math.floor(Number(v) || 0), 0), 999);
@@ -535,6 +562,11 @@ export async function handleExam(request: Request, db: D1Database, url: URL, now
     const merge = (key: string) => { flags[key] = Math.max(Number(flags[key]) || 0, num(incoming[key])); };
     for (const key of ['tab', 'fullscreen', 'copy', 'paste', 'devtools', 'blur', 'print', 'download', 'screen']) merge(key);
     if (!gate.ok) flags.unsigned = true;
+    // Where the attempt was kept alive from, and whether both doors have ever been used for it.
+    flags.door = door;
+    if (flags.seenExt !== true && door === 'ext') flags.seenExt = true;
+    if (flags.seenApp !== true && door === 'app') flags.seenApp = true;
+    if (flags.seenExt === true && flags.seenApp === true) flags.twoDoors = true;
     if (incoming.devtools) flags.devtoolsOpen = true;
     if (incoming.pasteBlocked) flags.pasteBlocked = true;
     // The budget closes the paper: the answers as of this beat are kept, and the doctor sees why.

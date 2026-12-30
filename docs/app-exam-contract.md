@@ -57,9 +57,13 @@ signature), `missing`. The app should treat it as fatal for that attempt and sho
   all-or-nothing. Neither stops a second phone photographing the screen, and the warning screen must not
   claim it does: it says the easy path is closed, in his words, no more.
 
-OPEN, and it does not block: an incoming phone call during a paper. The strict rule as it stands means a
-call ends the attempt. He has been asked whether he wants a call exception; build strict now, and if he says
-yes it is one branch on the app side and nothing on the server.
+A phone call ends the attempt like any other exit. No exception. Because that is harsh if it is a surprise,
+the pre-start warning says so, in the same list as the rest, one line, in his voice:
+
+  "شغّل عدم الإزعاج أو وضع الطيران قبل ما تبدأ، لأن أي مكالمة هتخلص الامتحان."
+
+The warning screen is a short list, not a lecture: leaving the app ends the attempt and submits what is
+answered, an empty paper included; a call ends it the same way; screenshots and copy are blocked.
 
 ## What already exists on the server, unchanged
 
@@ -75,7 +79,7 @@ answer key is not in the payload. A doctor sees each student's email with the sc
 
 1. A list of open quizzes: title, length, and whether this account has already taken it.
 2. The entry password field for the chosen quiz.
-3. A warning screen before the start, stating the lockdown in his words.
+3. The warning screen before the start: the short list above, ending with the Do Not Disturb line.
 4. The paper: one question at a time, a visible countdown from the server, answers kept as they are chosen
    so a beat or a submit carries them.
 5. A submitted screen: score if the doctor allows it, otherwise only that it was submitted.

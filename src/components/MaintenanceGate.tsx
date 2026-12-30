@@ -32,7 +32,12 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const blocked = !!state?.enabled && !state.exempt;
+  // The panel is never covered by the maintenance screen. That is the difference between a switch and a trap:
+  // a staff member whose browser has no session at that moment - a different profile, a cleared cookie, another
+  // host - would otherwise have no way to sign in, because the screen replaces the whole app including the door.
+  // /admin is always served, its sign-in always works, and every /api/admin route is exempt on the server.
+  const onPanel = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+  const blocked = !!state?.enabled && !state.exempt && !onPanel;
   useEffect(() => {
     if (!blocked) return;
     const id = window.setInterval(() => {
@@ -61,6 +66,9 @@ function MaintenanceScreen({ messageAr }: { messageAr: string }) {
       <p className="maintenance-text">{messageAr}</p>
       <p className="maintenance-hint">{ar ? 'الصفحة هتفتح لوحدها أول ما الصيانة تخلص.' : 'This page opens by itself as soon as maintenance ends.'}</p>
       <button type="button" className="button" onClick={() => window.location.reload()}>{ar ? 'جرّب تاني' : 'Try again'}</button>
+      <p className="maintenance-staff">
+        <a href="/admin">{ar ? 'لو انت من الإدارة، ادخل من هنا' : 'If you run this site, sign in here'}</a>
+      </p>
     </div>
   );
 }

@@ -93,8 +93,12 @@ export async function handleApp(request: Request, env: Env, url: URL): Promise<R
     const maintenance = await maintenanceState(env);
     let exempt = false;
     if (maintenance.enabled) {
+      // The panel's own key counts as staff here: the switch lives behind it, and a browser that has the key
+      // but has lost its session cookie must not be shown the maintenance screen it cannot dismiss.
+      const key = (request.headers.get('x-admin-key') ?? '').trim();
+      if (key && env.ADMIN_KEY && key.length >= 8 && key === env.ADMIN_KEY) exempt = true;
       try {
-        const player = await sessionPlayer(request, env.DB);
+        const player = exempt ? null : await sessionPlayer(request, env.DB);
         if (player) {
           const role = await staffRole(env.DB, player);
           exempt = role === 'owner' || role === 'doctor' || role === 'uni_admin';

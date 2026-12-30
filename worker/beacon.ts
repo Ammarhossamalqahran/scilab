@@ -40,6 +40,10 @@ export async function ensureBeaconSchema(db: D1Database): Promise<void> {
     await db.prepare('CREATE TABLE IF NOT EXISTS page_views (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, path TEXT NOT NULL, ms INTEGER NOT NULL, ref TEXT, device TEXT, player TEXT, browser TEXT)').run();
     await db.prepare('CREATE INDEX IF NOT EXISTS page_views_at ON page_views (at)').run();
     await db.prepare('CREATE INDEX IF NOT EXISTS page_views_player ON page_views (player, at)').run();
+    // A random id the browser keeps, so anonymous page views can be counted as people. Nothing about the person
+    // is stored with it: no address, no name, no fingerprint, and it is not derived from any of them.
+    await db.prepare('ALTER TABLE page_views ADD COLUMN visitor TEXT').run().then(() => undefined, () => undefined);
+    await db.prepare('CREATE INDEX IF NOT EXISTS page_views_visitor ON page_views (visitor, at)').run().then(() => undefined, () => undefined);
   })().catch((e) => { beaconReady = null; throw e; });
   return beaconReady;
 }
@@ -47,7 +51,10 @@ export async function ensureBeaconSchema(db: D1Database): Promise<void> {
 // POST /api/beacon {rows:[{p,ms,r,d}], b}: one batch per navigation or page hide, sent with sendBeacon.
 export async function handleBeacon(request: Request, db: D1Database, now = Date.now()): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'not_found' }, 404);
-  const body = await request.json().catch(() => null) as { rows?: unknown; b?: unknown } | null;
+  const body = await request.json().catch(() => null) as { rows?: unknown; b?: unknown; v?: unknown } | null;
+  // The visitor id: 16-40 characters of a random id the browser generated for itself. Anything else is ignored
+  // rather than stored, so a crafted value cannot become a column of junk.
+  const visitor = typeof body?.v === 'string' && /^[A-Za-z0-9_-]{16,40}$/.test(body.v) ? body.v : null;
   const incoming = Array.isArray(body?.rows) ? body.rows.slice(0, MAX_ROWS) : [];
   if (incoming.length === 0) return json({ ok: true, saved: 0 });
   await ensureBeaconSchema(db);
@@ -67,7 +74,7 @@ export async function handleBeacon(request: Request, db: D1Database, now = Date.
     if (!path) continue;
     const ms = Math.max(0, Math.min(3_600_000, Math.round(Number(row?.ms) || 0)));
     const device = typeof row?.d === 'string' && DEVICES.has(row.d) ? row.d : null;
-    statements.push(db.prepare('INSERT INTO page_views (at, path, ms, ref, device, player, browser) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(now, path, ms, refHost(row?.r), device, player, player ? null : browser));
+    statements.push(db.prepare('INSERT INTO page_views (at, path, ms, ref, device, player, browser, visitor) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(now, path, ms, refHost(row?.r), device, player, player ? null : browser, player ? null : visitor));
   }
   if (statements.length === 0) return json({ ok: true, saved: 0 });
   await db.batch(statements).catch(() => undefined);

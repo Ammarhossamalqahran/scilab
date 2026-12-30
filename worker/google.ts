@@ -115,7 +115,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     await db.prepare('UPDATE players SET google_hash = ? WHERE id = ?').bind(h, player).run();
     if (linked) await saveIdentity(player, linked, 'google');
     const session = await startSession(db, player, now);
-    await recordSignIn(db, player, 'web', now);
+    await recordSignIn(db, player, 'web', now, 0, 'google');
     const role = await staffRole(db, player);
     return withCookie(json({ ok: true, admin: await ownerSessionFor(db, sub, now), role, staff: role !== 'student' }), session.cookie, session.token);
   }
@@ -140,10 +140,10 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
           await saveIdentity(id, claims, 'google');
           await adoptOldPlayer(db, id, body?.adopt, now).catch(() => undefined);
           const session = await startSession(db, id, now);
-          await recordSignIn(db, id, 'web', now);
+          await recordSignIn(db, id, 'web', now, 0, 'google');
           const role = await staffRole(db, id);
           return withCookie(json({ player: id, nick, avatar: null, admin, role, staff: role !== 'student', created: true }), session.cookie, session.token);
-        } catch { const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null }>(); if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, 'web', now); const role = await staffRole(db, again.id); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin, role, staff: role !== 'student' }), session.cookie, session.token); } }
+        } catch { const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null }>(); if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, 'web', now, 0, 'google'); const role = await staffRole(db, again.id); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin, role, staff: role !== 'student' }), session.cookie, session.token); } }
       }
       return json({ error: 'nick_taken', admin }, 409);
     }
@@ -151,7 +151,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     await saveIdentity(row.id, claims, 'google');
     await adoptOldPlayer(db, row.id, body?.adopt, now).catch(() => undefined);
     const session = await startSession(db, row.id, now);
-    await recordSignIn(db, row.id, 'web', now);
+    await recordSignIn(db, row.id, 'web', now, 0, 'google');
     const role = await staffRole(db, row.id);
     return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin, role, staff: role !== 'student' }), session.cookie, session.token);
   }

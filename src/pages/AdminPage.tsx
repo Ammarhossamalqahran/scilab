@@ -260,8 +260,19 @@ export function AdminPage() {
                     {sourceCounts.totals.map((t) => <li key={t.source}><span>{t.source === 'android' ? (ar ? 'التطبيق' : 'App') : t.source === 'web' ? (ar ? 'الويب' : 'Web') : t.source}</span><span>{t.players}{t.inferred > 0 ? ` (${t.inferred} ${ar ? 'مستنتج' : 'inferred'})` : ''}</span></li>)}
                   </ul>
                   {sourceCounts.days.length > 0 && (
-                    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{ar ? 'اليوم' : 'Day'}</th><th>{ar ? 'ويب' : 'Web'}</th><th>{ar ? 'تطبيق' : 'App'}</th></tr></thead>
-                      <tbody>{sourceCounts.days.slice(0, 14).map((d) => <tr key={d.day}><td><bdi dir="ltr">{d.day}</bdi></td><td>{d.web}</td><td>{d.android}</td></tr>)}</tbody></table></div>
+                    // Web and app are two rows under each day, not two columns beside it: on a phone the three
+                    // columns squeezed until the numbers could not be read.
+                    <div className="visit-sources">
+                      {sourceCounts.days.slice(0, 14).map((d) => (
+                        <div className="visit-source-day" key={d.day}>
+                          <bdi dir="ltr" className="visit-source-date">{d.day}</bdi>
+                          <ul className="visit-pages">
+                            <li><span>{ar ? 'ويب' : 'Web'}</span><span>{d.web}</span></li>
+                            <li><span>{ar ? 'تطبيق' : 'App'}</span><span>{d.android}</span></li>
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}

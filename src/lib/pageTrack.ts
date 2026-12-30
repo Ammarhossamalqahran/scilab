@@ -13,11 +13,26 @@ let queue: Row[] = [];
 let current: { path: string; at: number } | null = null;
 let ref = '';
 
+// A random id this browser makes for itself, kept in local storage, so anonymous page views can be counted as
+// people. It is not derived from anything about the person and it says nothing about them: delete the storage
+// and the visitor is a new one.
+const VISITOR_KEY = 'scilab-visitor';
+function visitorId(): string {
+  try {
+    const kept = window.localStorage.getItem(VISITOR_KEY);
+    if (kept && /^[A-Za-z0-9_-]{16,40}$/.test(kept)) return kept;
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    const id = Array.from(bytes, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 32);
+    window.localStorage.setItem(VISITOR_KEY, id);
+    return id;
+  } catch { return ''; }
+}
+
 function flush() {
   if (queue.length === 0) return;
   const rows = queue;
   queue = [];
-  const body = JSON.stringify({ rows, b: playerId() });
+  const body = JSON.stringify({ rows, b: playerId(), v: visitorId() || undefined });
   try {
     if (navigator.sendBeacon) {
       navigator.sendBeacon('/api/beacon', new Blob([body], { type: 'application/json' }));

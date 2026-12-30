@@ -20,6 +20,8 @@ export function ensureSessionSchema(db: D1Database): Promise<void> {
     if (has && has.n > 0) return;
     await db.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, player TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL)').run();
     await db.prepare('CREATE INDEX IF NOT EXISTS sessions_player ON sessions (player)').run().catch(() => undefined);
+    // When the session was last used, so its length is measured from two real instants instead of guessed.
+    await db.prepare('ALTER TABLE sessions ADD COLUMN last_seen INTEGER').run().then(() => undefined, () => undefined);
   })().catch((e) => { ready = null; throw e; });
   return ready;
 }
@@ -66,8 +68,13 @@ export async function sessionPlayer(request: Request, db: D1Database, now = Date
   const token = cookieValue(request) || headerValue(request);
   if (!TOKEN_RE.test(token)) return null;
   await ensureSessionSchema(db);
-  const row = await db.prepare('SELECT player, expires FROM sessions WHERE token = ?').bind(token).first<{ player: string; expires: number }>();
+  const row = await db.prepare('SELECT player, expires, last_seen FROM sessions WHERE token = ?').bind(token).first<{ player: string; expires: number; last_seen: number | null }>();
   if (!row) return null;
+  // Touch at most once a minute: a session's length is its last activity minus its start, and one write a
+  // minute per session is the smallest that makes that true without a write on every request.
+  if (!row.last_seen || now - row.last_seen > 60_000) {
+    await db.prepare('UPDATE sessions SET last_seen = ? WHERE token = ?').bind(now, token).run().catch(() => undefined);
+  }
   if (row.expires < now) {
     await db.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run().catch(() => undefined);
     return null;

@@ -22,6 +22,9 @@ export function ensureSourceSchema(db: D1Database): Promise<void> {
     await db.prepare('ALTER TABLE players ADD COLUMN source TEXT').run().then(() => undefined, () => undefined);
     await db.prepare('ALTER TABLE players ADD COLUMN source_inferred INTEGER').run().then(() => undefined, () => undefined);
     await db.prepare('CREATE TABLE IF NOT EXISTS sign_ins (id INTEGER PRIMARY KEY AUTOINCREMENT, player TEXT NOT NULL, source TEXT NOT NULL, at INTEGER NOT NULL, inferred INTEGER NOT NULL DEFAULT 0)').run();
+    // Which door the account used: google or microsoft, recorded on the sign-in itself so one row can say
+    // "Google, from the app" instead of needing the player row's latest value.
+    await db.prepare('ALTER TABLE sign_ins ADD COLUMN provider TEXT').run().then(() => undefined, () => undefined);
     await db.prepare('CREATE INDEX IF NOT EXISTS sign_ins_at ON sign_ins (at)').run();
     await db.prepare('CREATE TABLE IF NOT EXISTS app_codes (code TEXT PRIMARY KEY, player TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)').run();
     await db.prepare("UPDATE players SET source = 'web', source_inferred = 1 WHERE source IS NULL").run();
@@ -43,9 +46,9 @@ export async function noteAppVisit(db: D1Database, player: string, now = Date.no
   } catch { /* counting must never break a request */ }
 }
 
-export async function recordSignIn(db: D1Database, player: string, source: Source, now: number, inferred = 0): Promise<void> {
+export async function recordSignIn(db: D1Database, player: string, source: Source, now: number, inferred = 0, provider: string | null = null): Promise<void> {
   await db.prepare('UPDATE players SET source = ?, source_inferred = ? WHERE id = ?').bind(source, inferred, player).run().catch(() => undefined);
-  await db.prepare('INSERT INTO sign_ins (player, source, at, inferred) VALUES (?, ?, ?, ?)').bind(player, source, now, inferred).run().catch(() => undefined);
+  await db.prepare('INSERT INTO sign_ins (player, source, at, inferred, provider) VALUES (?, ?, ?, ?, ?)').bind(player, source, now, inferred, provider).run().catch(() => undefined);
 }
 
 const CODE_MS = 5 * 60_000;
@@ -89,7 +92,7 @@ export async function handleAppLink(request: Request, db: D1Database, url: URL, 
     const burned = await db.prepare('UPDATE app_codes SET used = 1 WHERE code = ? AND used = 0').bind(code).run() as unknown as { meta?: { changes?: number } };
     if (burned.meta && burned.meta.changes === 0) return json({ error: 'code_used' }, 409);
     const session = await startSession(db, row.player, now);
-    await recordSignIn(db, row.player, 'android', now, 0);
+    await recordSignIn(db, row.player, 'android', now, 0, 'handshake');
     const player = await db.prepare('SELECT nick, avatar, frame FROM players WHERE id = ?').bind(row.player).first<{ nick: string; avatar: string | null; frame: string | null }>();
     const role = await staffRole(db, row.player);
     const out = json({ player: row.player, nick: player?.nick ?? null, avatar: player?.avatar ?? null, frame: player?.frame ?? null, role, staff: role !== 'student', session: session.token, source: 'android' });

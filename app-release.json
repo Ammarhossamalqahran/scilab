@@ -1,8 +1,8 @@
 {
-  "versionCode": 32,
-  "versionName": "1.1.27",
+  "versionCode": 33,
+  "versionName": "1.1.28",
   "minAndroid": 24,
-  "publishedAt": "2026-12-30T16:19:37+02:00",
+  "publishedAt": "2026-12-30T16:34:36+02:00",
   "notesAr": "تحسينات في الأداء وإصلاح أخطاء",
   "file": "public/app/mijharak.apk"
 }

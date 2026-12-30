@@ -21,16 +21,18 @@ export const doorOf = (request: Request): Source =>
 let ready: Promise<void> | null = null;
 export function ensureSourceSchema(db: D1Database): Promise<void> {
   ready ??= (async () => {
+    // The probe asks for every column this setup adds, not just for the tables: a probe that stops at the
+    // tables reports "already done" on a database built earlier, and the newer columns never arrive.
     const probe = await db.prepare(
-      "SELECT (SELECT COUNT(*) FROM pragma_table_info('players') WHERE name = 'source') AS col, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'sign_ins') AS tbl",
-    ).first<{ col: number; tbl: number }>().catch(() => null);
-    if (probe && probe.col > 0 && probe.tbl > 0) return;
+      "SELECT (SELECT COUNT(*) FROM pragma_table_info('players') WHERE name = 'source') AS col, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'sign_ins') AS tbl, (SELECT COUNT(*) FROM pragma_table_info('sign_ins') WHERE name = 'provider') AS prov",
+    ).first<{ col: number; tbl: number; prov: number }>().catch(() => null);
+    if (probe && probe.col > 0 && probe.tbl > 0 && probe.prov > 0) return;
     await db.prepare('ALTER TABLE players ADD COLUMN source TEXT').run().then(() => undefined, () => undefined);
     await db.prepare('ALTER TABLE players ADD COLUMN source_inferred INTEGER').run().then(() => undefined, () => undefined);
     await db.prepare('CREATE TABLE IF NOT EXISTS sign_ins (id INTEGER PRIMARY KEY AUTOINCREMENT, player TEXT NOT NULL, source TEXT NOT NULL, at INTEGER NOT NULL, inferred INTEGER NOT NULL DEFAULT 0)').run();
     // Which door the account used: google or microsoft, recorded on the sign-in itself so one row can say
     // "Google, from the app" instead of needing the player row's latest value.
-    await db.prepare('ALTER TABLE sign_ins ADD COLUMN provider TEXT').run().then(() => undefined, () => undefined);
+    await db.prepare('ALTER TABLE sign_ins ADD COLUMN provider TEXT').run().then(() => undefined, (e) => console.error('source_schema_provider', e instanceof Error ? e.message : 'unknown'));
     await db.prepare('CREATE INDEX IF NOT EXISTS sign_ins_at ON sign_ins (at)').run();
     await db.prepare('CREATE TABLE IF NOT EXISTS app_codes (code TEXT PRIMARY KEY, player TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)').run();
     await db.prepare("UPDATE players SET source = 'web', source_inferred = 1 WHERE source IS NULL").run();

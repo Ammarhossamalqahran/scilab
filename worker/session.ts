@@ -14,14 +14,15 @@ const json = (data: unknown, status = 200) =>
 let ready: Promise<void> | null = null;
 export function ensureSessionSchema(db: D1Database): Promise<void> {
   ready ??= (async () => {
-    // One cheap read first: the index only exists if the table was set up, so this answers "already done"
-    // in one round trip instead of two. If the probe cannot answer, the full setup runs exactly as before.
-    const has = await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND name = 'sessions_player'").first<{ n: number }>().catch(() => null);
-    if (has && has.n > 0) return;
+    // One cheap read first, asking for the column this setup adds as well as the table: a probe that only
+    // checks for the table reports "already done" on a database built before the column existed, and the
+    // column then never gets added - which is what happened with last_seen.
+    const has = await db.prepare("SELECT (SELECT COUNT(*) FROM pragma_table_info('sessions') WHERE name = 'last_seen') AS col, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'sessions_player') AS idx").first<{ col: number; idx: number }>().catch(() => null);
+    if (has && has.col > 0 && has.idx > 0) return;
     await db.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, player TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL)').run();
     await db.prepare('CREATE INDEX IF NOT EXISTS sessions_player ON sessions (player)').run().catch(() => undefined);
     // When the session was last used, so its length is measured from two real instants instead of guessed.
-    await db.prepare('ALTER TABLE sessions ADD COLUMN last_seen INTEGER').run().then(() => undefined, () => undefined);
+    await db.prepare('ALTER TABLE sessions ADD COLUMN last_seen INTEGER').run().then(() => undefined, (e) => console.error('session_schema_last_seen', e instanceof Error ? e.message : 'unknown'));
   })().catch((e) => { ready = null; throw e; });
   return ready;
 }

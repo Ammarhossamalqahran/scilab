@@ -32,18 +32,19 @@ const refHost = (raw: unknown): string | null => {
 
 let beaconReady: Promise<void> | null = null;
 export async function ensureBeaconSchema(db: D1Database): Promise<void> {
-  // Three DDL statements ran on every beacon batch. One probe answers "already set up" instead; if it
-  // cannot answer, the full setup runs exactly as before.
+  // One probe answers "already set up" instead of three DDL statements on every batch. It asks for the column
+  // this setup adds, not for the table: a probe that only checks the table says "done" on a database built
+  // before the column existed, and the column then never gets added. That is exactly what happened once.
   beaconReady ??= (async () => {
-    const has = await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND name = 'page_views_player'").first<{ n: number }>().catch(() => null);
+    const has = await db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('page_views') WHERE name = 'visitor'").first<{ n: number }>().catch(() => null);
     if (has && has.n > 0) return;
     await db.prepare('CREATE TABLE IF NOT EXISTS page_views (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, path TEXT NOT NULL, ms INTEGER NOT NULL, ref TEXT, device TEXT, player TEXT, browser TEXT)').run();
     await db.prepare('CREATE INDEX IF NOT EXISTS page_views_at ON page_views (at)').run();
     await db.prepare('CREATE INDEX IF NOT EXISTS page_views_player ON page_views (player, at)').run();
     // A random id the browser keeps, so anonymous page views can be counted as people. Nothing about the person
     // is stored with it: no address, no name, no fingerprint, and it is not derived from any of them.
-    await db.prepare('ALTER TABLE page_views ADD COLUMN visitor TEXT').run().then(() => undefined, () => undefined);
-    await db.prepare('CREATE INDEX IF NOT EXISTS page_views_visitor ON page_views (visitor, at)').run().then(() => undefined, () => undefined);
+    await db.prepare('ALTER TABLE page_views ADD COLUMN visitor TEXT').run().then(() => undefined, (e) => console.error('beacon_schema_visitor', e instanceof Error ? e.message : 'unknown'));
+    await db.prepare('CREATE INDEX IF NOT EXISTS page_views_visitor ON page_views (visitor, at)').run().then(() => undefined, (e) => console.error('beacon_schema_visitor_index', e instanceof Error ? e.message : 'unknown'));
   })().catch((e) => { beaconReady = null; throw e; });
   return beaconReady;
 }
@@ -77,7 +78,14 @@ export async function handleBeacon(request: Request, db: D1Database, now = Date.
     statements.push(db.prepare('INSERT INTO page_views (at, path, ms, ref, device, player, browser, visitor) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(now, path, ms, refHost(row?.r), device, player, player ? null : browser, player ? null : visitor));
   }
   if (statements.length === 0) return json({ ok: true, saved: 0 });
-  await db.batch(statements).catch(() => undefined);
+  // A save that failed is reported as a save that failed. Swallowing this is how a table can look healthy
+  // while every row is being rejected - the endpoint said ok:true for hours while nothing was written.
+  try {
+    await db.batch(statements);
+  } catch (e) {
+    console.error('beacon_save', e instanceof Error ? e.message : 'unknown');
+    return json({ ok: false, saved: 0, error: 'not_saved' }, 500);
+  }
   if (Math.random() < 0.02) await db.prepare('DELETE FROM page_views WHERE at < ?').bind(now - KEEP_DAYS * 86400_000).run().catch(() => undefined);
   return json({ ok: true, saved: statements.length });
 }

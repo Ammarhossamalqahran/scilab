@@ -25,7 +25,14 @@
     "crons": ["0 16 * * *", "0 3 1 * *", "0 18 28-31 * *", "0 9 * * *"]
   },
   // Public Google OAuth Client ID for the optional "Link Google account" button (not a secret). Empty hides the button.
-  "vars": { "GOOGLE_CLIENT_ID": "841674078048-aavni4u7ql4drrf8u4o8jlr5nmjjnb52.apps.googleusercontent.com" },
+  "vars": {
+    "GOOGLE_CLIENT_ID": "841674078048-aavni4u7ql4drrf8u4o8jlr5nmjjnb52.apps.googleusercontent.com",
+    // Microsoft sign-in. The client id is public (the browser needs it to start the flow), so it lives here like
+    // the Google one; the client SECRET is a Worker secret (MS_CLIENT_SECRET) and never appears in this file.
+    // MS_TENANT is left unset on purpose: the code defaults to "common", which is what a multitenant
+    // registration needs, and a university's own tenant signs in through it.
+    "MS_CLIENT_ID": "7db85fab-587d-4680-b4e5-6076370a2f35"
+  },
   // Workers AI for the study helper (free allowance 10,000 neurons/day; the Worker caps itself well below that).
   "ai": { "binding": "AI" },
   // D1 database for the leaderboard and push reminders (created in the Cloudflare dashboard).

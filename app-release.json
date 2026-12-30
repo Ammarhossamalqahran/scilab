@@ -1,8 +1,8 @@
 {
-  "versionCode": 26,
-  "versionName": "1.1.21",
+  "versionCode": 27,
+  "versionName": "1.1.22",
   "minAndroid": 24,
-  "publishedAt": "2026-12-30T11:05:54+02:00",
-  "notesAr": "الشارات والألقاب بقت في حسابك: شوف اللي خلصتها واللي لسه، واختار لقبك.",
+  "publishedAt": "2026-12-30T11:30:02+02:00",
+  "notesAr": "الصيانة بقت تظهر صح، وأزرار حسابك اتظبطت.",
   "file": "public/app/mijharak.apk"
 }

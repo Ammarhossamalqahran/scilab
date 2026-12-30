@@ -1,7 +1,7 @@
 import type { D1Database } from './types';
 import { ensureSchema, ipHash } from './leaderboard';
 import { requireSession } from './session';
-import { awardFromProgress } from './achievements';
+import { evaluate } from './achievements';
 
 // Exam progress (right/wrong per specimen) kept per player so wrong-answer review survives a new device.
 // Same trust level as /api/profile: whoever holds the player id (kept in the browser, restored with the personal code) can read and write it.
@@ -83,6 +83,6 @@ export async function handleProgress(request: Request, db: D1Database, url: URL,
   const next = replace ? incoming! : mergeProgress(stored, incoming!);
   await db.prepare('INSERT INTO player_progress (player, data, updated) VALUES (?, ?, ?) ON CONFLICT(player) DO UPDATE SET data = excluded.data, updated = excluded.updated').bind(player, JSON.stringify(next), now).run();
   // The save is also the moment a badge can be earned: it is the only place the server learns what was studied.
-  await awardFromProgress(db, player, next, now).catch(() => undefined);
+  await evaluate(db, player, now).catch(() => undefined);
   return json({ progress: next });
 }

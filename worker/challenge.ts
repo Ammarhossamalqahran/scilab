@@ -1,7 +1,7 @@
 import { sessionPlayer } from './session';
 import type { D1Database, Env } from './types';
 import { ipHash } from './leaderboard';
-import { awardChallengeFinished } from './achievements';
+import { noteRound } from './achievements';
 
 // The Challenge game: a round of ten identification questions against a clock, served by the Worker.
 //
@@ -207,8 +207,9 @@ async function publicQuestion(env: Env, origin: string, q: BankQuestion, servedI
 async function startRound(request: Request, env: Env, url: URL, db: D1Database, now: number): Promise<Response> {
   const bank = await loadBank(env, url.origin);
   if (!bank) return fail('not_built', 503);
-  const body = await request.json().catch(() => null) as { section?: unknown } | null;
+  const body = await request.json().catch(() => null) as { section?: unknown; player?: unknown } | null;
   const section = typeof body?.section === 'string' ? body.section.trim().toLowerCase() : '';
+  const starter = typeof body?.player === 'string' && /^[0-9a-f-]{36}$/.test(body.player) ? body.player : '';
 
   const ip = await ipHash(request);
   const recent = await db.prepare("SELECT COUNT(*) AS n FROM challenge_rl WHERE kind = 'round' AND ip = ? AND at > ?").bind(ip, now - 600_000).first<{ n: number }>();
@@ -236,6 +237,10 @@ async function startRound(request: Request, env: Env, url: URL, db: D1Database, 
   const pairs: Pair[] = questions.map((q) => ({ s: opaqueId(), b: q.id }));
   await db.prepare('INSERT INTO challenge_rounds (id, created, expires, ip, qids, served, answers, score, streak, best, finished) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, NULL)')
     .bind(id, now, expires, ip, JSON.stringify(pairs), now, '[]').run();
+  if (starter) {
+    const holder = await sessionPlayer(request, db, now).catch(() => null);
+    if (holder && holder === starter) await noteRound(db, holder, id, 0, 0, null, now).catch(() => undefined);
+  }
   // Abandoned rounds would otherwise pile up in D1 forever; one cheap sweep on a small share of starts.
   if (Math.random() < 0.02) await db.prepare('DELETE FROM challenge_rounds WHERE created < ?').bind(now - 2 * 86400_000).run().catch(() => undefined);
 
@@ -326,7 +331,7 @@ async function finishRound(request: Request, env: Env, url: URL, db: D1Database,
   if (!row.finished) await db.prepare('UPDATE challenge_rounds SET finished = ? WHERE id = ?').bind(now, roundId).run();
   if (claimed) {
     const holder = await sessionPlayer(request, db, now).catch(() => null);
-    if (holder && holder === claimed) await awardChallengeFinished(db, claimed, now).catch(() => undefined);
+    if (holder && holder === claimed) await noteRound(db, holder, roundId, round.score, round.best, row.finished ?? now, now).catch(() => undefined);
   }
 
   const ids = roundIds(round.qids as unknown as (string | Pair)[]);

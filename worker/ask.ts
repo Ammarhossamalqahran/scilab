@@ -1,4 +1,6 @@
 import type { D1Database, Env } from './types';
+import { noteAsk } from './achievements';
+import { sessionPlayer } from './session';
 
 // "What is this?" study helper. The student can only pick a slide and one of three fixed buttons, so the model is never
 // given free text from the client. The model sees ONLY that slide's sourced note (read from the static notes file) and is
@@ -66,13 +68,20 @@ export function buildPrompt(note: Note, action: Action, lang: 'en' | 'ar'): { sy
 
 export async function handleAsk(request: Request, env: Env, now = Date.now()): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'method' }, 405);
-  let body: { slide?: unknown; action?: unknown; lang?: unknown };
+  let body: { slide?: unknown; action?: unknown; lang?: unknown; player?: unknown };
   try { body = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
   const slide = typeof body.slide === 'string' ? body.slide : '';
   const action = body.action as Action;
   const lang: 'en' | 'ar' = body.lang === 'en' ? 'en' : 'ar';
   if (!/^[a-z0-9][a-z0-9-]{0,120}$/.test(slide) || !ACTIONS.includes(action)) return json({ error: 'bad_request' }, 400);
   if (!env.AI || !env.DB) return json({ error: 'unavailable' }, 503);
+  // A question only earns a badge when the caller proves the account: the assistant itself is keyed to an
+  // address, so the player is optional and is ignored unless the session resolves to it.
+  const askedBy = typeof body.player === 'string' && /^[0-9a-f-]{36}$/.test(body.player) ? body.player : '';
+  if (askedBy) {
+    const holder = await sessionPlayer(request, env.DB, now).catch(() => null);
+    if (holder === askedBy) await noteAsk(env.DB, askedBy, now).catch(() => undefined);
+  }
 
   const res = await env.ASSETS.fetch(new Request(new URL(`/notes/${slide}.json`, request.url)));
   if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return json({ ok: true, noNote: true });

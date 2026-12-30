@@ -12,6 +12,12 @@ import { staffRole } from './names';
 // number that is partly a guess.
 export type Source = 'web' | 'android';
 
+// Which door a request came through. The app marks every request with X-Client: android; nothing else can
+// set that header in a way that survives a cross-site request, and the value is only ever used to label a
+// sign-in, never to grant anything.
+export const doorOf = (request: Request): Source =>
+  ((request.headers.get('x-client') ?? '').trim().toLowerCase() === 'android' ? 'android' : 'web');
+
 let ready: Promise<void> | null = null;
 export function ensureSourceSchema(db: D1Database): Promise<void> {
   ready ??= (async () => {

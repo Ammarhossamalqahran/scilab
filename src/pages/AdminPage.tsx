@@ -9,6 +9,7 @@ type Msg = { nick: string; created: number; seen_at: number | null };
 type Photo = { nick: string; pub: string; status: string; updated: number; image: string };
 type Data = { month: string; thisMonth: Row[]; archive: Row[]; messages?: Msg[] };
 type SourceCounts = { totals: { source: string; players: number; inferred: number }[]; days: { day: string; web: number; android: number; inferred: number }[]; recorded: number; inferred: number };
+type Analytics = { from: string; today: string; days: { day: string; visitors: number; signedIn: number; googleWeb: number; googleApp: number; msWeb: number; msApp: number; other: number; sessions: number; avgSessionMin: number | null; lastVisit: string | null }[]; people: { player: string; nick: string | null; provider: string | null; door: string | null; sessions: number; lastAt: number | null; lastMin: number | null; lastClock: string | null }[]; totals: { visitors: number; signedIn: number; sessionsMeasured: number } };
 type Visits = { today: string; todayPlayers: number; totalPlayers: number; withAccount: number; series: { day: string; players: number }[]; players: { id: string; nick: string; email: string | null; name: string | null; provider: string | null; source: string | null; sourceInferred: boolean; days: number; current: number; best: number; last: string }[]; topPages: { path: string; views: number }[]; exits: { path: string; stops: number }[]; playerPages: Record<string, { path: string; ms: number }[]> };
 const KEY = 'scilab-admin-key';
 // A US-format date and time is Latin digits with a comma and a Latin AM/PM, so inside an Arabic sentence
@@ -143,6 +144,14 @@ export function AdminPage() {
       if (res.ok && Array.isArray(body.totals)) setSourceCounts(body);
     } catch { /* leave the block hidden */ }
   }
+  const [an, setAn] = useState<Analytics | null>(null);
+  async function loadAnalytics() {
+    try {
+      const res = await fetch('/api/admin/analytics', { headers: { 'x-admin-key': key } });
+      const body = await res.json().catch(() => ({})) as Analytics & { error?: string };
+      if (res.ok && Array.isArray(body.days)) setAn(body);
+    } catch { /* the block stays hidden */ }
+  }
   async function loadVisits() {
     try {
       const res = await fetch('/api/admin/visits', { headers: { 'x-admin-key': key } });
@@ -150,7 +159,7 @@ export function AdminPage() {
       if (res.ok && Array.isArray(body.series)) setVisits(body);
     } catch { /* the block just stays empty */ }
   }
-  useEffect(() => { if (data) { void loadVisits(); void loadSourceCounts(); } }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (data) { void loadVisits(); void loadSourceCounts(); void loadAnalytics(); } }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const copy = (rows: Row[]) => navigator.clipboard?.writeText(rows.map((r, i) => `${i + 1}\t${r.nick}\t${r.score}`).join('\n')).catch(() => undefined);
 
   return (
@@ -273,6 +282,45 @@ export function AdminPage() {
                         </div>
                       ))}
                     </div>
+                  )}
+                </div>
+              )}
+              {an && (
+                <div className="admin-sources">
+                  <h3>{ar ? 'الزوار والمسجلين' : 'Visitors and sign-ins'} <button className="quiet-button" onClick={() => void loadAnalytics()}>{ar ? 'تحديث' : 'Refresh'}</button></h3>
+                  {/* Three of these numbers only start counting from the day the visitor id, the provider and the
+                      session length were added. The date is printed above the table so a zero reads as "not
+                      recorded yet" instead of looking like a broken counter. */}
+                  <p><small>{ar
+                    ? `من ${an.from}. الزوار بيتحسبوا بالمتصفح العشوائي اللي بيعمل لنفسه، والمسجلين بعدد الحسابات اللي دخلت. أي يوم قبل التاريخ ده الصفر فيه معناه مش متسجل، مش مفيش حد.`
+                    : `From ${an.from}. Visitors are counted by the random id each browser makes for itself, sign-ins by the accounts that came in. A zero on a day before that date means not recorded yet, not nobody.`}</small></p>
+                  <div className="visit-sources">
+                    {an.days.map((d) => (
+                      <div className="visit-source-day" key={d.day}>
+                        <bdi dir="ltr" className="visit-source-date">{d.day}</bdi>
+                        <ul className="visit-pages">
+                          <li><span>{ar ? 'زوار' : 'Visitors'}</span><span>{d.visitors}</span></li>
+                          <li><span>{ar ? 'المسجلين' : 'Signed in'}</span><span>{d.signedIn}</span></li>
+                          <li><span>{ar ? 'جوجل (ويب · تطبيق)' : 'Google (web · app)'}</span><span><bdi dir="ltr">{d.googleWeb} · {d.googleApp}</bdi></span></li>
+                          <li><span>{ar ? 'مايكروسوفت (ويب · تطبيق)' : 'Microsoft (web · app)'}</span><span><bdi dir="ltr">{d.msWeb} · {d.msApp}</bdi></span></li>
+                          <li><span>{ar ? 'مدة الجلسة' : 'Session length'}</span><span>{d.avgSessionMin === null ? '—' : <bdi dir="ltr">{`${d.avgSessionMin} ${ar ? 'دقيقة' : 'min'}`}</bdi>}</span></li>
+                          <li><span>{ar ? 'آخر زيارة' : 'Last visit'}</span><span>{d.lastVisit ? <bdi dir="ltr">{d.lastVisit}</bdi> : '—'}</span></li>
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                  {an.people.length > 0 && (
+                    <>
+                      <h3>{ar ? 'آخر الجلسات' : 'Latest sessions'}</h3>
+                      <ul className="visit-pages">
+                        {an.people.slice(0, 20).map((p) => (
+                          <li key={p.player}>
+                            <span>{p.nick ?? '—'} · {p.provider === 'microsoft' ? 'Microsoft' : p.provider === 'google' ? 'Google' : p.provider === 'handshake' ? (ar ? 'كود التطبيق' : 'App code') : (ar ? 'مش معروف' : 'unknown')} · {p.door === 'android' ? (ar ? 'تطبيق' : 'app') : (ar ? 'ويب' : 'web')}</span>
+                            <span><bdi dir="ltr">{p.lastMin === null ? '—' : `${p.lastMin} ${ar ? 'دقيقة' : 'min'}`}</bdi> · <bdi dir="ltr">{p.lastClock ?? '—'}</bdi></span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
                   )}
                 </div>
               )}

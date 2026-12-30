@@ -4,7 +4,7 @@ import { hashCode } from './hash';
 import { ownerSessionFor } from './adminAuth';
 import { staffRole } from './names';
 import { attachByInvite } from './uni';
-import { recordSignIn } from './sources';
+import { recordSignIn, doorOf } from './sources';
 
 // Microsoft sign-in for the university accounts. The browser sends the visitor to Microsoft with a PKCE
 // challenge, comes back with a one-time code, and this Worker swaps that code for an ID token and verifies
@@ -76,7 +76,7 @@ export async function handleMicrosoft(request: Request, db: D1Database, url: URL
   if (typeof body?.idToken === 'string') {
     const checked = await verifyMsToken(body.idToken, env.id, env.tenant || 'common', now, fetchImpl, nonce || undefined);
     if (!checked.claims) return json({ error: 'bad_token', why: checked.why }, 401);
-    return await signInWithClaims(db, checked.claims, now);
+    return await signInWithClaims(db, checked.claims, now, doorOf(request));
   }
   if (!code || !verifier || !nonce || !redirect) return json({ error: 'bad_request' }, 400);
   const tenant = env.tenant || 'common';
@@ -89,13 +89,13 @@ export async function handleMicrosoft(request: Request, db: D1Database, url: URL
   const checked = await verifyMsToken(tokens.id_token, env.id, tenant, now, fetchImpl, nonce);
   if (!checked.claims) return json({ error: 'bad_token', why: checked.why }, 401);
   const claims = checked.claims;
-  return await signInWithClaims(db, claims, now);
+  return await signInWithClaims(db, claims, now, doorOf(request));
 }
 
 // One place that turns verified Microsoft claims into a session, whether they came from a code swap in the
 // browser or an ID token handed in by the app. Every answer carries role and staff as well as the session
 // header, because the app decides who sees the panel from those two fields and nothing else.
-async function signInWithClaims(db: D1Database, claims: MsClaims, now: number): Promise<Response> {
+async function signInWithClaims(db: D1Database, claims: MsClaims, now: number, door: 'web' | 'android' = 'web'): Promise<Response> {
   const email = (claims.email ?? '').trim().toLowerCase();
   if (!email.includes('@')) return json({ error: 'no_email' }, 400);
 
@@ -108,7 +108,7 @@ async function signInWithClaims(db: D1Database, claims: MsClaims, now: number): 
     await attachByInvite(db, row.id, email, now).catch(() => undefined);
     await db.prepare('UPDATE players SET email = ?, name = ?, provider = ? WHERE id = ?').bind(email, (claims.name ?? '').slice(0, 80) || null, 'microsoft', row.id).run().catch(() => undefined);
     const session = await startSession(db, row.id, now);
-    await recordSignIn(db, row.id, 'web', now, 0, 'microsoft');
+    await recordSignIn(db, row.id, door, now, 0, 'microsoft');
     return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin, role, staff: role !== 'student' }), session.cookie, session.token);
   }
   // A first sign-in with Microsoft makes the account, named after the display name the university holds.
@@ -121,12 +121,12 @@ async function signInWithClaims(db: D1Database, claims: MsClaims, now: number): 
       await db.prepare('INSERT INTO players (id, nick, nick_lc, created, google_hash, email, name, provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, nick, nick.toLowerCase(), now, hashSub, email, (claims.name ?? '').slice(0, 80) || null, 'microsoft').run();
       await attachByInvite(db, id, email, now).catch(() => undefined);
       const session = await startSession(db, id, now);
-      await recordSignIn(db, id, 'web', now, 0, 'microsoft');
+      await recordSignIn(db, id, door, now, 0, 'microsoft');
       const role = await staffRole(db, id);
       return withCookie(json({ player: id, nick, avatar: null, admin, role, staff: role !== 'student', created: true }), session.cookie, session.token);
     } catch {
       const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(hashSub).first<{ id: string; nick: string; avatar: string | null }>();
-      if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, 'web', now, 0, 'microsoft'); const role = await staffRole(db, again.id); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin, role, staff: role !== 'student' }), session.cookie, session.token); }
+      if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, door, now, 0, 'microsoft'); const role = await staffRole(db, again.id); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin, role, staff: role !== 'student' }), session.cookie, session.token); }
     }
   }
   return json({ error: 'nick_taken', admin }, 409);

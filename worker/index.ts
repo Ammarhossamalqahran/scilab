@@ -9,6 +9,7 @@ import { handleAchievements } from './achievements';
 import { handleBeacon } from './beacon';
 import { handleMicrosoft } from './ms';
 import { handleAdminGoogle } from './adminAuth';
+import { handleAdminAnalytics } from './analytics';
 import { handleAdmin, handleAdminPush, handleAdminWinner, handleAdminCode, handleAdminPhotos, handleAdminPhotoDecision, handleAdminOpinions, handleAdminOpinionDecision, handleAdminVisits, handleAdminSources, handleAdminThreads, handleAdminAudit, handleAdminExamState, handleAdminExamGate } from './admin';
 import { handleAsk } from './ask';
 import { handleOpinion } from './opinions';
@@ -66,7 +67,11 @@ export default {
       url.pathname.startsWith('/api/admin/') ||
       url.pathname === '/api/push/vapid-key' || url.pathname.startsWith('/api/push/kind') ||
       url.pathname.startsWith('/api/photo/') || url.pathname === '/api/photo' ||
-      url.pathname.startsWith('/api/uni/logo/')
+      url.pathname.startsWith('/api/uni/logo/') ||
+      // The page beacon is the one write a signed-out visitor must be able to make: it is how a visit is
+      // counted at all. It stores a path, a duration, a device class and a random id the browser made for
+      // itself - nothing about a person - and it reads nothing back. Only POST: nothing else reaches it.
+      (url.pathname === '/api/beacon' && request.method === 'POST')
     );
     if (mandatorySignIn) {
       const who = await sessionPlayer(request, env.DB).catch(() => null);
@@ -92,6 +97,7 @@ export default {
       if (url.pathname === '/api/admin/accounts' && request.method === 'GET') return await handleAdminAccounts(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/visits' && request.method === 'GET') return await handleAdminVisits(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/sources' && request.method === 'GET') return await handleAdminSources(request, env.DB, env.ADMIN_KEY);
+      if (url.pathname === '/api/admin/analytics' && request.method === 'GET') return await handleAdminAnalytics(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/admin/role' && request.method === 'POST') return await handleAdminRole(request, env.DB, env.ADMIN_KEY);
       if (url.pathname === '/api/opinions' || url.pathname.startsWith('/api/opinion/') || url.pathname === '/api/opinion' || url.pathname === '/api/feedback') return await handleOpinion(request, env.DB, url, Date.now(), env.TURNSTILE_SECRET);
       // Read-only content for the Android app. Exact paths only: /api/exam/ (with a slash) stays the exam system.

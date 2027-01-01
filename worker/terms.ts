@@ -22,6 +22,26 @@ function ensureTermsSchema(db: D1Database): Promise<void> {
 // Only the version the site is actually showing counts. An older or made-up version is not consent to this one.
 export const termsAgreed = (version: unknown): boolean => typeof version === 'string' && version === TERMS_VERSION;
 
+// The app door had a grace window. Builds already installed when the gate shipped send no terms at all, so from
+// the day it went in until the end of 5 January 2027 an app sign-in without the current version is let through
+// and written down as pending, never as consent. From 6 January it refuses like the web door. The web door has
+// no window at all: a browser always has the new page in front of it.
+export const TERMS_GRACE_UNTIL = Date.parse('2027-01-05T23:59:59+02:00');
+export const inTermsGrace = (now: number, door: string): boolean => door === 'android' && now <= TERMS_GRACE_UNTIL;
+
+// An app sign-in let through by the grace window. It is not consent and it is never counted as consent: it is a
+// row that says this account still owes an answer, so it can be asked once its build is updated.
+export async function recordPendingConsent(db: D1Database, player: string, version: unknown, now: number, door: string): Promise<void> {
+  try {
+    await ensureTermsSchema(db);
+    await db.prepare('CREATE TABLE IF NOT EXISTS terms_pending (player TEXT NOT NULL, version TEXT NOT NULL, at INTEGER NOT NULL, door TEXT, PRIMARY KEY (player, version))').run();
+    const shown = typeof version === 'string' && version ? version : 'none';
+    await db.prepare('INSERT OR REPLACE INTO terms_pending (player, version, at, door) VALUES (?, ?, ?, ?)').bind(player, shown, now, door).run();
+  } catch (e) {
+    console.error('terms_pending_write', e instanceof Error ? e.message : 'unknown');
+  }
+}
+
 // Writes the agreement against the account. A failure is logged, never turned into a cheerful answer: an
 // agreement that looks recorded and is not is worse than no agreement at all.
 export async function recordConsent(db: D1Database, player: string, version: unknown, now: number, door: string | null = null): Promise<boolean> {

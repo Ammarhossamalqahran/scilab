@@ -5,7 +5,7 @@ import { ownerSessionFor } from './adminAuth';
 import { staffRole } from './names';
 import { attachByInvite } from './uni';
 import { recordSignIn, doorOf } from './sources';
-import { termsAgreed, recordConsent, TERMS_VERSION } from './terms';
+import { termsAgreed, recordConsent, recordPendingConsent, inTermsGrace, TERMS_VERSION } from './terms';
 
 // Microsoft sign-in for the university accounts. The browser sends the visitor to Microsoft with a PKCE
 // challenge, comes back with a one-time code, and this Worker swaps that code for an ID token and verifies
@@ -86,7 +86,10 @@ export async function handleMicrosoft(request: Request, db: D1Database, url: URL
   const body = await request.json().catch(() => null) as { code?: unknown; verifier?: unknown; nonce?: unknown; redirect?: unknown; adopt?: unknown; idToken?: unknown; door?: unknown; terms?: unknown } | null;
   // No sign-in without agreeing to the terms first, and the agreement is written against the account below.
   const terms = typeof body?.terms === 'string' ? body.terms : '';
-  if (!termsAgreed(terms)) return json({ error: 'terms_required', version: TERMS_VERSION }, 400);
+  // The same door test the sign-in itself uses, decided before anything is consumed.
+  const appDoor = doorOf(request) === 'android' || (typeof body?.door === 'string' && /^(app|android)$/i.test(body.door.trim()));
+  const grace = inTermsGrace(now, appDoor ? 'android' : 'web');
+  if (!termsAgreed(terms) && !grace) return json({ error: 'terms_required', version: TERMS_VERSION }, 400);
   const code = typeof body?.code === 'string' ? body.code : '';
   const verifier = typeof body?.verifier === 'string' ? body.verifier : '';
   const nonce = typeof body?.nonce === 'string' ? body.nonce : '';
@@ -154,7 +157,7 @@ async function signInWithClaims(db: D1Database, claims: MsClaims, now: number, d
     await db.prepare('UPDATE players SET email = ?, name = ?, provider = ? WHERE id = ?').bind(email, (claims.name ?? '').slice(0, 80) || null, 'microsoft', row.id).run().catch(() => undefined);
     const session = await startSession(db, row.id, now);
     await recordSignIn(db, row.id, door, now, 0, 'microsoft');
-    await recordConsent(db, row.id, terms, now, door);
+    if (termsAgreed(terms)) await recordConsent(db, row.id, terms, now, door); else await recordPendingConsent(db, row.id, terms, now, door);
     return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin, role, staff: role !== 'student' }), session.cookie, session.token);
   }
   // A first sign-in with Microsoft makes the account, named after the display name the university holds.
@@ -168,12 +171,12 @@ async function signInWithClaims(db: D1Database, claims: MsClaims, now: number, d
       await attachByInvite(db, id, email, now).catch(() => undefined);
       const session = await startSession(db, id, now);
       await recordSignIn(db, id, door, now, 0, 'microsoft');
-      await recordConsent(db, id, terms, now, door);
+      if (termsAgreed(terms)) await recordConsent(db, id, terms, now, door); else await recordPendingConsent(db, id, terms, now, door);
       const role = await staffRole(db, id);
       return withCookie(json({ player: id, nick, avatar: null, admin, role, staff: role !== 'student', created: true }), session.cookie, session.token);
     } catch {
       const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(hashSub).first<{ id: string; nick: string; avatar: string | null }>();
-      if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, door, now, 0, 'microsoft'); await recordConsent(db, again.id, terms, now, door); const role = await staffRole(db, again.id); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin, role, staff: role !== 'student' }), session.cookie, session.token); }
+      if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, door, now, 0, 'microsoft'); if (termsAgreed(terms)) await recordConsent(db, again.id, terms, now, door); else await recordPendingConsent(db, again.id, terms, now, door); const role = await staffRole(db, again.id); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin, role, staff: role !== 'student' }), session.cookie, session.token); }
     }
   }
   return json({ error: 'nick_taken', admin }, 409);

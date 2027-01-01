@@ -1486,6 +1486,12 @@ img[loading="lazy"], .specimen-thumbnail, .module-card-photo { background: color
    wherever the gate is drawn, back to full strength the moment the tick is given. */
 .button.google-btn:disabled, .button.ms-btn:disabled { opacity: .42; cursor: not-allowed; filter: saturate(.45); }
 .button.google-btn:disabled:hover, .button.ms-btn:disabled:hover { opacity: .42; }
+/* The changed-terms ask when the server says it blocks: a scrim that swallows taps, one live control, and the page
+   underneath left mounted so agreeing puts the reader back exactly where they were. */
+.terms-scrim { position: fixed; inset: 0; z-index: 300; display: flex; padding: 16px; overflow-y: auto; background: rgba(8, 12, 10, .62); backdrop-filter: blur(3px); }
+.terms-scrim-card { margin: auto; width: min(460px, 100%); box-sizing: border-box; padding: 18px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface-raised, var(--surface)); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+.terms-scrim-card p { margin: 0 0 10px; font-size: 14px; line-height: 1.6; }
+.terms-scrim-card small { display: block; margin-top: 8px; color: var(--coral); }
 .consent-line { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); }
 .consent-line label { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.6; cursor: pointer; }
 .consent-line input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--accent); cursor: pointer; }

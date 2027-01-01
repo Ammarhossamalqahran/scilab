@@ -82,7 +82,7 @@ export async function handleTerms(request: Request, db: D1Database, url: URL, no
       const row = await db.prepare('SELECT version, at FROM terms_consents WHERE player = ? ORDER BY at DESC LIMIT 1').bind(auth.player).first<{ version: string; at: number }>();
       // `blocking` is a server switch, not a build decision: the app reads it to know whether a changed-terms notice
       // only reminds or holds the screen. It is false for now, so a stale build cannot freeze the answer into itself.
-      return json({ version: TERMS_VERSION, agreed: row?.version === TERMS_VERSION, at: row?.at ?? null, blocking: false });
+      return json({ version: TERMS_VERSION, agreed: row?.version === TERMS_VERSION, at: row?.at ?? null, blocking: true });
     } catch (e) {
       console.error('terms_consent_read', e instanceof Error ? e.message : 'unknown');
       return json({ error: 'not_read', version: TERMS_VERSION }, 500);

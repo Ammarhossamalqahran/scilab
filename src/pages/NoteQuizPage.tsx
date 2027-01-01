@@ -48,7 +48,7 @@ export function NoteQuizPage() {
   function again() { setRound((r) => r + 1); setIndex(0); setScore(0); setChosen(null); }
 
   return (
-    <div className="page page-challenge">
+    <div className="page page-challenge" data-live-round={!done ? '1' : undefined}>
       <div className="eyebrow">{ar ? 'اختبار الجمل' : 'SENTENCE QUIZ'}</div>
       <h1 className="chal-title">{ar ? 'أنهي شريحة بتوصفها الجملة دي؟' : 'Which slide does this sentence describe?'}</h1>
       <p className="chal-lead">{ar ? 'الجمل من ملاحظات المذاكرة ذات المصدر. النتيجة مبتتحفظش.' : 'Sentences come from the sourced study notes. Your score is not saved.'}</p>

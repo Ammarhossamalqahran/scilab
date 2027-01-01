@@ -50,13 +50,13 @@ export async function fetchTermsNotice(): Promise<{ version: string; date: strin
   } catch { return null; }
 }
 
-export async function myConsent(): Promise<{ version: string; agreed: boolean; at: number | null } | null> {
+export async function myConsent(): Promise<{ version: string; agreed: boolean; at: number | null; blocking: boolean } | null> {
   try {
     const res = await fetch('/api/terms/consent');
     if (!res.ok) return null;
-    const body = await res.json() as { version?: unknown; agreed?: unknown; at?: unknown };
+    const body = await res.json() as { version?: unknown; agreed?: unknown; at?: unknown; blocking?: unknown };
     if (typeof body.version !== 'string') return null;
-    return { version: body.version, agreed: body.agreed === true, at: typeof body.at === 'number' ? body.at : null };
+    return { version: body.version, agreed: body.agreed === true, at: typeof body.at === 'number' ? body.at : null, blocking: body.blocking === true };
   } catch { return null; }
 }
 

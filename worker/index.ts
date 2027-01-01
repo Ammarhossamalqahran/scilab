@@ -12,6 +12,7 @@ import { handleAdminGoogle } from './adminAuth';
 import { handleAdminAnalytics } from './analytics';
 import { handleBirthday } from './birthday';
 import { handleTerms } from './terms';
+import { handleLab } from './lab';
 import { handleAdmin, handleAdminPush, handleAdminWinner, handleAdminCode, handleAdminPhotos, handleAdminPhotoDecision, handleAdminOpinions, handleAdminOpinionDecision, handleAdminVisits, handleAdminSources, handleAdminThreads, handleAdminAudit, handleAdminExamState, handleAdminExamGate } from './admin';
 import { handleAsk } from './ask';
 import { handleOpinion } from './opinions';
@@ -53,6 +54,12 @@ export default {
     // The daily slide deck as one download, for an app that would rather never depend on a window.
     // Served straight from the assets; /api/daily/deck is the same data day by day.
     if (url.pathname === '/api/daily-deck.json') return env.ASSETS.fetch(request);
+    // A study exercise on a missing rate limit. It lives outside /api/ and before the assets fallback, because a
+    // Worker route after that line never runs. It sends nothing to anyone and it is not linked from the site.
+    if (url.pathname === '/lab' || url.pathname === '/lab/sendcode') {
+      if (!env.DB) return new Response(JSON.stringify({ ok: true, count: null }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+      return await handleLab(request, env.DB, url);
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (!env.DB) return new Response(JSON.stringify({ error: 'no_database' }), { status: 503, headers: { 'content-type': 'application/json' } });
     // Maintenance mode, before any route sees the request. The exemptions live in one function in app.ts.

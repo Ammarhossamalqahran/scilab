@@ -1482,6 +1482,10 @@ img[loading="lazy"], .specimen-thumbnail, .module-card-photo { background: color
 .bday-body-inner { padding: 10px 2px 0; }
 .bday-body-inner p { margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .bday-card { transition: none; } }
+/* A sign-in button behind the terms gate has to look unavailable, not just be unavailable: same dimming
+   wherever the gate is drawn, back to full strength the moment the tick is given. */
+.button.google-btn:disabled, .button.ms-btn:disabled { opacity: .42; cursor: not-allowed; filter: saturate(.45); }
+.button.google-btn:disabled:hover, .button.ms-btn:disabled:hover { opacity: .42; }
 .consent-line { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); }
 .consent-line label { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.6; cursor: pointer; }
 .consent-line input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--accent); cursor: pointer; }

@@ -35,7 +35,11 @@ const BADGES: { id: string; name_ar: string; how_ar: string; has: (c: Counters) 
   { id: 'five_nights', name_ar: 'مذاكرة بعد نص الليل خمس مرات', how_ar: 'ذاكرت بعد نص الليل في خمس ليالي.', has: (c) => c.nights >= 5 },
 ];
 
+// A title nobody earns by playing: the founder's-birthday gift, granted only by pressing the claim button on
+// the day (worker/birthday.ts). has() is false so the counter pass can never hand it out by accident; the
+// claim writes the player_titles row itself, and the title is worn like any other once that row exists.
 const TITLES: { id: string; name_ar: string; how_ar: string; has: (c: Counters) => boolean }[] = [
+  { id: 'birthday_guest', name_ar: 'ضيف عيد الميلاد', how_ar: 'استلمت هدية عيد ميلاد مؤسس مجهرك.', has: () => false },
   { id: 'science_student', name_ar: 'طالب علوم', how_ar: 'لكل واحد عنده حساب.', has: () => true },
   { id: 'sharp_eye', name_ar: 'عين حادة', how_ar: 'جبت 50 في جولة التحدي.', has: (c) => c.bestScore >= 50 },
   { id: 'lab_pro', name_ar: 'محترف معمل', how_ar: 'جبت 100 في جولة التحدي.', has: (c) => c.bestScore >= 100 },

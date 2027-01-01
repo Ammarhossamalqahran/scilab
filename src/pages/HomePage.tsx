@@ -6,6 +6,7 @@ import { StudentOpinions } from '../components/StudentOpinions';
 import { lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 const RequestBox = lazy(() => import('../components/RequestBox').then((m) => ({ default: m.RequestBox })));
 import { DailyGoalCard } from '../components/DailyGoalCard';
+import { BirthdayBanner } from '../components/BirthdayBanner';
 
 // Below-the-fold blocks mount when they come near the viewport, so the first load carries the
 // slide the student is looking at and nothing else.
@@ -41,6 +42,7 @@ export function HomePage() {
 
   return (
     <div className="page page-home">
+      <BirthdayBanner />
       <DailyGoalCard />
       <section className="home-hero">
         <div className="hero-copy">

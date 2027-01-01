@@ -18,7 +18,10 @@ export const CHALLENGE_PREFIX: Record<string, string> = { sprint60: 'sp60', tf: 
 for (const [mode, mins] of Object.entries(CHALLENGE_TIERS)) mins.forEach((min, i) => { SCORE_RULES[`${CHALLENGE_PREFIX[mode]}-${i + 1}`] = { mode, min }; });
 export const ALL_MODES = ['sprint60', 'tf', 'dept', 'survival'];
 export const STREAK_RULES: Record<string, number> = { streak7: 7, streak14: 14, streak30: 30, streak60: 60 }; // best run of visit days, recorded by the server (phase 2)
-export const SERVER_FRAMES = [...Object.keys(SCORE_RULES), 'allround', ...Object.keys(STREAK_RULES)]; // frames the server decides
+// 'birthday' is the founder's-birthday gift (worker/birthday.ts): the server grants it when the account
+// presses the claim button on the day, and nothing else can hand it out. It is in this list so it may be
+// worn once granted, and only then.
+export const SERVER_FRAMES = [...Object.keys(SCORE_RULES), 'allround', ...Object.keys(STREAK_RULES), 'birthday']; // frames the server decides
 export const OWNER_ONLY = ['rank1-month', 'rank1-x3'];
 
 let ready: Promise<void> | null = null;

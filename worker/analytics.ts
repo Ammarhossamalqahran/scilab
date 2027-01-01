@@ -4,6 +4,7 @@ import { cairoDay } from './frames';
 import { ensureSourceSchema } from './sources';
 import { ensureBeaconSchema } from './beacon';
 import { ensureSessionSchema } from './session';
+import { birthdayCount, BIRTHDAY_DAY } from './birthday';
 
 // The owner's numbers: how many people came, how many signed in, which door they came through, how long a
 // session lasted, and when the last one was. Everything here is read from rows that already exist - the page
@@ -96,7 +97,9 @@ export async function handleAdminAnalytics(request: Request, db: D1Database, adm
     sessionsMeasured: list.reduce((n, d) => n + d.sessions, 0),
   };
 
+  const birthday = await birthdayCount(db).catch(() => ({ claims: 0, lastAt: null as number | null }));
   return json({
+    birthday: { day: BIRTHDAY_DAY, claims: birthday.claims, lastAt: birthday.lastAt },
     from: ANALYTICS_FROM,
     today,
     days: list.map((d) => ({ day: d.day, visitors: d.visitors, signedIn: d.signedIn, googleWeb: d.googleWeb, googleApp: d.googleApp, msWeb: d.msWeb, msApp: d.msApp, other: d.other, sessions: d.sessions, avgSessionMin: d.avgMin, lastVisit: clock(d.lastAt) })),

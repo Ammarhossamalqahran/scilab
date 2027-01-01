@@ -82,7 +82,10 @@ export async function handlePush(request: Request, db: D1Database, url: URL): Pr
       if (w) return json({ kind: 'winner', lang });
     }
     const row = await db.prepare("SELECT v FROM kv WHERE k = 'kind'").first<{ v: string }>();
-    return json({ kind: row?.v === 'monthly' ? 'monthly' : 'daily', lang });
+    // 'birthday' is the founder's birthday line (worker/birthday.ts): the notification text itself lives in
+    // the service worker, the same way every other line does, because a push carries no message.
+    const kind = row?.v === 'monthly' ? 'monthly' : row?.v === 'birthday' ? 'birthday' : 'daily';
+    return json({ kind, lang });
   }
   if (url.pathname === '/api/push/test' && request.method === 'POST') {
     // One push, and only to an endpoint already stored for the signed-in player: a stranger cannot use
@@ -130,7 +133,7 @@ export async function handlePush(request: Request, db: D1Database, url: URL): Pr
 }
 
 // Called by the daily cron. Subscriptions the push service reports as gone (404/410) are removed.
-export async function sendDaily(db: D1Database, fetchImpl: typeof fetch = fetch, kind: 'daily' | 'monthly' = 'daily'): Promise<{ sent: number; removed: number; failed: number }> {
+export async function sendDaily(db: D1Database, fetchImpl: typeof fetch = fetch, kind: 'daily' | 'monthly' | 'birthday' = 'daily'): Promise<{ sent: number; removed: number; failed: number }> {
   await ensureSchema(db);
   const keys = await getKeys(db);
   // The push is empty, so the service worker asks /api/push/kind which message to show.

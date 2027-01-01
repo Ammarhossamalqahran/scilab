@@ -22,6 +22,16 @@ function touchStreak(): number {
 }
 
 // In-site teaser shown once a day. It works everywhere, including where push is not available.
+// The week before the founder's birthday: the reminder toggle is the one thing standing between a phone and
+// the midnight notification, so for those days it is the primary button and carries one line saying why.
+// This is a UI hint only: it asks for nothing and grants nothing.
+const birthdayWeek = () => {
+  const now = new Date();
+  const day = Number(now.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).slice(8, 10));
+  const month = Number(now.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).slice(5, 7));
+  return month === 1 && day >= 4 && day <= 10;
+};
+
 export function ReminderBanner() {
   const { locale } = usePreferences();
   const ar = locale === 'ar';
@@ -69,13 +79,14 @@ export function ReminderBanner() {
       <div className="remind-actions">
         <Link className="quiet-button" to="/challenge" onClick={close}>{ar ? 'ابدأ التحدي' : 'Start the challenge'}</Link>
         {(state === 'off' || state === 'on') && (
-          <button type="button" className="quiet-button" onClick={toggle} disabled={busy}>
+          <button type="button" className={state === 'off' && birthdayWeek() ? 'button button-primary' : 'quiet-button'} onClick={toggle} disabled={busy}>
             {state === 'on' ? (ar ? 'وقّف التذكير اليومي' : 'Turn off daily reminder') : (ar ? 'فعّل التذكير اليومي' : 'Enable daily reminder')}
           </button>
         )}
         {testMode && state === 'on' && <button type="button" className="quiet-button" onClick={test} disabled={busy}>{ar ? 'ابعت إشعار تجريبي' : 'Send test notification'}</button>}
         <button type="button" className="quiet-button" onClick={close}>{ar ? 'اخفي' : 'Hide'}</button>
       </div>
+      {state === 'off' && birthdayWeek() && <small>{ar ? 'فعّله عشان ميلاد مجهرك ميفوتكش: الإشعار بيوصل يوم ١٠ يناير.' : "Turn it on so you do not miss Mijharak's birthday: the notification arrives on 10 January."}</small>}
       {state === 'needs-install' && <small>{ar ? 'عشان التذكير يشتغل على الآيفون: من زر المشاركة اختار "إضافة إلى الشاشة الرئيسية"، افتح التطبيق من هناك وفعّله.' : 'For reminders on iPhone: tap Share, "Add to Home Screen", open Mijharak from there, then enable.'}</small>}
       {state === 'denied' && <small>{ar ? 'الإشعارات مقفولة من إعدادات المتصفح.' : 'Notifications are blocked in your browser settings.'}</small>}
       {note && <small>{note}</small>}

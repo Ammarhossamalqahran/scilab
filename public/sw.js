@@ -115,6 +115,9 @@ self.addEventListener('push', (event) => {
         if (c.user) parts.push(ar ? 'مستخدم جديد: ' + c.user : 'New user: ' + c.user);
         if (c.review) parts.push(ar ? 'محتاج موافقتك: ' + c.review : 'Needs approval: ' + c.review);
         await show(ar ? 'مجهرك · المالك' : 'مجهرك · owner', parts.join(ar ? '، ' : ', ') || 'مجهرك', 'scilab-admin', lang, '/admin');
+      } else if (kind === 'birthday') {
+        // The founder's birthday: one line, and the gift is waiting in the app. Nothing to buy, nothing to click through.
+        await show(lang === 'ar' ? 'مجهرك · عيد ميلاد' : 'Mijharak · birthday', lang === 'ar' ? 'كل سنة وانت طيب يا صاحب مجهرك 🎂 النهارده عيد ميلادك، والهدية مستنياك في التطبيق.' : 'Happy birthday to Mijharak\'s founder 🎂 The gift is waiting for you in the app.', 'scilab-birthday', lang, '/');
       } else if (kind === 'winner') {
         // Private message: the notification never shows its text, only that one is waiting.
         await show('مجهرك', lang === 'ar' ? 'عندك رسالة خاصة من مجهرك. افتح الموقع عشان تشوفها.' : 'You have a private message from مجهرك. Open the site to read it.', 'scilab-winner', lang, '/');

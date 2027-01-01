@@ -38,6 +38,18 @@ export async function fetchTermsVersion(): Promise<string> {
 }
 
 // What the server holds for the signed-in account: which version it agreed to, and whether that is the current one.
+// A change that has been announced but is not in force yet, as the server holds it.
+export async function fetchTermsNotice(): Promise<{ version: string; date: string | null } | null> {
+  try {
+    const res = await fetch('/api/terms');
+    if (!res.ok) return null;
+    const body = await res.json() as { notice?: unknown };
+    const notice = body.notice as { version?: unknown; date?: unknown } | null;
+    if (!notice || typeof notice.version !== 'string') return null;
+    return { version: notice.version, date: typeof notice.date === 'string' ? notice.date : null };
+  } catch { return null; }
+}
+
 export async function myConsent(): Promise<{ version: string; agreed: boolean; at: number | null } | null> {
   try {
     const res = await fetch('/api/terms/consent');

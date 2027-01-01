@@ -56,8 +56,24 @@ export async function recordConsent(db: D1Database, player: string, version: unk
   }
 }
 
+// A change is announced before it takes effect. The notice lives in kv (terms_notice = {"version":"…","date":"…"}) and
+// the site shows it to everybody, signed in or not; the change itself is the version bump, which asks again. A read
+// that fails says so in the log and shows no notice rather than a made-up one.
+async function termsNotice(db: D1Database): Promise<{ version: string; date: string | null } | null> {
+  try {
+    const row = await db.prepare("SELECT v FROM kv WHERE k = 'terms_notice'").first<{ v: string }>();
+    if (!row?.v) return null;
+    const parsed = JSON.parse(row.v) as { version?: unknown; date?: unknown };
+    if (typeof parsed.version !== 'string' || !parsed.version) return null;
+    return { version: parsed.version, date: typeof parsed.date === 'string' ? parsed.date : null };
+  } catch (e) {
+    console.error('terms_notice_read', e instanceof Error ? e.message : 'unknown');
+    return null;
+  }
+}
+
 export async function handleTerms(request: Request, db: D1Database, url: URL, now = Date.now()): Promise<Response> {
-  if (url.pathname === '/api/terms' && request.method === 'GET') return json({ version: TERMS_VERSION, updated: TERMS_UPDATED });
+  if (url.pathname === '/api/terms' && request.method === 'GET') return json({ version: TERMS_VERSION, updated: TERMS_UPDATED, notice: await termsNotice(db) });
   if (url.pathname === '/api/terms/consent' && request.method === 'GET') {
     const auth = await requireSession(request, db, '', now);
     if ('response' in auth) return auth.response;

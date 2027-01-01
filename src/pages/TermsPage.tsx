@@ -71,8 +71,8 @@ export function TermsPage() {
 
       <h2>{ar ? 'تغييرات في الشروط' : 'Changes to these terms'}</h2>
       <p>{ar
-        ? 'لما الشروط تتغير، بنرفع رقم النسخة اللي تحت، والموقع بيطلب منك توافق تاني عند الدخول. لو فضلت تستخدم الموقع بعد التغيير، يبقى موافق على النسخة الجديدة.'
-        : 'When the terms change, the version number below goes up and the site asks you to agree again when you sign in. If you keep using the site after a change, you are agreeing to the new version.'}</p>
+        ? 'لما الشروط تتغير، بنرفع رقم النسخة اللي تحت، والموقع بيطلب منك توافق تاني عند الدخول. لو فضلت تستخدم الموقع بعد التغيير، يبقى موافق على النسخة الجديدة. وقبل ما أي تغيير يشتغل، بننزّل إشعار في الموقع بتاريخ النسخة الجديدة، وبنبعته كإشعار على الموبايل لكل اللي مفعّل التنبيهات.'
+        : 'When the terms change, the version number below goes up and the site asks you to agree again when you sign in. If you keep using the site after a change, you are agreeing to the new version. Before any change takes effect, a notice carrying its date goes up on the site, and it is sent as a phone notification to everyone who has notifications switched on.'}</p>
 
       <h2>{ar ? 'تلاقينا إزاي' : 'How to reach us'}</h2>
       <p>{ar

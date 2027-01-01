@@ -25,7 +25,8 @@ export function ConsentLine({ version: given }: { version?: string }) {
           {ar ? ' وموافق عليها، وإني داخل الموقع على مسؤوليتي.' : ', I agree to them, and I use the site at my own risk.'}
         </span>
       </label>
-      {version && <small>{ar ? `نسخة الشروط: ${version}` : `Terms version: ${version}`}</small>}
+      {/* The version is printed exactly as the server sends it: bdi keeps the Arabic paragraph from reordering it. */}
+      {version && <small>{ar ? 'نسخة الشروط: ' : 'Terms version: '}<bdi dir="ltr">{version}</bdi></small>}
     </div>
   );
 }

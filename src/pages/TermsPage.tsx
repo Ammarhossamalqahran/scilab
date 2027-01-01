@@ -79,7 +79,7 @@ export function TermsPage() {
         ? 'من زرار الملاحظات اللي في الموقع: اكتب رسالتك وهتوصل لصاحب الموقع.'
         : 'Use the feedback button on the site: write your message and it reaches the site owner.'}</p>
 
-      {version && <p className="terms-version">{ar ? `نسخة الشروط: ${version}` : `Terms version: ${version}`}</p>}
+      {version && <p className="terms-version">{ar ? 'نسخة الشروط: ' : 'Terms version: '}<bdi dir="ltr">{version}</bdi></p>}
     </div>
   );
 }

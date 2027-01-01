@@ -57,7 +57,7 @@ export function TermsNotice() {
     return (
       <div className="terms-scrim">
         <div className="terms-scrim-card" role="dialog" aria-modal="true" aria-label={ar ? 'شروط الاستخدام' : 'Terms of use'}>
-          <p><strong>{ar ? `شروط الاستخدام اتغيرت (نسخة ${ask.version}).` : `The terms of use have changed (version ${ask.version}).`}</strong></p>
+          <p><strong>{ar ? 'شروط الاستخدام اتغيرت (نسخة ' : 'The terms of use have changed (version '}<bdi dir="ltr">{ask.version}</bdi>{ar ? ').' : ').'}</strong></p>
           <p>{ar ? 'لازم توافق على النسخة الجديدة قبل ما تكمّل.' : 'Agree to the new version before you carry on.'}</p>
           <ConsentLine version={ask.version} />
           <button ref={goRef} className="button button-primary" onClick={() => void agree()} disabled={busy || !agreed}>{ar ? 'أوافق على النسخة الجديدة' : 'Agree to the new version'}</button>
@@ -71,10 +71,10 @@ export function TermsNotice() {
     <div className="remind-banner" role="status">
       {notice && (
         <p>{ar
-          ? `الشروط هتتغير: النسخة ${notice.version}${notice.date ? ` بتاريخ ${notice.date}` : ''}.`
-          : `The terms are changing: version ${notice.version}${notice.date ? `, dated ${notice.date}` : ''}.`}</p>
+          ? <>الشروط هتتغير: النسخة <bdi dir="ltr">{notice.version}</bdi>{notice.date ? <> بتاريخ <bdi dir="ltr">{notice.date}</bdi></> : null}.</>
+          : <>The terms are changing: version <bdi dir="ltr">{notice.version}</bdi>{notice.date ? <>, dated <bdi dir="ltr">{notice.date}</bdi></> : null}.</>}</p>
       )}
-      {ask && <p>{ar ? `شروط الاستخدام اتغيرت (نسخة ${ask.version}).` : `The terms of use have changed (version ${ask.version}).`}</p>}
+      {ask && <p>{ar ? 'شروط الاستخدام اتغيرت (نسخة ' : 'The terms of use have changed (version '}<bdi dir="ltr">{ask.version}</bdi>{ar ? ').' : ').'}</p>}
       {ask && <ConsentLine version={ask.version} />}
       {ask && <button className="button button-primary" onClick={() => void agree()} disabled={busy || !agreed}>{ar ? 'أوافق على النسخة الجديدة' : 'Agree to the new version'}</button>}
       {err && <small role="alert">{err}</small>}

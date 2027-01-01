@@ -4,7 +4,7 @@ import { requireSession } from './session';
 // The terms a student agrees to before signing in. The version is the contract: bump it whenever the meaning of
 // the page changes, and every account is asked again on its next sign-in. The page prints the version it shows,
 // and the agreement is written against the account with the moment it was given, so it can be proved later.
-export const TERMS_VERSION = '2027-01-02';
+export const TERMS_VERSION = '2027-01-02.2';
 export const TERMS_UPDATED = '2027-01-02';
 
 const json = (data: unknown, status = 200) =>

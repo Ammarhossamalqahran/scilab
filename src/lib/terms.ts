@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 // The terms the sign-in asks about. The server owns the version: this file only remembers which version the
 // visitor actually ticked, so the sign-in request can carry the exact one they saw.
 export const TERMS_PATH = '/terms';
-export const TERMS_VERSION_FALLBACK = '2027-01-02';
+export const TERMS_VERSION_FALLBACK = '2027-01-02.2';
 
 let agreedVersion = '';
 const listeners = new Set<() => void>();

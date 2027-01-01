@@ -20,8 +20,8 @@ export function TermsPage() {
 
       <h2>{ar ? 'مين اللي ورا الموقع' : 'Who runs it'}</h2>
       <p>{ar
-        ? 'مجهرك موقع مذاكرة عمله طالب/طلبة من كلية العلوم، مش جهة رسمية ومش تابع للكلية أو الجامعة. الموقع بيديره صاحبه، والمسؤول عنه هو اللي بيدفع استضافته وبيدير حساباته.'
-        : 'Mijharak is a study site made by a student or students at the Faculty of Science. It is not an official body and it is not run by the faculty or the university. Its owner runs it and pays for it.'}</p>
+        ? 'مجهرك موقع مذاكرة عمله طالب في كلية الأمن السيبراني، جامعة السويدي للتكنولوجيا. الموقع مش تابع رسميًا للكلية ولا للجامعة، وصاحبه هو اللي بيديره وبيدفع استضافته وبيدير حساباته.'
+        : 'Mijharak is a study site made by a student at the Faculty of Cybersecurity, Al-Sewedy University of Technology. It is not officially affiliated with the faculty or the university, and its owner runs it himself and pays for it.'}</p>
 
       <h2>{ar ? 'بناخد منك إيه' : 'What we take from you'}</h2>
       <ul>

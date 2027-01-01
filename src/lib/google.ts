@@ -27,6 +27,8 @@ export async function startGoogle(mode: 'link' | 'signin' | 'welcome' | 'admin' 
   return true;
 }
 
+import { agreedTerms } from './terms';
+
 async function post(path: string, body: Record<string, unknown>) {
   try {
     const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -57,7 +59,7 @@ export async function completeGoogleFromHash(): Promise<void> {
   const credential = params.get('id_token');
   if (pending?.mode === 'silent') { // background owner re-check: never shows anything, never changes the profile
     if (credential && pending.nonce && pending.at && Date.now() - pending.at < 120_000) {
-      const r = await post('/api/google/signin', { credential, nonce: pending.nonce });
+      const r = await post('/api/google/signin', { credential, nonce: pending.nonce, terms: agreedTerms() });
       if (typeof r.data.admin === 'string') setAdminSession(r.data.admin);
     }
     return;
@@ -71,7 +73,7 @@ export async function completeGoogleFromHash(): Promise<void> {
   }
   if (pending.mode === 'signin' || pending.mode === 'welcome') {
     // The id this browser held before signing in: the server may adopt that old row's progress once.
-      const r = await post('/api/google/signin', { credential, nonce: pending.nonce, adopt: pending.player, ...(pending.mode === 'welcome' ? { create: true } : {}) });
+      const r = await post('/api/google/signin', { credential, nonce: pending.nonce, adopt: pending.player, terms: agreedTerms(), ...(pending.mode === 'welcome' ? { create: true } : {}) });
     if (typeof r.data.admin === 'string') setAdminSession(r.data.admin); // server-verified owner account
     if (r.ok && typeof r.data.player === 'string' && typeof r.data.nick === 'string') {
       try { window.localStorage.setItem('scilab-player-id', r.data.player); window.localStorage.setItem('scilab-signed-in', '1'); } catch { /* ignored */ }

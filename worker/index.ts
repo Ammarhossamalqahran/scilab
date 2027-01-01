@@ -11,6 +11,7 @@ import { handleMicrosoft } from './ms';
 import { handleAdminGoogle } from './adminAuth';
 import { handleAdminAnalytics } from './analytics';
 import { handleBirthday } from './birthday';
+import { handleTerms } from './terms';
 import { handleAdmin, handleAdminPush, handleAdminWinner, handleAdminCode, handleAdminPhotos, handleAdminPhotoDecision, handleAdminOpinions, handleAdminOpinionDecision, handleAdminVisits, handleAdminSources, handleAdminThreads, handleAdminAudit, handleAdminExamState, handleAdminExamGate } from './admin';
 import { handleAsk } from './ask';
 import { handleOpinion } from './opinions';
@@ -122,6 +123,7 @@ export default {
       if (url.pathname === '/api/admin/hidden' || url.pathname === '/api/admin/hide') return await handleAdminHidden(request, env, url, env.ADMIN_KEY);
       if (url.pathname.startsWith('/api/ms/')) return await handleMicrosoft(request, env.DB, url, { id: env.MS_CLIENT_ID, secret: env.MS_CLIENT_SECRET, tenant: env.MS_TENANT, redirect: env.MS_REDIRECT });
       if (url.pathname === '/api/birthday' || url.pathname === '/api/birthday/claim') return await handleBirthday(request, env.DB, url);
+      if (url.pathname === '/api/terms' || url.pathname === '/api/terms/consent') return await handleTerms(request, env.DB, url);
       if (url.pathname === '/api/beacon') return await handleBeacon(request, env.DB);
       if (url.pathname === '/api/progress') return await handleProgress(request, env.DB, url);
       if (url.pathname === '/api/plan') return await handlePlan(request, env, url, url.origin);

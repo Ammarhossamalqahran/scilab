@@ -1,0 +1,63 @@
+import type { D1Database } from './types';
+import { requireSession } from './session';
+
+// The terms a student agrees to before signing in. The version is the contract: bump it whenever the meaning of
+// the page changes, and every account is asked again on its next sign-in. The page prints the version it shows,
+// and the agreement is written against the account with the moment it was given, so it can be proved later.
+export const TERMS_VERSION = '2027-01-02';
+export const TERMS_UPDATED = '2027-01-02';
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+
+let ready: Promise<void> | null = null;
+function ensureTermsSchema(db: D1Database): Promise<void> {
+  ready ??= (async () => {
+    await db.prepare('CREATE TABLE IF NOT EXISTS terms_consents (player TEXT NOT NULL, version TEXT NOT NULL, at INTEGER NOT NULL, door TEXT, PRIMARY KEY (player, version))').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS terms_consents_at ON terms_consents (at)').run().catch(() => undefined);
+  })().catch((e) => { ready = null; throw e; });
+  return ready;
+}
+
+// Only the version the site is actually showing counts. An older or made-up version is not consent to this one.
+export const termsAgreed = (version: unknown): boolean => typeof version === 'string' && version === TERMS_VERSION;
+
+// Writes the agreement against the account. A failure is logged, never turned into a cheerful answer: an
+// agreement that looks recorded and is not is worse than no agreement at all.
+export async function recordConsent(db: D1Database, player: string, version: unknown, now: number, door: string | null = null): Promise<boolean> {
+  if (!termsAgreed(version) || !player) return false;
+  try {
+    await ensureTermsSchema(db);
+    await db.prepare('INSERT OR IGNORE INTO terms_consents (player, version, at, door) VALUES (?, ?, ?, ?)').bind(player, TERMS_VERSION, now, door).run();
+    return true;
+  } catch (e) {
+    console.error('terms_consent_write', e instanceof Error ? e.message : 'unknown');
+    return false;
+  }
+}
+
+export async function handleTerms(request: Request, db: D1Database, url: URL, now = Date.now()): Promise<Response> {
+  if (url.pathname === '/api/terms' && request.method === 'GET') return json({ version: TERMS_VERSION, updated: TERMS_UPDATED });
+  if (url.pathname === '/api/terms/consent' && request.method === 'GET') {
+    const auth = await requireSession(request, db, '', now);
+    if ('response' in auth) return auth.response;
+    try {
+      await ensureTermsSchema(db);
+      const row = await db.prepare('SELECT version, at FROM terms_consents WHERE player = ? ORDER BY at DESC LIMIT 1').bind(auth.player).first<{ version: string; at: number }>();
+      return json({ version: TERMS_VERSION, agreed: row?.version === TERMS_VERSION, at: row?.at ?? null });
+    } catch (e) {
+      console.error('terms_consent_read', e instanceof Error ? e.message : 'unknown');
+      return json({ error: 'not_read', version: TERMS_VERSION }, 500);
+    }
+  }
+  if (url.pathname === '/api/terms/consent' && request.method === 'POST') {
+    const auth = await requireSession(request, db, '', now);
+    if ('response' in auth) return auth.response;
+    const body = await request.json().catch(() => null) as { version?: unknown } | null;
+    if (!termsAgreed(body?.version)) return json({ error: 'terms_stale', version: TERMS_VERSION }, 400);
+    const saved = await recordConsent(db, auth.player, body?.version, now, 'web');
+    if (!saved) return json({ error: 'not_saved', version: TERMS_VERSION }, 500);
+    return json({ ok: true, version: TERMS_VERSION, at: now });
+  }
+  return json({ error: 'not_found' }, 404);
+}

@@ -8,8 +8,7 @@ import { specimenMedia } from '../data/specimenMedia';
 import { recordResult } from '../data/flashcards';
 import { LeaderboardBoard } from '../components/LeaderboardBoard';
 import { startTicket, submitScore, savedNick, saveNick, ensureSignedIn } from '../lib/leaderboardApi';
-import { GoogleButton } from '../components/GoogleButton';
-import { MsButton } from '../components/MsButton';
+import { SignInOptions } from '../components/SignInOptions';
 
 // Survival: three lives, ten seconds per slide, no clock on the whole game. A wrong answer or a timeout costs a life.
 // Scoring matches the 60-second game (+10, streak bonus up to +10). The run ends at 3 lives lost or 60 right answers.
@@ -157,8 +156,7 @@ export function SurvivalPage() {
           {score > 0 && sub !== 'done' && (
             <div className="chal-submit">
               {nick.length >= 2 && <button className="button" onClick={submit} disabled={sub === 'sending'}>{ar ? 'سجّل في لوحة الشرف' : 'Post to leaderboard'}</button>}
-              {nick.length < 2 && <GoogleButton mode="signin" />}
-              {nick.length < 2 && <MsButton />}
+              {nick.length < 2 && <SignInOptions />}
               {nick.length < 2 && <small className="chal-submit-hint">{ar ? 'سجّل دخول عشان نتيجتك تتحفظ في لوحة الشرف.' : 'Sign in so your score is saved to the leaderboard.'}</small>}
               {nick.length >= 2 && <small className="chal-submit-hint">{ar ? `هتتسجل باسم ${nick} من حسابك، وتقدر تغيّره من البروفايل.` : `Posted as ${nick} from your account. You can change it from your profile.`}</small>}
               {sub === 'taken' && <small>{ar ? 'الاسم ده مأخوذ. غيّره من البروفايل.' : 'That name is taken. Change it from your profile.'}</small>}

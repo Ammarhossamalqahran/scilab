@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
 import { examApi, type Account, type Question, type QuizCard, type QuizFull, type ResultRow } from '../lib/examApi';
-import { GoogleButton } from '../components/GoogleButton';
-import { MsButton } from '../components/MsButton';
 import { signOutDevice } from '../lib/google';
 import { checkExtension, waitForExtension, signChallenge, webrtcAddresses, onExtensionEvent, EXTENSION_INSTALL_URL, type GateState } from '../lib/extensionGate';
 import { slideChoices } from '../lib/examQuestions';
 import { specimenMedia } from '../data/specimenMedia';
 import { buildXlsx, downloadBlob } from '../lib/xlsx';
+import { SignInOptions } from '../components/SignInOptions';
 
 // The exam room: one page for both sides. A student sees the quizzes a doctor opened and takes one with
 // the password the doctor gave out. A doctor builds a quiz from the slides, opens it, reads the results
@@ -54,8 +53,7 @@ export function ExamHubPage() {
           <p className="exam-hint">{ar
             ? 'الامتحان بيفتح بحسابك على الموقع. سجّل بجوجل (أو مايكروسوفت لما يتفتح)، وبعدها اكتب كود الدخول اللي الدكتور اداهولك.'
             : 'An exam opens with your site account. Sign in with Google (or Microsoft once it is enabled), then type the entry code your doctor gave you.'}</p>
-          <GoogleButton mode="signin" />
-          <MsButton />
+          <SignInOptions />
           {msg && <p className="exam-msg" role="alert">{msg}</p>}
         </section>
             ) : account.role === 'doctor' ? (

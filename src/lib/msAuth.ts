@@ -1,3 +1,4 @@
+import { agreedTerms } from './terms';
 import { playerId, saveNick, saveAvatar } from './leaderboardApi';
 
 // Microsoft sign-in for the university accounts. Same shape as the Google path: a full-page redirect out,
@@ -57,7 +58,7 @@ export async function completeMicrosoftFromQuery(): Promise<void> {
     const res = await fetch('/api/ms/signin', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ code, verifier: pending.verifier, nonce: pending.nonce, redirect: pending.redirect ?? `${window.location.origin}/` }),
+      body: JSON.stringify({ code, verifier: pending.verifier, nonce: pending.nonce, terms: agreedTerms(), redirect: pending.redirect ?? `${window.location.origin}/` }),
     });
     const data = await res.json().catch(() => ({})) as { player?: string; nick?: string; avatar?: string | null };
     if (!res.ok || typeof data.player !== 'string' || typeof data.nick !== 'string') return;

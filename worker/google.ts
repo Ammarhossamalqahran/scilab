@@ -1,4 +1,5 @@
 import type { D1Database } from './types';
+import { termsAgreed, recordConsent, TERMS_VERSION } from './terms';
 import { startSession, withCookie, requireSession, endSession, clearCookie } from './session';
 import { adoptOldPlayer } from './adopt';
 import { ensureSchema, ipHash } from './leaderboard';
@@ -85,7 +86,11 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
   const n = await db.prepare("SELECT COUNT(*) AS n FROM code_rl WHERE kind = 'google' AND ip = ? AND at > ?").bind(ip, now - 600_000).first<{ n: number }>();
   if ((n?.n ?? 0) >= 30) return json({ error: 'rate_limited' }, 429);
   await db.prepare("INSERT INTO code_rl (kind, ip, at) VALUES ('google', ?, ?)").bind(ip, now).run();
-  const body = await request.json().catch(() => null) as { player?: unknown; credential?: unknown; nonce?: unknown; create?: unknown; adopt?: unknown } | null;
+  const body = await request.json().catch(() => null) as { player?: unknown; credential?: unknown; nonce?: unknown; create?: unknown; adopt?: unknown; terms?: unknown } | null;
+  // Nobody signs in or links an account without agreeing to the terms first. The agreement is written against
+  // the account the moment it is created or found, so it is provable rather than implied by a checkbox.
+  const terms = typeof body?.terms === 'string' ? body.terms : '';
+  if (!termsAgreed(terms) && (url.pathname === '/api/google/signin' || url.pathname === '/api/google/link')) return json({ error: 'terms_required', version: TERMS_VERSION }, 400);
   const player = typeof body?.player === 'string' && PLAYER_RE.test(body.player) ? body.player : '';
   const nonce = typeof body?.nonce === 'string' && /^[0-9a-f]{32}$/.test(body.nonce) ? body.nonce : null;
   const hashSub = async (sub: string) => hashCode(db, `google:${sub}`);
@@ -116,6 +121,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     if (linked) await saveIdentity(player, linked, 'google');
     const session = await startSession(db, player, now);
     await recordSignIn(db, player, 'web', now, 0, 'google');
+    await recordConsent(db, player, terms, now, 'web');
     const role = await staffRole(db, player);
     return withCookie(json({ ok: true, admin: await ownerSessionFor(db, sub, now), role, staff: role !== 'student' }), session.cookie, session.token);
   }
@@ -141,6 +147,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
           await adoptOldPlayer(db, id, body?.adopt, now).catch(() => undefined);
           const session = await startSession(db, id, now);
           await recordSignIn(db, id, 'web', now, 0, 'google');
+          await recordConsent(db, id, terms, now, 'web');
           const role = await staffRole(db, id);
           return withCookie(json({ player: id, nick, avatar: null, admin, role, staff: role !== 'student', created: true }), session.cookie, session.token);
         } catch { const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null }>(); if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, 'web', now, 0, 'google'); const role = await staffRole(db, again.id); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin, role, staff: role !== 'student' }), session.cookie, session.token); } }
@@ -152,6 +159,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     await adoptOldPlayer(db, row.id, body?.adopt, now).catch(() => undefined);
     const session = await startSession(db, row.id, now);
     await recordSignIn(db, row.id, 'web', now, 0, 'google');
+    await recordConsent(db, row.id, terms, now, 'web');
     const role = await staffRole(db, row.id);
     return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin, role, staff: role !== 'student' }), session.cookie, session.token);
   }

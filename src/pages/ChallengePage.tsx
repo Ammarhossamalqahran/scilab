@@ -7,11 +7,10 @@ import { pickFresh } from '../lib/recentSeen';
 import { specimenMedia } from '../data/specimenMedia';
 import { LeaderboardBoard } from '../components/LeaderboardBoard';
 import { startTicket, submitScore, savedNick, saveNick, ensureSignedIn } from '../lib/leaderboardApi';
-import { GoogleButton } from '../components/GoogleButton';
-import { MsButton } from '../components/MsButton';
 import { recordResult } from '../data/flashcards';
 import { readStats, recordGame, badges, DOCTOR_SCORE, type Stats } from '../data/gameStats';
 import { BadgeEmblem } from '../components/BadgeEmblem';
+import { SignInOptions } from '../components/SignInOptions';
 
 const pool = specimens.filter((s) => specimenMedia[s.id]);
 const SECONDS = 60;
@@ -151,8 +150,7 @@ export function ChallengePage() {
           {score > 0 && submitState !== 'done' && (
             <div className="chal-submit">
               {nick.length >= 2 && <button className="button" onClick={submit} disabled={submitState === 'sending'}>{ar ? 'سجّل في لوحة الشرف' : 'Post to leaderboard'}</button>}
-              {nick.length < 2 && <GoogleButton mode="signin" />}
-              {nick.length < 2 && <MsButton />}
+              {nick.length < 2 && <SignInOptions />}
               {nick.length < 2 && <small className="chal-submit-hint">{ar ? 'سجّل دخول عشان نتيجتك تتحفظ في لوحة الشرف.' : 'Sign in so your score is saved to the leaderboard.'}</small>}
               {nick.length >= 2 && <small className="chal-submit-hint">{ar ? `هتتسجل باسم ${nick} من حسابك، وتقدر تغيّره من البروفايل.` : `Posted as ${nick} from your account. You can change it from your profile.`}</small>}
               {submitState === 'taken' && <small>{ar ? 'الاسم ده مأخوذ. غيّره من البروفايل.' : 'That name is taken. Change it from your profile.'}</small>}

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { usePreferences } from '../app/PreferencesContext';
 import { savedNick } from '../lib/leaderboardApi';
-import { GoogleButton } from './GoogleButton';
-import { MsButton } from './MsButton';
 import { LogoMark } from './LogoMark';
+import { SignInOptions } from './SignInOptions';
 
 const KEY = 'scilab-welcome';
 const seen = () => { try { return window.localStorage.getItem(KEY) !== null || savedNick() !== ''; } catch { return true; } };
@@ -42,8 +41,7 @@ export function WelcomeName() {
         <div className="welcome-body">
           <h2 id="welcome-title">{ar ? 'أهلاً بيك في مجهرك' : 'Welcome to Mijharak'}</h2>
           <p>{ar ? 'سجّل بحسابك عشان نتايجك وتقدمك يفضلوا معاك على أي جهاز. تقدر تتفرج على الشرائح من غير تسجيل.' : 'Sign in with your account so your scores and progress follow you to any device. You can browse the slides without signing in.'}</p>
-          <GoogleButton mode="welcome" />
-          <MsButton />
+          <SignInOptions mode="welcome" />
           <small className="welcome-gnote">{ar ? 'بنحفظ إيميل حسابك واسمك مع حسابك عشان نتايجك وتقدمك يفضلوا معاك على أي جهاز. مابناخدش صورتك، وتقدر تغيّر الاسم بعدين من البروفايل.' : 'We keep your account email and name with your account so your scores and progress follow you to any device. We do not take your photo, and you can change the name later from your profile.'}</small>
           <p className="welcome-privacy"><a href="/privacy">{ar ? 'بنحفظ إيه عنك؟' : 'What we keep about you'}</a></p>
           <button type="button" className="welcome-skip" onClick={skip}>{ar ? 'تخطّى' : 'Skip'}</button>

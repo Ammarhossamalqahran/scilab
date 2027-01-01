@@ -17,6 +17,7 @@ import { GoogleResultDialog } from './GoogleResultDialog';
 import { UpdateNotice } from './UpdateNotice';
 import { WinnerInbox } from './WinnerInbox';
 import { ReminderBanner } from './ReminderBanner';
+import { TermsNotice } from './TermsNotice';
 import { DueCards } from './DueCards';
 import { pullAndMerge } from '../data/progressSync';
 
@@ -216,7 +217,7 @@ export function AppShell() {
         {/* The daily teaser sits on the pages a student browses. It is not shown on the exams
             and the microscope, where the work needs the whole screen, and CSS hides it again while
             a timed round is running (body.timed-round in src.css). */}
-        <main className="main-content">{!pathname.startsWith('/microscope') && !pathname.startsWith('/exams') && <ReminderBanner />}{pathname === '/' && <DueCards />}<div key={pathname} className="page-enter"><Outlet /></div></main>
+        <main className="main-content">{!pathname.startsWith('/microscope') && !pathname.startsWith('/exams') && <><ReminderBanner /><TermsNotice /></>}{pathname === '/' && <DueCards />}<div key={pathname} className="page-enter"><Outlet /></div></main>
         <WelcomeName />
         <GoogleResultDialog />
         <UpdateNotice />

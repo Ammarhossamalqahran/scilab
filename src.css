@@ -1471,6 +1471,17 @@ img[loading="lazy"], .specimen-thumbnail, .module-card-photo { background: color
 .remind-banner { margin: 0 0 16px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line-strong); border-inline-start: 3px solid var(--accent, #3f8f6b); }
 .remind-banner p { margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
 .remind-banner small { display: block; margin-top: 8px; font-size: 12px; line-height: 1.5; opacity: .8; }
+.bday-card { display: grid; grid-template-rows: auto 0fr; margin: 0 0 8px; max-width: 340px; transition: grid-template-rows .45s ease; }
+.bday-card.is-open { grid-template-rows: auto 1fr; }
+.bday-lid { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 1px solid var(--line-strong); border-inline-start: 3px solid var(--accent); border-radius: 10px; background: var(--surface-raised, var(--surface)); color: var(--ink); font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
+.bday-card.is-open .bday-lid { cursor: default; }
+.bday-mark { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.bday-hint { margin-inline-start: auto; font-size: 12px; color: var(--muted); }
+.bday-card.is-open .bday-hint { display: none; }
+.bday-body { overflow: hidden; }
+.bday-body-inner { padding: 10px 2px 0; }
+.bday-body-inner p { margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
+@media (prefers-reduced-motion: reduce) { .bday-card { transition: none; } }
 .remind-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .remind-actions a.quiet-button { text-decoration: none; display: inline-flex; align-items: center; }
 

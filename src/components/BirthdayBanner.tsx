@@ -17,6 +17,7 @@ export function BirthdayBanner() {
   const [state, setState] = useState<Birthday | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [opened, setOpened] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -45,13 +46,26 @@ export function BirthdayBanner() {
 
   return (
     <div className="remind-banner" role="status">
-      <p><strong>{ar ? state.labelAr : state.labelEn}</strong></p>
-      <p>{ar
-        ? 'النهاردة عيد ميلاد مؤسس مجهرك، والهدية إطار ولقب، مجانًا لكل اللي عنده حساب.'
-        : "It is the Mijharak founder's birthday today, and the gift is a frame and a title, free for anyone with an account."}</p>
-      {state.claimed
-        ? <small>{ar ? `الهدية بقت عندك: إطار «عيد الميلاد» ولقب «${state.title.nameAr}».` : `The gift is yours: the birthday frame and the "${state.title.nameAr}" title.`}</small>
-        : <button className="button button-primary" onClick={() => void claim()} disabled={busy || !state.canClaim}>{ar ? 'استلام الهدايا' : 'Claim the gifts'}</button>}
+      {/* The card opens where it stands: nothing covers the page, nothing moves under the reader's hand. */}
+      <div className={'bday-card' + (opened || state.claimed ? ' is-open' : '')}>
+        <button type="button" className="bday-lid" onClick={() => setOpened(true)} aria-expanded={opened || state.claimed} aria-controls="bday-card-body">
+          <svg className="bday-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 20h16M5 20v-6h14v6M8 14v-3M12 14v-3M16 14v-3M8 11h8M8 8.5c0-1 1-1.4 1-2.2 0-.5-.3-.9-.8-1.3M12 8.5c0-1 1-1.4 1-2.2 0-.5-.3-.9-.8-1.3M16 8.5c0-1 1-1.4 1-2.2 0-.5-.3-.9-.8-1.3" />
+          </svg>
+          <span>{ar ? state.labelAr : state.labelEn}</span>
+          <span className="bday-hint">{ar ? 'افتح الكارت' : 'Open the card'}</span>
+        </button>
+        <div className="bday-body" id="bday-card-body">
+          <div className="bday-body-inner">
+            <p>{ar
+              ? 'النهاردة عيد ميلاد مؤسس مجهرك، والهدية إطار ولقب، مجانًا لكل اللي عنده حساب.'
+              : "It is the Mijharak founder's birthday today, and the gift is a frame and a title, free for anyone with an account."}</p>
+            {state.claimed
+              ? <small>{ar ? `الهدية بقت عندك: إطار «عيد الميلاد» ولقب «${state.title.nameAr}».` : `The gift is yours: the birthday frame and the "${state.title.nameAr}" title.`}</small>
+              : <button className="button button-primary" onClick={() => void claim()} disabled={busy || !state.canClaim}>{ar ? 'استلام الهدايا' : 'Claim the gifts'}</button>}
+          </div>
+        </div>
+      </div>
       {err && <small role="alert">{err}</small>}
     </div>
   );

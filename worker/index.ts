@@ -70,6 +70,9 @@ export default {
       url.pathname === '/api/push/vapid-key' || url.pathname.startsWith('/api/push/kind') ||
       url.pathname.startsWith('/api/photo/') || url.pathname === '/api/photo' ||
       url.pathname.startsWith('/api/uni/logo/') ||
+      // The terms version is public on purpose: the sign-in page has to print the exact version it is asking
+      // about before anybody has an account. It is a constant, and it reads nothing.
+      url.pathname === '/api/terms' ||
       // The page beacon is the one write a signed-out visitor must be able to make: it is how a visit is
       // counted at all. It stores a path, a duration, a device class and a random id the browser made for
       // itself - nothing about a person - and it reads nothing back. Only POST: nothing else reaches it.

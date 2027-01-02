@@ -1,5 +1,5 @@
 import type { D1Database } from './types';
-import { termsAgreed, recordConsent, TERMS_VERSION } from './terms';
+import { termsAgreed, recordConsent, recordPendingConsent, inTermsGrace, TERMS_VERSION } from './terms';
 import { startSession, withCookie, requireSession, endSession, clearCookie } from './session';
 import { adoptOldPlayer } from './adopt';
 import { ensureSchema, ipHash } from './leaderboard';
@@ -63,6 +63,35 @@ export async function verifyIdClaimsWhy(token: unknown, clientId: string, now = 
   } catch { return fail('shape'); }
 }
 
+// One row per Google ID token that has signed somebody in through the app door. The token itself is never stored,
+// only its hash. A resend inside the grace window is treated as the app retrying after a lost response.
+const GOOGLE_REPLAY_GRACE_MS = 120_000;
+let googleUsedReady: Promise<void> | null = null;
+function ensureGoogleUsedSchema(db: D1Database): Promise<void> {
+  googleUsedReady ??= (async () => {
+    await db.prepare('CREATE TABLE IF NOT EXISTS google_used_tokens (hash TEXT PRIMARY KEY, sub TEXT NOT NULL, at INTEGER NOT NULL)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS google_used_tokens_at ON google_used_tokens (at)').run().catch(() => undefined);
+  })().catch((e) => { googleUsedReady = null; throw e; });
+  return googleUsedReady;
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function googleTokenSeen(db: D1Database, hash: string, now: number): Promise<'free' | 'retry' | 'replay'> {
+  await ensureGoogleUsedSchema(db);
+  const row = await db.prepare('SELECT at FROM google_used_tokens WHERE hash = ?').bind(hash).first<{ at: number }>();
+  if (!row) return 'free';
+  return now - row.at <= GOOGLE_REPLAY_GRACE_MS ? 'retry' : 'replay';
+}
+
+async function googleTokenRemember(db: D1Database, hash: string, sub: string, now: number): Promise<void> {
+  await ensureGoogleUsedSchema(db);
+  await db.prepare('INSERT OR REPLACE INTO google_used_tokens (hash, sub, at) VALUES (?, ?, ?)').bind(hash, sub, now).run();
+}
+
 async function ensureGoogleSchema(db: D1Database): Promise<void> {
   await ensureSchema(db);
   await db.prepare('ALTER TABLE players ADD COLUMN google_hash TEXT').run().then(() => undefined, () => undefined);
@@ -86,11 +115,14 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
   const n = await db.prepare("SELECT COUNT(*) AS n FROM code_rl WHERE kind = 'google' AND ip = ? AND at > ?").bind(ip, now - 600_000).first<{ n: number }>();
   if ((n?.n ?? 0) >= 30) return json({ error: 'rate_limited' }, 429);
   await db.prepare("INSERT INTO code_rl (kind, ip, at) VALUES ('google', ?, ?)").bind(ip, now).run();
-  const body = await request.json().catch(() => null) as { player?: unknown; credential?: unknown; nonce?: unknown; create?: unknown; adopt?: unknown; terms?: unknown } | null;
+  const body = await request.json().catch(() => null) as { player?: unknown; credential?: unknown; nonce?: unknown; create?: unknown; adopt?: unknown; terms?: unknown; door?: unknown } | null;
   // Nobody signs in or links an account without agreeing to the terms first. The agreement is written against
   // the account the moment it is created or found, so it is provable rather than implied by a checkbox.
   const terms = typeof body?.terms === 'string' ? body.terms : '';
-  if (!termsAgreed(terms) && (url.pathname === '/api/google/signin' || url.pathname === '/api/google/link')) return json({ error: 'terms_required', version: TERMS_VERSION }, 400);
+  // The door: the app marks every request X-Client: android and may also say door "app". It gets the same grace
+  // window the Microsoft door has, because an installed build cannot be updated in the minute a version moves.
+  const appDoor = (request.headers.get('x-client') ?? '').trim().toLowerCase() === 'android' || (typeof body?.door === 'string' && /^(app|android)$/i.test(body.door.trim()));
+  if (!termsAgreed(terms) && !inTermsGrace(now, appDoor ? 'android' : 'web') && (url.pathname === '/api/google/signin' || url.pathname === '/api/google/link')) return json({ error: 'terms_required', version: TERMS_VERSION }, 400);
   const player = typeof body?.player === 'string' && PLAYER_RE.test(body.player) ? body.player : '';
   const nonce = typeof body?.nonce === 'string' && /^[0-9a-f]{32}$/.test(body.nonce) ? body.nonce : null;
   const hashSub = async (sub: string) => hashCode(db, `google:${sub}`);
@@ -121,15 +153,29 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     if (linked) await saveIdentity(player, linked, 'google');
     const session = await startSession(db, player, now);
     await recordSignIn(db, player, 'web', now, 0, 'google');
-    await recordConsent(db, player, terms, now, 'web');
+    if (termsAgreed(terms)) await recordConsent(db, player, terms, now, 'web'); else await recordPendingConsent(db, player, terms, now, appDoor ? 'android' : 'web');
     const role = await staffRole(db, player);
     return withCookie(json({ ok: true, admin: await ownerSessionFor(db, sub, now), role, staff: role !== 'student' }), session.cookie, session.token);
   }
   // Sign in on a new device: find the player linked to this Google account.
   if (url.pathname === '/api/google/signin') {
-    const checked = nonce ? await verifyIdClaimsWhy(body?.credential, clientId, now, fetchImpl, nonce) : { claims: null, why: 'nonce' as const };
+    // A native app signs in through Google Play services and never sees the browser's nonce, so the app door is
+    // accepted on the token itself - signature, issuer, audience, expiry - and what replaces the nonce is single
+    // use: the token's hash is written the first time it signs anybody in, and the same token cannot sign anybody
+    // in again after a short resend grace. The web door keeps requiring its nonce exactly as before.
+    const appToken = appDoor && !nonce;
+    let checked: { claims: IdClaims | null; why: VerifyWhy };
+    if (nonce) checked = await verifyIdClaimsWhy(body?.credential, clientId, now, fetchImpl, nonce);
+    else if (appToken) checked = await verifyIdClaimsWhy(body?.credential, clientId, now, fetchImpl);
+    else checked = { claims: null, why: 'nonce' as const };
     const claims = checked.claims;
-    if (!claims) { await noteFailure(nonce ? checked.why : 'nonce'); return json({ error: 'bad_token' }, 401); }
+    if (!claims) { await noteFailure(nonce ? checked.why : appToken ? checked.why : 'nonce'); return json({ error: 'bad_token', why: checked.why }, 401); }
+    if (appToken) {
+      const tokenHash = await sha256Hex(typeof body?.credential === 'string' ? body.credential : '');
+      const seen = await googleTokenSeen(db, tokenHash, now).catch(() => 'free' as const);
+      if (seen === 'replay') { await noteFailure('replay'); return json({ error: 'bad_token', why: 'replay' }, 401); }
+      await googleTokenRemember(db, tokenHash, claims.sub, now).catch(() => undefined);
+    }
     const sub = claims.sub;
     const row = await db.prepare('SELECT id, nick, avatar, frame FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null; frame: string | null }>();
     const admin = await ownerSessionFor(db, sub, now);
@@ -147,7 +193,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
           await adoptOldPlayer(db, id, body?.adopt, now).catch(() => undefined);
           const session = await startSession(db, id, now);
           await recordSignIn(db, id, 'web', now, 0, 'google');
-          await recordConsent(db, id, terms, now, 'web');
+          if (termsAgreed(terms)) await recordConsent(db, id, terms, now, 'web'); else await recordPendingConsent(db, id, terms, now, appDoor ? 'android' : 'web');
           const role = await staffRole(db, id);
           return withCookie(json({ player: id, nick, avatar: null, admin, role, staff: role !== 'student', created: true }), session.cookie, session.token);
         } catch { const again = await db.prepare('SELECT id, nick, avatar FROM players WHERE google_hash = ?').bind(await hashSub(sub)).first<{ id: string; nick: string; avatar: string | null }>(); if (again) { const session = await startSession(db, again.id, now); await recordSignIn(db, again.id, 'web', now, 0, 'google'); const role = await staffRole(db, again.id); return withCookie(json({ player: again.id, nick: again.nick, avatar: again.avatar, admin, role, staff: role !== 'student' }), session.cookie, session.token); } }
@@ -159,7 +205,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     await adoptOldPlayer(db, row.id, body?.adopt, now).catch(() => undefined);
     const session = await startSession(db, row.id, now);
     await recordSignIn(db, row.id, 'web', now, 0, 'google');
-    await recordConsent(db, row.id, terms, now, 'web');
+    if (termsAgreed(terms)) await recordConsent(db, row.id, terms, now, 'web'); else await recordPendingConsent(db, row.id, terms, now, appDoor ? 'android' : 'web');
     const role = await staffRole(db, row.id);
     return withCookie(json({ player: row.id, nick: row.nick, avatar: row.avatar, frame: row.frame, admin, role, staff: role !== 'student' }), session.cookie, session.token);
   }

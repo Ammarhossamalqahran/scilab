@@ -115,7 +115,7 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
   const n = await db.prepare("SELECT COUNT(*) AS n FROM code_rl WHERE kind = 'google' AND ip = ? AND at > ?").bind(ip, now - 600_000).first<{ n: number }>();
   if ((n?.n ?? 0) >= 30) return json({ error: 'rate_limited' }, 429);
   await db.prepare("INSERT INTO code_rl (kind, ip, at) VALUES ('google', ?, ?)").bind(ip, now).run();
-  const body = await request.json().catch(() => null) as { player?: unknown; credential?: unknown; nonce?: unknown; create?: unknown; adopt?: unknown; terms?: unknown; door?: unknown } | null;
+  const body = await request.json().catch(() => null) as { player?: unknown; credential?: unknown; idToken?: unknown; nonce?: unknown; create?: unknown; adopt?: unknown; terms?: unknown; door?: unknown } | null;
   // Nobody signs in or links an account without agreeing to the terms first. The agreement is written against
   // the account the moment it is created or found, so it is provable rather than implied by a checkbox.
   const terms = typeof body?.terms === 'string' ? body.terms : '';
@@ -125,6 +125,10 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
   if (!termsAgreed(terms) && !inTermsGrace(now, appDoor ? 'android' : 'web') && (url.pathname === '/api/google/signin' || url.pathname === '/api/google/link')) return json({ error: 'terms_required', version: TERMS_VERSION }, 400);
   const player = typeof body?.player === 'string' && PLAYER_RE.test(body.player) ? body.player : '';
   const nonce = typeof body?.nonce === 'string' && /^[0-9a-f]{32}$/.test(body.nonce) ? body.nonce : null;
+  // The token itself: the web calls it `credential` (the Google Identity Services name), a native client built against
+  // the Microsoft contract naturally calls it `idToken`. Both are read here and both are verified the same way - the
+  // name is not the security boundary, the signature, issuer, audience and expiry are.
+  const credential = typeof body?.credential === 'string' ? body.credential : typeof body?.idToken === 'string' ? body.idToken : body?.credential;
   const hashSub = async (sub: string) => hashCode(db, `google:${sub}`);
   // The verified identity the provider gave us, written onto the row. The email is lowercased and kept so
   // the owner can see whose account a player is; the name is the provider's own spelling.
@@ -136,12 +140,17 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     if (email) await attachByInvite(db, id, email, now).catch(() => undefined);
   };
   // Why the last sign-in was refused, readable in D1. A code and a timestamp only: no token, no identity.
-  const noteFailure = async (code: string) => { await db.prepare("INSERT INTO kv (k, v) VALUES ('google_last', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(`${url.pathname} ${code} ${now}`).run().catch(() => undefined); };
+  const noteFailure = async (code: string) => {
+    // Field names, never values: enough to see that a token arrived under a name nobody read, without keeping a token.
+    const fields = body && typeof body === 'object' ? Object.keys(body).sort().join('+').slice(0, 80) : 'none';
+    const door = appDoor ? 'app' : 'web';
+    await db.prepare("INSERT INTO kv (k, v) VALUES ('google_last', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(`${url.pathname} ${code} ${door} ${fields} ${now}`).run().catch(() => undefined);
+  };
 
   // Link this player (name) to a Google account.
   if (url.pathname === '/api/google/link') {
     if (!player) return json({ error: 'bad_request' }, 400);
-    const linked = nonce ? await verifyIdClaims(body?.credential, clientId, now, fetchImpl, nonce) : null;
+    const linked = nonce ? await verifyIdClaims(credential, clientId, now, fetchImpl, nonce) : null;
     const sub = linked?.sub ?? null;
     if (!sub) return json({ error: 'bad_token' }, 401);
     const me = await db.prepare('SELECT id FROM players WHERE id = ?').bind(player).first();
@@ -165,13 +174,13 @@ export async function handleGoogle(request: Request, db: D1Database, url: URL, c
     // in again after a short resend grace. The web door keeps requiring its nonce exactly as before.
     const appToken = appDoor && !nonce;
     let checked: { claims: IdClaims | null; why: VerifyWhy };
-    if (nonce) checked = await verifyIdClaimsWhy(body?.credential, clientId, now, fetchImpl, nonce);
-    else if (appToken) checked = await verifyIdClaimsWhy(body?.credential, clientId, now, fetchImpl);
+    if (nonce) checked = await verifyIdClaimsWhy(credential, clientId, now, fetchImpl, nonce);
+    else if (appToken) checked = await verifyIdClaimsWhy(credential, clientId, now, fetchImpl);
     else checked = { claims: null, why: 'nonce' as const };
     const claims = checked.claims;
     if (!claims) { await noteFailure(nonce ? checked.why : appToken ? checked.why : 'nonce'); return json({ error: 'bad_token', why: checked.why }, 401); }
     if (appToken) {
-      const tokenHash = await sha256Hex(typeof body?.credential === 'string' ? body.credential : '');
+      const tokenHash = await sha256Hex(typeof credential === 'string' ? credential : '');
       const seen = await googleTokenSeen(db, tokenHash, now).catch(() => 'free' as const);
       if (seen === 'replay') { await noteFailure('replay'); return json({ error: 'bad_token', why: 'replay' }, 401); }
       await googleTokenRemember(db, tokenHash, claims.sub, now).catch(() => undefined);

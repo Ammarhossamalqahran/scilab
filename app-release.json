@@ -1,8 +1,8 @@
 {
-  "versionCode": 45,
-  "versionName": "1.1.40",
+  "versionCode": 46,
+  "versionName": "1.1.41",
   "minAndroid": 24,
-  "publishedAt": "2027-01-02T13:47:43+02:00",
-  "notesAr": "الإطارات والتحديات جوه الأبلكيشن، وتسجيل الدخول بقى بيقولك السبب لو حصلت مشكلة.",
+  "publishedAt": "2027-01-02T17:30:14+02:00",
+  "notesAr": "لو تسجيل الدخول فشل، الأبلكيشن هيقولك السبب بالكود.",
   "file": "public/app/mijharak.apk"
 }
